@@ -5027,6 +5027,12 @@ vive en el directorio de fixes. `--fixes <dir>` (`reverify_subset`, `verify_fano
 manda a re-verificar el par (bloque del `nuevo`, fuente del fix); el vecino de otra fuente en el
 mismo bloque se sigue re-anclando (#282). Sin medir sobre la instancia: lo mide el validador.
 
+**Reapertura (v1.415.47).** El validador midió dos formas de fix cuyo `bibcode` no es fuente de
+ningún par del bloque: el corrector escrito a mano con el slug de la nota (130 de 869 JSON en
+`build/`) y el `retira`, que lleva el bibcode que SALE (25 fixes en 16 archivos; caso
+2001LevineDomany L175: el par que quedaba salía re-anclable y el fix «sin par»). Ahora el fix habla
+por todos los pares del bloque, como `_fusionados`; «sin par» queda para el `nuevo` ausente.
+
 ## #647 — referencia transcripta con la página de la lista propia (v1.415.44)
 
 Copia de la Tesis en `4a727d61` (antes de corregir), con los scripts nuevos: `ref_pagina_propia`

@@ -252,3 +252,21 @@ def test_646_el_fix_que_no_coincide_con_ningun_bloque_se_nombra_y_la_ronda_rehus
     assert r["fixes_sin_par"] == [("2021bbb...2..2B", 7)]
     with pytest.raises(vf.ScopeError, match="#646"):
         vf.write_round(nota, tmp_path / "r2", solo_nuevos=True, fixes=fixes)
+
+
+@pytest.mark.parametrize("bib,retira", [("ica", None), ("2004Himberg", ["2004Himberg"])])
+def test_646_el_fix_con_bibcode_que_no_es_fuente_toca_todo_el_bloque(tmp_path, bib, retira):
+    """Devoluciones del validador: 130 de 869 correctores escritos a mano llevan como `bibcode` el
+    slug de la nota, y 25 fixes con `retira` llevan el bibcode que SALE del bloque. El bloque está;
+    lo que no dice es qué par corrigió: van todos los del bloque, y «sin par» queda para el bloque
+    ausente."""
+    viejo, nuevo = _CLAUSULA
+    nota = _en_disco(tmp_path, _corregida("soportada"))
+    fixes = tmp_path / "fixes"
+    fixes.mkdir()
+    (fixes / "fix13.json").write_text(json.dumps(
+        {"bibcode": bib, "fixes": [{"n": 1, "viejo": viejo + " [[2021bbb...2..2B]].",
+                                    "nuevo": nuevo + " [[2021bbb...2..2B]].",
+                                    **({"retira": retira} if retira else {})}]}), encoding="utf-8")
+    r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60, fixes=fixes)
+    assert [p.bibcode for p in r["sin_fila"]] == ["2021bbb...2..2B"] and r["fixes_sin_par"] == []

@@ -43,8 +43,10 @@ def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
 
     A replacement fix from source B rewrote the block(s) of its `nuevo`: the pair (that block, B) is
     the claim the correction was about, whatever verdict its row had. A `_fusionados` fix speaks for
-    several correctors, so every pair of its blocks counts. Inserted blocks are new pairs (already
-    without a row) and a move keeps the bytes, so neither is listed. A fix that matches no pair is
+    several correctors, so every pair of its blocks counts — and so does a fix whose `bibcode` is no
+    source of the block: a hand corrector keyed by the note's slug, or the bibcode a `retira` took
+    out. Inserted blocks are new pairs (already without a row) and a move keeps the bytes, so
+    neither is listed. A fix that matches no pair is
     returned, not dropped: a silent miss would re-anchor exactly the claim this exists to re-judge."""
     import apply_fixes
     fixes, _rech = apply_fixes.load_fixes(fix_dir)
@@ -57,8 +59,11 @@ def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
         if verb != "replace" or not isinstance(new, str) or not new.strip():
             continue
         nuevo = lb.normalize_ws(new)
-        hits = {p for p in pares if lb.normalize_ws(p.block.text) in nuevo
-                and (bib == apply_fixes.MERGED or p.bibcode == bib)}
+        bloques = {p for p in pares if lb.normalize_ws(p.block.text) in nuevo}
+        hits = {p for p in bloques if bib == apply_fixes.MERGED or p.bibcode == bib}
+        # a `bibcode` that is no source of the block (a hand-written corrector keyed by the note's
+        # slug, the one a `retira` took out) does not say WHICH pair it fixed: all of them, like `_fusionados`
+        hits = hits or bloques
         tocadas |= hits
         if not hits:
             sin_par.append((bib, n))
