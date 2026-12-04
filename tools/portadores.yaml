@@ -4121,3 +4121,22 @@ portadores:
       - modulo: scripts/harvest_views.py
         estado: usa
         motivo: "`_check_pdf_leido` y `propose_pdf_leido` llaman a `cfg.doc_on_disk`; el `None` ya era su rama «no evaluable» / «sin testigo»."
+
+
+  - issue: 646
+    regla: >-
+      Si una corrección reescribió una afirmación, ese par se re-verifica, sin importar qué veredicto
+      tenía la fila: el par (bloque del `nuevo`, fuente del fix) que `apply_fixes` aplicó no se
+      re-ancla por cobertura (#203/#282), y el fix que no coincide con ningún bloque se nombra.
+    funcion: reverify_subset.classify
+    patron: 'reverify_subset\.classify\(|carry_needs_reverify\('
+    consumidores:
+      - modulo: scripts/verify_fanout.py
+        estado: usa
+        motivo: "`--solo-nuevos --fixes <dir>` pasa el directorio a `classify` y rehúsa la ronda si un fix quedó sin par."
+      - modulo: scripts/lib_blocks.py
+        estado: fuera-de-alcance
+        motivo: "Define `carry_needs_reverify`, que decide por la FILA; qué par reescribió un fix lo sabe sólo el directorio de fixes, que entra por `classify`."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: fuera-de-alcance
+        motivo: "Escribe la ronda: los pares tocados ya vienen juzgados en su JSON si la ronda se armó con `--fixes`. Techo declarado en INV-82: `--reanclar` sin ronda no conoce el directorio."

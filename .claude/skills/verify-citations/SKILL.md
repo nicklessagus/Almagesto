@@ -418,11 +418,12 @@ vigente»*), subida acá a la ronda **obligatoria**.
 
 - **El insumo canónico es el JSON del subconjunto**, y sólo una de sus claves:
   ```bash
-  python scripts/reverify_subset.py <nota> --json build/<slug>/reverif.json
+  python scripts/reverify_subset.py <nota> --json build/<slug>/reverif.json --fixes <dir>
   ```
   se le pasa al verificador **`re_verificar[<bibcode>][].texto`** —el texto vigente— y **nada más de
   ese JSON**. `re_anclaje` lleva `ancla_vieja` y `veredicto`: eso es **la historia**, y es
-  exactamente lo que no se le manda.
+  exactamente lo que no se le manda. `--fixes` es el directorio que aplicó `apply_fixes`: el par
+  que un fix reescribió se re-verifica aunque fuera `soportada` (#646).
 - **Y esa historia la CONSUME el escritor, no vos (#366/#407):** `write_verif_sidecar` empareja
   cada par del cuerpo con su fila previa (ancla exacta, después cobertura del extracto, nunca
   cruzando `bibcode`) y encadena el veredicto (`contradice→corregida`). Sin eso, un `contradice`

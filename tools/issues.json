@@ -1,5 +1,5 @@
 {
- "fetched": "2026-11-20",
+ "fetched": "2026-12-04",
  "issues": [
   {
    "number": 2,
@@ -3214,6 +3214,36 @@
   {
    "number": 645,
    "title": "`pdf_leido` sale «⚙ verificada: en disco está el publicado» sin PDF en disco",
+   "state": "CLOSED"
+  },
+  {
+   "number": 646,
+   "title": "Una corrección hecha sobre una fila `soportada` se re-ancla con el veredicto viejo",
+   "state": "OPEN"
+  },
+  {
+   "number": 647,
+   "title": "Referencia transcripta con la página de la bibliografía del propio paper",
+   "state": "OPEN"
+  },
+  {
+   "number": 648,
+   "title": "Prosa comparativa con el corpus dentro de la vista de un paper",
+   "state": "OPEN"
+  },
+  {
+   "number": 649,
+   "title": "`unverified` y `stale_pairs` declaran mal su población",
+   "state": "OPEN"
+  },
+  {
+   "number": 650,
+   "title": "contrast --validar: tres formas de acusar MAL un localizador correcto (re-cita con «…», segunda página tras glosa, numeración de un dígito suelto)",
+   "state": "OPEN"
+  },
+  {
+   "number": 651,
+   "title": "El lint no lista una condición acota sin resolver: la regla «se resuelve sí o sí» no tiene red",
    "state": "OPEN"
   }
  ]

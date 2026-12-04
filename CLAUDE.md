@@ -1311,8 +1311,8 @@ que siguen rigen **operaciones de bóveda** y por eso se quedan:
      aplicador no valida lo que aplica.
    - ⚠ **Y ese ciclo NO CONVERGE solo (#282):** la salida **no es aflojar el ancla** (#224): es
      distinguir la corrección que **cambia lo que la afirmación dice** (se re-verifica) de la
-     **derivada de la propia verificación** (se re-ancla, salvo si la fila exigía acción, #539). Lo
-     emite `python scripts/reverify_subset.py <nota>` (#257): re-anclables / a re-verificar /
+     **derivada de la propia verificación** (se re-ancla, salvo si exigía acción o la reescribió un fix,
+     #539/#646). Lo emite `reverify_subset.py <nota>` (#257): re-anclables/a re-verificar/
      huérfanas. **Propone y no escribe**; empareja por **cobertura** (#226) y **no cruza `bibcode`**.
 
 Corolario que las cruza a todas: **una promesa que el sistema dejó de cumplir en silencio es peor

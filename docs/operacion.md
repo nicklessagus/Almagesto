@@ -2383,7 +2383,8 @@ que siguen rigen **operaciones de bóveda** y por eso se quedan:
      ancla** (#224: el sub-disparo es la única dirección prohibida): es distinguir la corrección que
      **cambia lo que la afirmación dice** (se re-verifica) de la **derivada de la propia
      verificación** (se re-ancla, no se re-pregunta — salvo la fila que exigía acción,
-     `no-soportada`/`contradice` vigente o `acota` sin resolver, que va a re-verificar, #539). Lo emite `python scripts/reverify_subset.py
+     `no-soportada`/`contradice` vigente o `acota` sin resolver, que va a re-verificar, #539; y el par
+     que un fix **reescribió**, con cualquier veredicto, si se pasa `--fixes <dir>`, #646). Lo emite `python scripts/reverify_subset.py
      <nota>` (#257): re-anclables / a re-verificar / filas huérfanas. ⛔ **Propone y no escribe**;
      empareja por **cobertura del extracto** (#226) y **nunca cruza `bibcode`** — llevar un
      veredicto de una fuente a otra sería fabricar la atribución que este framework más persigue.

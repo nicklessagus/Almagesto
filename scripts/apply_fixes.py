@@ -703,6 +703,9 @@ def main(argv=None) -> int:
         return 1
     if args.write:
         print(f"✓ escrito {args.nota}")
+        # #646 — what a fix rewrote is re-judged whatever its row said; the round needs the dir
+        print(f"  → re-verificá lo tocado: python scripts/verify_fanout.py {args.nota} --out <dir> "
+              f"--solo-nuevos --fixes {args.fixes}")
     else:
         print("(dry-run — agregá --write para escribir)")
     return 0

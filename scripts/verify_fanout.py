@@ -82,7 +82,8 @@ class ScopeError(Exception):
 
 
 def scoped_sources(nota: Path, text: str, grupos: dict, fuentes: list | None,
-                   solo_nuevos: bool, anclas: list | None = None) -> tuple[str, dict]:
+                   solo_nuevos: bool, anclas: list | None = None,
+                   fixes: Path | None = None) -> tuple[str, dict]:
     """`(modo, {bibcode: [pares]})` — which sources this round judges (#407).
 
     `completa` is every source; `fuentes` is the explicit list, refused if it names a source the
@@ -105,13 +106,18 @@ def scoped_sources(nota: Path, text: str, grupos: dict, fuentes: list | None,
         return "fuentes", {b: grupos[b] for b in grupos if b in set(fuentes)}
     if solo_nuevos:
         import reverify_subset
-        r = reverify_subset.classify(nota, text, umbral=0.60)
+        r = reverify_subset.classify(nota, text, umbral=0.60, fixes=fixes)
+        if r["fixes_sin_par"]:
+            raise ScopeError("`--fixes`: fix(es) cuyo `nuevo` no coincide con ningún bloque de la "
+                             "nota (¿se aplicaron con `--write`?): "
+                             + ", ".join(f"{b} #{n}" for b, n in r["fixes_sin_par"]) + " (#646)")
         return "solo-nuevos", by_source(r["sin_fila"])
     return "completa", grupos
 
 
 def write_round(nota: Path, out_dir: Path, fuentes: list | None = None,
-                solo_nuevos: bool = False, anclas: list | None = None) -> dict:
+                solo_nuevos: bool = False, anclas: list | None = None,
+                fixes: Path | None = None) -> dict:
     """Write the prompts and the manifest for one round. Returns the manifest.
 
     `fuentes` / `pares` are what the barrier COUNTS — the scope; `alcance` says how the scope was
@@ -119,7 +125,7 @@ def write_round(nota: Path, out_dir: Path, fuentes: list | None = None,
     full round that came back short (#407)."""
     text = nota.read_text(encoding="utf-8")
     todos = by_source(lb.note_pairs(nota, text))
-    modo, grupos = scoped_sources(nota, text, todos, fuentes, solo_nuevos, anclas)
+    modo, grupos = scoped_sources(nota, text, todos, fuentes, solo_nuevos, anclas, fixes)
     (out_dir / "prompts").mkdir(parents=True, exist_ok=True)
     sin_archivo = []
     for bib, pares in grupos.items():
@@ -252,6 +258,10 @@ def main(argv=None) -> int:
     alcance.add_argument("--solo-nuevos", action="store_true",
                          help="ronda acotada a los pares SIN fila que llevar (la partición de #282, "
                               "vía `reverify_subset`); el resto se re-ancla")
+    ap.add_argument("--fixes", type=Path, default=None, metavar="DIR",
+                    help="con --solo-nuevos: el directorio que `apply_fixes --write` aplicó; todo "
+                         "par que un fix reescribió entra a la ronda aunque su fila fuera "
+                         "`soportada` (#646)")
     ap.add_argument("--segunda-clase", action="store_true", dest="clase",
                     help="#580: en vez de la ronda, el prompt de la segunda opinión sobre la clase "
                          "de cada `contextualiza` del hermano (sin veredicto ni clase a la vista)")
@@ -264,6 +274,10 @@ def main(argv=None) -> int:
         return 2
     if args.muestra is not None and (not args.clase or args.muestra < 1):
         ap.error("`--muestra N` va con `--segunda-clase` y N ≥ 1")
+    if args.fixes is not None and not args.solo_nuevos:
+        ap.error("`--fixes` va con `--solo-nuevos` (#646)")
+    if args.fixes is not None and not args.fixes.is_dir():
+        ap.error(f"`--fixes` no es un directorio: {args.fixes}")
     if args.clase:
         if args.fuentes or args.solo_nuevos or args.anclas:
             ap.error("`--segunda-clase` no toma alcance de ronda (`--fuentes`/`--solo-nuevos`)")
@@ -273,7 +287,7 @@ def main(argv=None) -> int:
                         fuentes=[x.strip() for x in args.fuentes.split(",") if x.strip()]
                         if args.fuentes else None, solo_nuevos=args.solo_nuevos,
                         anclas=[x.strip() for x in args.anclas.split(",") if x.strip()]
-                        if args.anclas else None)
+                        if args.anclas else None, fixes=args.fixes)
     except ScopeError as exc:
         cfg.print_seguro(f"⛔ {exc}")
         return 2

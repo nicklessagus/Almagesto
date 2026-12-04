@@ -5015,3 +5015,14 @@ sobrevive al archivo (#230) y `doc_on_disk` lo tomaba por testigo. Copia de la T
 `--restamp-salvedades --paper` deja la línea en «no evaluable: … no hay PDF en disco», al lado de
 la de `pdf_paginas`; el lint entero sale idéntico con y sin el fix, y `--propose-pdf-leido` no
 cambia (ya salteaba la nota sin PDF).
+
+## #646 — el par que un fix reescribió se re-verifica, tenga el veredicto que tenga (v1.415.43)
+
+Reportado por la Tesis (ronda del 2026-11-20): tras `apply_fixes` sobre 55 notas de paper y 3
+conceptos, `--solo-nuevos` dejó **263 anclas corregidas** sin re-juzgar —filas `soportada` cuyo
+extracto seguía cubriendo el bloque—; re-verificadas a ciegas con `--anclas`: 272 pares, **12
+`acota` y 16 localizadores mal**, 0 `contradice`. `carry_needs_reverify` decide por la fila, y la
+fila `soportada` no guarda que el juez pidió corregir (localizador, completitud, `nota`): el dato
+vive en el directorio de fixes. `--fixes <dir>` (`reverify_subset`, `verify_fanout --solo-nuevos`)
+manda a re-verificar el par (bloque del `nuevo`, fuente del fix); el vecino de otra fuente en el
+mismo bloque se sigue re-anclando (#282). Sin medir sobre la instancia: lo mide el validador.

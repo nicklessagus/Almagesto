@@ -38,29 +38,66 @@ import lib_blocks as lb          # noqa: E402
 import lib_config as cfg         # noqa: E402
 
 
-def classify(nota: Path, text: str, umbral: float) -> dict:
+def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
+    """`(pairs a correction rewrote, [(bibcode, n) of fixes that matched no pair])` (#646).
+
+    A replacement fix from source B rewrote the block(s) of its `nuevo`: the pair (that block, B) is
+    the claim the correction was about, whatever verdict its row had. A `_fusionados` fix speaks for
+    several correctors, so every pair of its blocks counts. Inserted blocks are new pairs (already
+    without a row) and a move keeps the bytes, so neither is listed. A fix that matches no pair is
+    returned, not dropped: a silent miss would re-anchor exactly the claim this exists to re-judge."""
+    import apply_fixes
+    fixes, _rech = apply_fixes.load_fixes(fix_dir)
+    # the originals a hand-merged fix replaced were skipped by `apply`: same rule, same key
+    fusion = {apply_fixes.claim_key(x[2], x[5], x[6]) for x in fixes if x[0] == apply_fixes.MERGED}
+    tocadas, sin_par = set(), []
+    for bib, n, old, new, _ret, after, verb in fixes:
+        if bib != apply_fixes.MERGED and apply_fixes.claim_key(old, after, verb) in fusion:
+            continue
+        if verb != "replace" or not isinstance(new, str) or not new.strip():
+            continue
+        nuevo = lb.normalize_ws(new)
+        hits = {p for p in pares if lb.normalize_ws(p.block.text) in nuevo
+                and (bib == apply_fixes.MERGED or p.bibcode == bib)}
+        tocadas |= hits
+        if not hits:
+            sin_par.append((bib, n))
+    return tocadas, sin_par
+
+
+def classify(nota: Path, text: str, umbral: float, fixes: Path | None = None) -> dict:
     """The three buckets: the pairs from the note's text, the rows from its sidecar (#344).
 
     A note with no evaluable block sends **every** pair to the subset and says so: that is not
     "zero expired pairs", it is a block nobody can evaluate, and reporting it as clean would be the
     invented zero D-43 exists to forbid. Since #344 «no evaluable» also covers *the sibling is not
-    there*, and `lb.verif_rows` is the single place that knows where to look."""
+    there*, and `lb.verif_rows` is the single place that knows where to look.
+
+    `fixes` is the `apply_fixes` directory of the correction just applied (#646): every pair one of
+    its fixes rewrote goes to re-verify even if its row was `soportada` and the extract still covers
+    it — the verifier also asks for corrections on supported rows (locator, completeness), and a
+    correction changes what the claim says."""
     pares = lb.note_pairs(nota, text)
+    tocadas, fixes_sin_par = touched_pairs(pares, fixes) if fixes else (set(), [])
     filas = lb.verif_rows(nota)
     if filas is None:
         # D-43: a note with no block (or with the pre-1.54.0 template) is NOT "zero expired pairs".
         # It is a note nobody can evaluate, and saying otherwise is the invented zero the lint exists
         # not to produce. Every pair goes to the subset, and the caller is told why.
         return {"sin_bloque": True, "pares": pares, "asignado": {}, "sin_fila": pares, "huerfanas": [],
-                "corregidas": []}
+                "corregidas": [], "fixes_sin_par": fixes_sin_par}
     asignado, sin_fila, huerfanas = lb.match_rows_to_pairs(pares, filas, umbral=umbral)
     # #539 — la fila corregida por un veredicto que exigía acción NO se re-ancla: va a re-verificar
     # aunque la cobertura pase el umbral. Sigue emparejada (no es huérfana), sólo no se lleva.
-    corregidas = [p for p, (fila, _s) in asignado.items() if lb.carry_needs_reverify(p, fila)]
+    # #646 — tampoco la que un fix reescribió, tenga el veredicto que tenga (el ancla ya movida:
+    # la fila re-juzgada en una ronda anterior lleva el ancla nueva y no vuelve).
+    corregidas = [p for p, (fila, _s) in asignado.items()
+                  if lb.carry_needs_reverify(p, fila) or (p in tocadas and fila.anchor != p.anchor)]
     for p in corregidas:
         del asignado[p]
     return {"sin_bloque": False, "pares": pares, "asignado": asignado,
-            "sin_fila": sin_fila + corregidas, "huerfanas": huerfanas, "corregidas": corregidas}
+            "sin_fila": sin_fila + corregidas, "huerfanas": huerfanas, "corregidas": corregidas,
+            "fixes_sin_par": fixes_sin_par}
 
 
 #: #285 · por debajo de esta cobertura el re-anclaje se lista para revisar a mano. En el caso
@@ -109,6 +146,9 @@ def main() -> int:
     ap.add_argument("--json", dest="salida",
                     help="escribe las TRES listas: subconjunto a re-verificar (por fuente), "
                          "re-anclaje propuesto con su score, y filas huérfanas")
+    ap.add_argument("--fixes", type=Path, metavar="DIR",
+                    help="el directorio que `apply_fixes --write` acaba de aplicar: todo par que un "
+                         "fix reescribió va a re-verificar, aunque su fila fuera `soportada` (#646)")
     args = ap.parse_args()
 
     nota = Path(args.nota)
@@ -117,10 +157,16 @@ def main() -> int:
         # nada que re-verificar», que es el falso limpio de D-43.
         print(f"⛔ no existe: {nota}", file=sys.stderr)
         return 2
+    if args.fixes and not args.fixes.is_dir():
+        print(f"⛔ `--fixes` no es un directorio: {args.fixes}", file=sys.stderr)
+        return 2
     text = nota.read_text(encoding="utf-8")
-    r = classify(nota, text, args.umbral)
+    r = classify(nota, text, args.umbral, fixes=args.fixes)
 
     print(f"{nota}: {len(r['pares'])} pares en el cuerpo")
+    for bib, n in r["fixes_sin_par"]:
+        print(f"  ⚠ fix {bib} #{n}: su `nuevo` no coincide con ningún bloque de la nota — ese par "
+              f"no se pudo marcar como tocado; buscalo a mano (#646)")
     if r["sin_bloque"]:
         print(f"⛔ sin tabla de verificación evaluable en `{cfg.verif_sidecar(nota).name}` "
               f"(ausente, o plantilla anterior a 1.54.0): NO es «cero vencidos», es un bloque que "
@@ -130,8 +176,8 @@ def main() -> int:
         print(f"  ⛔ A RE-VERIFICAR (sin fila que llevar) ……………………………… {len(r['sin_fila']):4}")
         if r["corregidas"]:
             print(f"     de ésos, {len(r['corregidas'])} con fila parecida que no se lleva: su veredicto "
-                  f"exigía acción (#539) o la corrección cambió un objeto, un autor o un número "
-                  f"(#554, aunque la cobertura sea alta)")
+                  f"exigía acción (#539), la corrección cambió un objeto, un autor o un número "
+                  f"(#554, aunque la cobertura sea alta) o un fix de `--fixes` la reescribió (#646)")
         print(f"  ⚠ filas huérfanas (la afirmación ya no está en el cuerpo) … {len(r['huerfanas']):4}")
 
     if r["sin_fila"]:

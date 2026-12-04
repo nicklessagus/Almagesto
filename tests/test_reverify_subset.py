@@ -213,3 +213,42 @@ def test_539_la_fila_sin_accion_pendiente_se_sigue_re_anclando(tmp_path, veredic
     nota = _en_disco(tmp_path, _corregida(veredicto, condicion))
     r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60)
     assert r["sin_fila"] == [] and len(r["asignado"]) == 2
+
+
+def test_646_la_fila_SOPORTADA_que_un_fix_reescribio_va_a_re_verificar(tmp_path):
+    # @inv INV-82
+    """#646 — medido en una instancia: 263 anclas corregidas desde filas `soportada` (localizador,
+    completitud) se re-anclaron sin que nadie las re-juzgara; re-verificadas a ciegas, más de 1 de
+    cada 10 necesitaba otra vuelta. Con el directorio del corrector, el par que el fix reescribió
+    entra a la ronda; sin él (el control), la cobertura lo sigue re-anclando."""
+    import verify_fanout as vf
+    viejo, nuevo = _CLAUSULA
+    nota = _en_disco(tmp_path, _corregida("soportada"))
+    fixes = tmp_path / "fixes"
+    fixes.mkdir()
+    (fixes / "2021bbb...2..2B.json").write_text(json.dumps(
+        {"bibcode": "2021bbb...2..2B", "fixes": [{"n": 2, "viejo": viejo + " [[2021bbb...2..2B]].",
+                                                  "nuevo": nuevo + " [[2021bbb...2..2B]]."}]}),
+        encoding="utf-8")
+    texto = nota.read_text(encoding="utf-8")
+    assert rs.classify(nota, texto, 0.60)["sin_fila"] == []
+    r = rs.classify(nota, texto, 0.60, fixes=fixes)
+    assert [p.bibcode for p in r["sin_fila"]] == ["2021bbb...2..2B"] and r["fixes_sin_par"] == []
+    assert [p.bibcode for p in r["asignado"]] == ["2020aaa...1..1A"]   # el vecino se re-ancla
+    m = vf.write_round(nota, tmp_path / "r2", solo_nuevos=True, fixes=fixes)
+    assert m["pares"] == 1 and set(m["fuentes"]) == {"2021bbb...2..2B"}
+
+
+def test_646_el_fix_que_no_coincide_con_ningun_bloque_se_nombra_y_la_ronda_rehusa(tmp_path):
+    """Un fix sin par es un tocado que nadie va a re-juzgar: se nombra, y la ronda no sale corta."""
+    import verify_fanout as vf
+    nota = _en_disco(tmp_path, _corregida("soportada"))
+    fixes = tmp_path / "fixes"
+    fixes.mkdir()
+    (fixes / "x.json").write_text(json.dumps(
+        {"bibcode": "2021bbb...2..2B", "fixes": [{"n": 7, "viejo": "a", "nuevo": "otra cosa"}]}),
+        encoding="utf-8")
+    r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60, fixes=fixes)
+    assert r["fixes_sin_par"] == [("2021bbb...2..2B", 7)]
+    with pytest.raises(vf.ScopeError, match="#646"):
+        vf.write_round(nota, tmp_path / "r2", solo_nuevos=True, fixes=fixes)

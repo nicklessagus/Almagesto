@@ -254,11 +254,11 @@ reemplaza la re-verificación: los 7 de «condición que se cae al transcribir»
 **El subconjunto lo emite un comando, no se arma a ojo:**
 
 ```bash
-python scripts/reverify_subset.py <nota> --json build/<slug>/reverif.json
+python scripts/reverify_subset.py <nota> --json build/<slug>/reverif.json --fixes <dir>
 ```
 
-Reparte los pares en tres: **re-anclables**, **a re-verificar** y **filas huérfanas**, y el JSON
-emite **las tres listas** (#285) — el subconjunto por fuente, el **emparejamiento propuesto con su
+Reparte los pares en **re-anclables**, **a re-verificar** y **filas huérfanas**; el JSON emite
+**las tres** (#285) — el subconjunto por fuente, el **emparejamiento propuesto con su
 `score`** y las huérfanas.
 
 **Mirá la banda de revisión antes de aceptar el re-anclaje.** Lo que cae por debajo de `--banda`
