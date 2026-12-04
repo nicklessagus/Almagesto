@@ -1426,3 +1426,45 @@ def test_637_el_localizador_es_el_de_ESA_cita_en_su_numeracion(toy_vault):
     rec = f"| «{c}» | p. 578 (la cita «{cola}» está en p. 577, Sect. 1) |"
     assert cfg.page_locators_after(rec, c) is None
     assert cfg.page_locators_after(rec, cola) is None
+
+
+# ── #650 · tres formas de acusar MAL un localizador correcto ─────────────────────────────────────
+
+def test_650_A_la_re_cita_abreviada_con_elision_es_de_la_celda_vecina():
+    # @inv INV-155
+    """La celda vecina re-cita un trozo con `…`: su `p. 2` habla de la Ec. 2.1, no de esta cita.
+    Antes se le atribuía (subcadena exacta); ahora la cita queda sin localizador (no evaluable)."""
+    cita = ("Since the other ICA models are specializations of the noisy ICA model, we will "
+            "assume a noisy ICA model henceforth.")
+    fila = (f"| x | «The noisy ICA model assumes…:» $y = As$ (Ec. 2.1) — y antes, «{cita}» | "
+            f"p. 2 (Ec. 2.1); «Since the other…»: p. 1; Ec. 2.2: p. 3 | y |")
+    assert lq.page_locators_after(fila, cita) is None
+    # la re-cita entera, como antes (#637), y un fragmento corto no alcanza
+    assert lq._recita("Since the other…", cita) and lq._recita("we will assume", cita)
+    assert not lq._recita("The…", cita) and not lq._recita("Since the other…", "otra cosa")
+
+
+def test_650_B_la_segunda_pagina_despues_de_una_glosa_entre_parentesis():
+    """`pp. 13 (glosa) y 33 (glosa)`: la cita en la 33 era MAL porque sólo se leía el 13. Sólo tras
+    `pp.`, nunca un año, y el número tiene que cerrar como página."""
+    q = "Analytical estimates listed above are reliable"
+    assert lq.page_locators_after(f"| «{q}» | pp. 13 (GEV, Rice) y 33 (FAP ≤ 0.1, $V$ fija) |", q) \
+        == [("13", "13"), ("33", "33")]
+    assert lq.page_locators_after(f"«{q}» (pp. 13 (Tabla 2) y 4 estrellas)", q) == [("13", "13")]
+    assert lq.page_locators_after(f"«{q}» (pp. 13 (x), 2019)", q) == [("13", "13")]
+    assert lq.page_locators_after(f"«{q}» (p. 13 (x) y 33)", q) == [("13", "13")]
+    # …y los lectores de cadenas enteras (evidencia, celda de localizador) también la ven
+    assert lq.page_locators("pp. 13 (GEV) y 33 (FAP)") == [("13", "13"), ("33", "33")]
+
+
+def test_650_C_un_digito_suelto_sin_secuencia_no_es_numero_de_pagina():
+    """IEEE sin ToUnicode: el `1` de una ecuación, solo en su línea, más un `2` en la hoja vecina,
+    daban «la cita está en la p. 2» de un paper impreso 4363–4367. Sin offset, la hoja queda sin
+    número; con secuencia (1, 2, 3…), el dígito sigue valiendo."""
+    paginas = ["texto\n\ncuerpo\n\nmás", "a\nver la ec. 2 abajo\ncuerpo\nb", "c\n1\ncuerpo\nd",
+               "e\ncuerpo\nver la ec. 2 abajo\nf", "g\ncuerpo\nh"]
+    assert lq.printed_pages(paginas)[2:4] == [None, None]
+    assert lq.page_number_evidence(paginas)[2] == set()
+    seguidas = ["1\nuno\nx", "2\ndos\nx", "3\ntres\nx", "4\ncuatro\nx"]
+    assert lq.printed_pages(seguidas) == ["1", "2", "3", "4"]
+    assert lq.page_number_evidence(seguidas)[1] == {"2"}

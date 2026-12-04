@@ -5063,3 +5063,13 @@ pasan de «sobre 46 notas de entidad» a **«sobre 233 notas con bloque de verif
 `unverified` a las notas que deben verificación (fichas, conceptos, queries y papers). Los conteos
 de hallazgos no cambian; en el golden sintético, «sobre 29» pasa a «sobre 0» (ninguna nota con
 bloque) y a «sobre 86».
+
+## #650 — tres MAL falsos de `contrast --validar` (v1.415.48)
+
+Copia de la Tesis en `be7c38a5`, `contrast --validar` sin slug: **9 → 6 MAL**, y salen exactamente
+los tres del issue — A: 2011PLoSO L155 (re-cita abreviada `«Since the other…»: p. 1` en la celda
+vecina), B: 2023AnRSA L200 (`pp. 13 (…) y 33 (…)`), C: 2016spsi L147 (IEEE sin ToUnicode: el `1`
+de una ecuación y un `2` daban «p. 2» a un paper impreso 4363–4367; ahora la hoja queda sin
+número). Ningún MAL nuevo; `FUERA DE ALCANCE` +2 (las segundas páginas que ahora se leen). Lint
+completo de la misma copia: todas las categorías iguales. La regla C reusa la racha de
+`PAGE_OFFSET_MIN` hojas: un libro que reinicia la numeración por capítulo (#492) la tiene.

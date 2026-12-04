@@ -835,6 +835,23 @@ def _edge_lines(pag) -> list:
             for l in lineas[:PAGE_EDGE_LINES] + lineas[-PAGE_EDGE_LINES:]]
 
 
+#: #650 · `pp. 13 (glosa) y 33 (glosa)`: the second page comes after a parenthesis that the locator
+#: grammar treats as its end. Only after `pp.` (plural announces more pages), never a year, and the
+#: number has to end like a page (`33 estrellas` is not one).
+_PAGES_AFTER_GLOSS_RE = re.compile(r"\s*\([^()«»|]{0,120}\)\s*(?:,|\by\b|\be\b|\band\b)\s*"
+                                   r"(?!(?:19|20)\d\d(?!\d))(" + PAGE_LABEL + r")(?!\d)"
+                                   + _PAGE_BORDER, re.I)
+
+
+def _pages_after_gloss(texto: str, loc: str, fin: int) -> list:
+    """`[(N, N)]` — the pages a `pp.` locator `loc` ending at `fin` names past its glosses (#650)."""
+    out = []
+    while loc.lstrip().lower().startswith("pp") and (g := _PAGES_AFTER_GLOSS_RE.match(texto, fin)):
+        out.append((g.group(1), g.group(1)))
+        fin = g.end()
+    return out
+
+
 def page_locators(texto: str) -> list:
     """`[(desde, hasta)]` — every page locator in a string, as LABELS: `pp. 12-14` is one range,
     `pp. 179 y 190` two pages, `p. 9, p. 6` two pages (#492), `pp. L43-L47` one range (#496)."""
@@ -853,6 +870,7 @@ def page_locators(texto: str) -> list:
                     a = b
                 out.append((page_label(a),
                             page_label(b if b[0] == a[0] and b[1] >= a[1] else a)))
+        out += _pages_after_gloss(texto or "", m.group(0), m.end())
     return out
 
 
@@ -885,6 +903,22 @@ _INTRODUCES_TIGHT_RE = re.compile(r"^\s*\)?\s*:\s*$")
 _INTRODUCES_LOOSE_RE = re.compile(r"(?::|\b" + _INTRO_VERB + r")\s*$", re.I)
 _WIKILINK_RE = re.compile(r"\[\[[^\]]*\]\]")
 LOCATOR_BEFORE_MAX = 90
+
+
+_ELISION_RE = re.compile(r"\s*(?:\[…\]|\[\.\.\.\]|…|\.\.\.)\s*")
+#: #650 · an ABBREVIATED re-quote names the quote by a fragment: below this, a fragment is a word
+RECITA_MIN = 12
+
+
+def _recita(siguiente: str, cita: str) -> bool:
+    """Is `siguiente` a re-quote of a piece of `cita`? Whole, or —abbreviated with `…`/`[…]`
+    (#650)— every fragment inside it, with at least `RECITA_MIN` characters between them."""
+    if not siguiente:
+        return False
+    partes = [x for x in _ELISION_RE.split(siguiente) if x]
+    if len(partes) == 1 and partes[0] == siguiente:
+        return siguiente in cita
+    return (sum(map(len, partes)) >= RECITA_MIN and all(x in cita for x in partes))
 
 
 def adjacent_locators(texto: str, ini: int, fin: int, ventana: int = 80) -> list:
@@ -922,8 +956,8 @@ def adjacent_locators(texto: str, ini: int, fin: int, ventana: int = 80) -> list
     def _introduces_next(m) -> bool:
         """Whether the locator `m` after this quote is the prefix of the NEXT one (AUD-474)."""
         resto = _limpio(cola[m.end():])
-        if hay_siguiente and "|" not in resto and "|" in cola[:m.start()] and siguiente \
-                and siguiente in texto[ini:fin]:
+        if hay_siguiente and "|" not in resto and "|" in cola[:m.start()] and _recita(siguiente,
+                                                                                    texto[ini:fin]):
             # #637 — la celda vecina que RE-CITA un trozo de esta cita habla de dónde está ese
             # trozo, no esta fila: `| «A…B» | p. 578 (la cita «B» está en p. 577) |`
             return True
@@ -1008,7 +1042,7 @@ def page_locators_after(texto: str, cita: str, ventana: int = 80) -> list | None
         return None
     out = []
     for a, b in adjacent_locators(texto, pos, pos + len(cita), ventana):
-        out += page_locators(texto[a:b])
+        out += page_locators(texto[a:b]) + _pages_after_gloss(texto, texto[a:b], b)   # #650
         # #637 — A&A imprime `L1, page 4 of 11`: el `p. L1` es el artículo y la página es la X
         if m := _PAGE_OF_AFTER_RE.match(texto, b):
             out.append((m.group(1), m.group(2) or m.group(1)))
@@ -1050,17 +1084,27 @@ def page_number_evidence(paginas: list) -> list:
     qualify: `X` in «page X of Y», and a line that is nothing but an integer; a four-digit year on
     its own line does not.
     """
-    out = []
+    out, solos = [], []
     for pag in paginas:
         ev: set = set()
+        sueltos: set = set()
         for linea in _edge_lines(pag):
             ev |= {page_label(x) for x in map(page_parts, _PAGE_OF_RE.findall(linea)) if x}
             # el descarte del AÑO vale para el entero pelado: `L1998` no es un año, es una página
             # de Letters (#496)
             if (m := _ONLY_INT_RE.match(linea)) and (x := page_parts(m.group(1))) \
                     and not (x[0] == "" and 1900 <= x[1] <= 2099):
-                ev.add(page_label(x))
+                sueltos.add(x)
         out.append(ev)
+        solos.append(sueltos)
+    # ⛔ #650 — un entero de UNA cifra solo en su línea es un superíndice o un número de ecuación
+    # hasta que la página vecina lo continúe (`1` aquí, `2` en la siguiente): sin secuencia no es
+    # evidencia (IEEE sin ToUnicode: el `1` de una ecuación daba «la cita está en la p. 2»).
+    for i, sueltos in enumerate(solos):
+        for pref, n in sueltos:
+            if pref or n >= 10 or (i and (pref, n - 1) in solos[i - 1]) or \
+                    (i + 1 < len(solos) and (pref, n + 1) in solos[i + 1]):
+                out[i].add(page_label((pref, n)))
     return out
 
 
@@ -1131,11 +1175,29 @@ def printed_pages(paginas: list) -> list:
     # `29` de la fecha del encabezado de la hoja 1 se apoyaba en el `30` de una figura de la hoja 2,
     # que imprime `4773`.
     locales = _local_pages(cands, off, locales)
+    # ⛔ #650 — sin numeración del documento (offset), un par de UNA cifra consecutivo entre dos
+    # hojas es un superíndice y un número de ecuación, no la paginación: hace falta la misma racha
+    # de `PAGE_OFFSET_MIN` hojas que pide el offset (un libro que reinicia por capítulo la tiene)
+    if off is None:
+        locales = [None if n is not None and not n[0] and n[1] < 10
+                   and _run_length(locales, i) < PAGE_OFFSET_MIN else n
+                   for i, n in enumerate(locales)]
     contradice = off is not None and any(
         n is not None and n != (off[0], i + off[1]) for i, n in enumerate(locales, 1))
     return [page_label(n) if n is not None else
             (page_label((off[0], i + off[1])) if off is not None and not contradice else None)
             for i, n in enumerate(locales, 1)]
+
+
+def _run_length(locales: list, i: int) -> int:
+    """How many adjacent pages around `i` carry consecutive numbers of the same numbering."""
+    lo = hi = i
+    while lo > 0 and locales[lo - 1] and locales[lo - 1] == (locales[lo][0], locales[lo][1] - 1):
+        lo -= 1
+    while hi + 1 < len(locales) and locales[hi + 1] and \
+            locales[hi + 1] == (locales[hi][0], locales[hi][1] + 1):
+        hi += 1
+    return hi - lo + 1
 
 
 def _local_pages(cands: list, off, elegidas: list) -> list:

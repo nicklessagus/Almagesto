@@ -4186,3 +4186,32 @@ portadores:
     funcion: lint.is_verifiable
     patron: 'in_dir\(\w+, "queries"\)'
     consumidores: []
+  - issue: 650
+    regla: >-
+      Tres lecturas del localizador que acusaban MAL uno correcto: (A) la celda vecina que re-cita
+      un trozo ABREVIADO con `…`/`[…]` habla de dónde está ese trozo (`_recita`, dentro de
+      `adjacent_locators`); (B) `pp. 13 (glosa) y 33 (glosa)` nombra las dos páginas, en todo
+      lector de `page_locators` (`_pages_after_gloss`); (C) sin offset del documento, un dígito
+      suelto no es número de página sin una racha de `PAGE_OFFSET_MIN` hojas (`printed_pages`) o la
+      vecina que lo continúa (`page_number_evidence`).
+    funcion: lib_quotes.page_locators
+    patron: 'page_locators\('
+    consumidores:
+      - modulo: scripts/contrast.py
+        estado: usa
+        motivo: "`contrast --validar` juzga cada cita con `page_locators_after` → `page_locators` (B) y `adjacent_locators` (A)."
+      - modulo: scripts/repaginate.py
+        estado: usa
+        motivo: "Toma el ítem a re-leer si `page_locators_after` ve un localizador; los spans que reescribe salen de `adjacent_locators` (A)."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "Compara las páginas del cuerpo y de la evidencia con `page_locators` (B)."
+      - modulo: scripts/lib_blocks.py
+        estado: usa
+        motivo: "Decide si la evidencia trae localizador con `page_locators` (B: sólo agrega páginas, el sí/no no cambia)."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "Propone páginas desde la celda `Localizador` con `page_locators` (B)."
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Sólo re-exporta los nombres de `lib_quotes`; no lee localizadores."
