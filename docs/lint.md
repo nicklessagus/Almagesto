@@ -621,6 +621,12 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   `audit-note` y `contrast --validar`— y se reporta con su línea hasta que alguien abra el PDF, la
   verifique y **saque la marca**. Nunca bloqueante: la afirmación puede ser cierta, y la marca
   existe para hacerla visible sin destruirla, igual que `⛔retractada` y `⚠desactualizado`.
+- **Vista que compara con el corpus** (#648, `vista_comparativa`, backlog): la `## Vista` dice
+  lo que dice ESA fuente; comparar es `inferencia` y va al `## Inventario por eje`. Dos señales por
+  línea: un superlativo sobre el tema/corpus/bóveda, «las otras fuentes», «el resto del tema»,
+  «ninguna otra fuente» (fuera de «…» y del aviso «No se compara acá»); o un `[[X]]` de otra nota de
+  paper, sin `inferencia` ni «segunda mano» en la línea, **posterior** al paper o cuyo primer autor
+  no aparece en su `.txt`. Falso positivo declarado: «fuentes» de BSS (señales, no papers).
 - **Referencia con la página de la lista propia** (#647, `ref_pagina_propia`, backlog): en una
   `## Vista`, `«Título», venue (vol./no./Proc./año), p. N` —página suelta, sin rango— con N
   dentro de las páginas del propio paper (Crossref → `bibtex` → páginas del PDF) es la página donde

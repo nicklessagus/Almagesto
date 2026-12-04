@@ -6871,6 +6871,71 @@ def check_unmarked_aggregation(stem: str, body_full: str, offset: int) -> list:
     return out
 
 
+#: #648 — the implicit forms of comparing with the corpus inside a paper's view: a superlative over
+#: the theme/corpus/vault, «las otras fuentes», «el resto del tema», «ninguna otra fuente». Searched
+#: outside «…» (what the paper says of itself goes quoted, with its page).
+COMPARATIVA_RE = re.compile(
+    r"(?i)\b(?:el|la|los|las) (?:únic[oa]s?|primer[oa]s?|más\s+\w+)\b[^.;|«»]{0,60}?"
+    r"\b(?:del (?:tema|corpus)|de la bóveda|de este corpus)\b"
+    r"|\blas otras fuentes\b|\bel resto (?:del (?:tema|corpus)|de las fuentes)\b"
+    r"|\bninguna otra fuente\b")
+_QUOTED_RE = re.compile(r"«[^»]*»")
+#: the view's own disclaimer («No se compara acá con ninguna otra fuente…») is not a comparison
+_NO_COMPARA_RE = re.compile(r"(?i)\bno se compara")
+
+
+def _year(v) -> int | None:
+    """The four-digit year of a frontmatter `year` (`2014`, `"2014a"`), `None` if it has none."""
+    m = re.match(r"\s*(\d{4})", str(v or ""))
+    return int(m[1]) if m else None
+
+
+def check_comparative_view(stem: str, lines: list, paper_fms: dict) -> list:
+    """`vista_comparativa` — a `## Vista` that compares the paper with the corpus (#648, backlog).
+
+    The view says what THIS source says; comparing sources is an `inferencia` and goes to the
+    `## Inventario por eje`. Two signals per line (`lines` = `(line number, text)` of the views):
+    (a) a `[[X]]` of another paper note, without `inferencia`/«segunda mano» on the line, when X is
+    LATER than the paper or X's first author is absent from the paper's own `.txt` (the source cannot
+    cite it); (b) `COMPARATIVA_RE` outside «…». Ceiling: without `.txt` only the year is checked; a
+    method the source does not use is not looked for (measured ~50 % real); «las otras fuentes»
+    of BSS (signals, not papers) is a known false positive."""
+    out: list = []
+    propio = paper_fms.get(stem) or {}
+    anio = _year(propio.get("year"))
+    txt = None                                     # the own `.txt`, read once, only if needed
+    for i, ln in lines:
+        fuera = _QUOTED_RE.sub(" ", ln)
+        m = None if _NO_COMPARA_RE.search(fuera) else COMPARATIVA_RE.search(fuera)
+        if m:
+            out.append((stem, f"L{i}: «{m.group(0)}» en la vista: es un juicio sobre el corpus, no lo "
+                              f"que dice la fuente → al `## Inventario por eje` como `inferencia`, o "
+                              f"entre «…» con su página si lo dice el paper (#648)"))
+            continue
+        if "segunda mano" in ln.casefold() or INFER_MARK.search(ln):
+            continue
+        for x in lb._bibcodes(ln):
+            fx = paper_fms.get(x)
+            if x == stem or fx is None:
+                continue
+            ax = _year((fx or {}).get("year"))
+            motivo = f"es posterior ({ax} > {anio})" if ax and anio and ax > anio else ""
+            if not motivo:
+                autor = _surname_key(cfg.author_surname((fx or {}).get("first_author") or ""))
+                if txt is None:
+                    slug = cfg.txt_slug(stem)
+                    txt = (_surname_key((cfg.FULLTEXT / slug / f"{stem}.txt")
+                                        .read_text(encoding="utf-8", errors="replace"))
+                           if slug else "")
+                if autor and txt and autor not in txt:
+                    motivo = f"su primer autor ({autor}) no aparece en el `.txt` de la fuente"
+            if motivo:
+                out.append((stem, f"L{i}: [[{x}]] en la vista y {motivo}: la fuente no lo cita → la "
+                                  f"comparación va al `## Inventario por eje` como `inferencia` (#648)"))
+                break
+    return out
+
+
 def check_block_facts(stem: str, body_full: str, offset: int) -> list:
     """`bloque_con_varios_hechos` — a cited block above the p90 in length or in cited facts (#408).
 
@@ -7494,6 +7559,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     paper_abstracts: dict = {}         # {stem: abstract normalizado} — #216, duplicado sin doi/arxiv
     paper_lens_text: dict = {}         # {stem: título+abstract+keywords} — #291, el texto que lee la lente
     anchor_bodies: dict = {}           # {archivo: texto} de TODA nota de entidad/query — D-47
+    paper_views: dict = {}             # #648 — {stem: [(línea, texto)]} de las `## Vista`
     # #512 — la forma dura de `acepta_preprint` aborta al loader; acá no tumba el lint: sin poder
     # leer las aceptaciones, la exención no se evaluó (D-43) y eso cuenta para el exit.
     try:
@@ -7530,6 +7596,13 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
             # #216/#291 — el loop ya tiene el texto: re-leer 900 notas sería pagar el corpus dos veces.
             paper_abstracts[stem] = _abstract_norm(text)
             paper_lens_text[stem] = cfg.note_lens_text(fm or {}, text)
+            # #648 — the view lines, kept for `vista_comparativa`, which needs every paper's fm
+            _pt = cfg.frontmatter_span(text)
+            _body = _pt[1] if _pt else text
+            _off = len(text[:len(text) - len(_body)].split("\n")) - 1 if _pt else 0
+            _dentro = lb.in_view(_body)
+            paper_views[stem] = [(i + _off, ln) for i, ln in enumerate(_body.split("\n"), 1)
+                                 if _dentro(i)]
         else:
             anchor_bodies[f] = text
         for key, items in check_note(stem, f, text, fm, sweep).items():
@@ -7592,6 +7665,9 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
                 continue                    # la forma rota ya la reporta el barrido por nota
             found["warn_revisada_huerfana"] += split_reviewed_warn(
                 _st, _fm, "", 0, {}, ("autor_ajeno",))[-1]
+    # #648 · la vista que compara con el corpus: necesita el año y el autor de TODO paper
+    found["vista_comparativa"] = [h for st, ls in sorted(paper_views.items())
+                                  for h in check_comparative_view(st, ls, paper_fms)]
     # #598 · el localizador sólo-página que la extracción ubica por sección/figura/tabla/ecuación
     _idx598 = lq.structural_by_page()
     found["localizador_solo_pagina"] = []
@@ -7801,6 +7877,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('cita_txt_degradado', '❝ Cita que la fuente SÍ dice y el `.txt` parte: el defecto es de la EXTRACCIÓN, no de la nota (#288, backlog)', SEV_BACKLOG, tuple(found['cita_txt_degradado']), poblacion='citas'),
         Categoria('cita_txt_discrepa', '❝ Cita que sólo la extracción atestigua y el `.txt` no confirma: las dos lecturas del mismo PDF no coinciden, o la máquina la copió de la extracción (`## Vista`) y no tiene testigo propio — andá a la página (#333/#454/#634, backlog)', SEV_BACKLOG, tuple(found['cita_txt_discrepa']), poblacion='citas'),
         Categoria('cita_opaca', '❝ Cita textual NO EVALUABLE: sin `.txt` o con OCR (#220, se declara, no cuenta en contra)', SEV_BACKLOG, tuple(found['cita_opaca']), poblacion='citas'),
+        Categoria('vista_comparativa', '🪞 Vista que compara con el corpus: superlativo sobre el tema, «las otras fuentes», o un `[[bibcode]]` que la fuente no cita (#648, backlog)', SEV_BACKLOG, tuple(found['vista_comparativa']), poblacion='papers'),
         Categoria('ref_pagina_propia', '📖 Referencia transcripta en una `## Vista` con la página de la lista de referencias del propio paper (#647, backlog)', SEV_BACKLOG, tuple(found['ref_pagina_propia']), poblacion='papers'),
         Categoria('verificar_pdf', '🔎 Marcada para chequear contra el PDF: una auditoría no pudo cerrarla (#225, backlog)', SEV_BACKLOG, tuple(found['verificar_pdf']), poblacion='notas'),
         Categoria('forma_rota', '⛔ Forma del artefacto: fila de tabla que NO renderiza (contenido invisible para el lector)', SEV_BLOQUEANTE, tuple(found['forma_rota']), poblacion='notas'),

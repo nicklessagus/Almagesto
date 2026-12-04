@@ -5038,3 +5038,13 @@ referencias, p. N)`; prosa con `p. N` entre paréntesis): se excluyen `et al.`, 
 2026-09-20 (`5395eccd`, v1.291.0) reescribió `pp. 287–314, 1994` → `p. 634`; el atribuidor actual
 (`adjacent_locators`, `page_locators_after`) no toma esas `pp.` como localizador del título, así
 que ningún escritor de hoy lo repite.
+
+## #648 — vista que compara con el corpus (v1.415.45)
+
+Copia de la Tesis con los scripts nuevos. En `295aa061` (2026-11-21, antes del triage de la
+ronda): `vista_comparativa` da **22 hits en 17 notas, 20 reales** (frase: 16; `[[X]]` posterior o
+sin su autor en el `.txt`: 6). Falsos: dos «las otras fuentes» de BSS (señales, no papers); el
+aviso «No se compara acá con ninguna otra fuente» se excluye (era el tercero). En `be7c38a5`, ya
+corregida: 3 (las dos de BSS y `[[2004Himberg]]` en la vista de Levine–Domany, real: habla de un
+paper posterior). El reporte medía 43 hits con otra lista de frases; no se reprodujo su lista. La
+señal (c) —alias de método ausente del `.txt`— queda afuera (~50 % real según el reporte).

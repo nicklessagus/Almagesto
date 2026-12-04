@@ -846,3 +846,10 @@ def test_647_la_referencia_transcripta_lleva_sus_paginas_no_la_de_la_lista():
     citado: medido en una instancia, 5 referencias con la página de la bibliografía propia."""
     p = ep.build_prompt("tau_ceti", "2017AJ....154..135F", "tau Ceti", ALIASES, UNA_COLUMNA)
     assert "(#647)" in p and "lista de referencias, p. 634" in p
+
+
+def test_648_el_prompt_nombra_las_formas_implicitas_de_comparar():
+    """#648 — «el único paper del tema» envejece con cada ingesta: el prompt nombra las formas
+    implícitas de comparar con el corpus, no sólo la explícita."""
+    p = ep.build_prompt("tau_ceti", "2017AJ....154..135F", "tau Ceti", ALIASES, UNA_COLUMNA)
+    assert "(#648)" in p and "ninguna otra fuente" in p and "uno posterior" in p

@@ -564,7 +564,11 @@ da otra vista, y por eso el producto lleva de quién es. Va a la sección `## Vi
   `contrast --filas` la copia literal: lo que escribas `10^-3` o `minimos` se publica así. **Dentro
   de «…» no**: la cita va como está en la fuente.
 - **Nada de prosa comparativa con otros papers.** Comparar dos fuentes es tarea del
-  orquestador y va al `## Inventario por eje`, no a esta nota.
+  orquestador y va al `## Inventario por eje`, no a esta nota — incluidas sus formas implícitas
+  (#648): que el paper es *el único / el primero / el más X del tema o del corpus*; *las otras
+  fuentes, el resto del tema, ninguna otra fuente*; un `[[bibcode]]` de otra nota que la fuente no
+  cita (sobre todo uno posterior); el nombre de otro método que la fuente no usa. Lo que el paper
+  dice de sí frente a otros va entre «…», con su página.
 
 ## Métodos: reusá el vocabulario que la bóveda ya tiene (#245)
 Estos métodos ya tienen nota en `concepts/`. Si el paper usa uno de ellos, **escribilo con ese

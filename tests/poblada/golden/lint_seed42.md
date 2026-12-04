@@ -308,6 +308,9 @@
 ## ❝ Cita textual NO EVALUABLE: sin `.txt` o con OCR (#220, se declara, no cuenta en contra) (0)
 > sobre 0 citas «…» de ≥40 caracteres con fuente chequeable
 
+## 🪞 Vista que compara con el corpus: superlativo sobre el tema, «las otras fuentes», o un `[[bibcode]]` que la fuente no cita (#648, backlog) (0)
+> sobre 60 notas de `papers/`
+
 ## 📖 Referencia transcripta en una `## Vista` con la página de la lista de referencias del propio paper (#647, backlog) (0)
 > sobre 60 notas de `papers/`
 

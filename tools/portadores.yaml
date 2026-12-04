@@ -815,10 +815,11 @@ portadores:
           Lee el SNAPSHOT WEB de una fuente declarada, que `fetch_web` escribe bajo el slug del
           tema que la declaró y no existe bajo ningún otro: no hay copia ajena que resolver.
       - modulo: scripts/lint.py
-        estado: fuera-de-alcance
+        estado: usa
         motivo: >-
-          Cuenta los `.txt` de un DIRECTORIO de slug (el universo declarado de una hipótesis, D-34);
-          no resuelve un bibcode, así que la regla no aplica.
+          `check_comparative_view` (#648) lee el `.txt` del paper bajo cualquier slug para buscar el
+          autor de un `[[X]]`. El conteo de `.txt` de un DIRECTORIO de slug (alcance de hipótesis,
+          D-34) no resuelve un bibcode y no lleva la regla.
       - modulo: scripts/replace_pdf.py
         estado: fuera-de-alcance
         motivo: >-
@@ -4159,3 +4160,16 @@ portadores:
       - modulo: scripts/extraction_prompt.py
         estado: fuera-de-alcance
         motivo: "Lleva la regla como TEXTO del prompt, al lado de la de segunda mano: es la mitad preventiva; el lint es la red sobre lo ya escrito y no tiene código que compartir."
+
+
+  - issue: 648
+    regla: >-
+      La vista dice lo que dice ESA fuente: compararla con otras —superlativos sobre el tema o el
+      corpus, «las otras fuentes», un `[[bibcode]]` que la fuente no cita— es `inferencia` y va al
+      `## Inventario por eje`.
+    funcion: lint.check_comparative_view
+    patron: 'COMPARATIVA_RE|prosa comparativa|ninguna otra fuente'
+    consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: fuera-de-alcance
+        motivo: "Lleva la regla como TEXTO del prompt (las formas implícitas, #648): es la mitad preventiva; el lint es la red sobre lo ya escrito y no tiene código que compartir."

@@ -12263,3 +12263,34 @@ def test_647_referencia_transcripta_con_la_pagina_de_la_lista_propia():
     assert [h[1].split(":")[0] for h in hits] == ["L5"] and "626–634" in hits[0][1]
     sin_rango = lint.check_reference_own_page("2099Nada", {}, cuerpo, 0)
     assert len(sin_rango) == 2 and all("no evaluable" in h[1] for h in sin_rango)
+
+
+def test_648_la_vista_que_compara_con_el_corpus_se_reporta():
+    """#648 — la vista dice lo que dice ESTA fuente. Medido en una instancia: 20 de 23 hits reales
+    (los falsos: dos «las otras fuentes» de BSS y el aviso «No se compara acá»). Ni la frase entre
+    «…», ni el aviso, ni un `[[X]]` anterior cuyo autor la fuente nombra, ni la segunda mano disparan."""
+    fms = {"2012Propio": {"year": 2012}, "2014Posterior": {"year": 2014, "first_author": "Artoni, F."},
+           "2009Anterior": {"year": 2009, "first_author": "Groppe, D."}}
+    lineas = [(10, "Aporta tres cosas que ninguna otra fuente da juntas."),
+              (11, "El paper dice «el único método del tema que converge» (p. 3)."),
+              (12, "- No se compara acá con ninguna otra fuente del corpus."),
+              (13, "Es la variante sobre la que [[2014Posterior]] construye RELICA."),
+              (14, "Segunda mano: el valor es de [[2014Posterior]]."),
+              (15, "Es el único banco de pruebas con verdad conocida del corpus.")]
+    hits = lint.check_comparative_view("2012Propio", lineas, fms)
+    assert [h[1].split(":")[0] for h in hits] == ["L10", "L13", "L15"]
+    assert "posterior (2014 > 2012)" in hits[1][1]
+
+
+def test_648_el_bibcode_anterior_cuyo_autor_la_fuente_no_nombra_se_reporta(tmp_path, monkeypatch):
+    """(a) por autor: un `[[X]]` anterior que la fuente no puede estar citando —su primer autor no
+    aparece en el `.txt`— es la bóveda comparando. El que sí aparece (con tilde distinta) no."""
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "2012Propio.txt").write_text("as shown by Hyvarinen (1999) ...", encoding="utf-8")
+    monkeypatch.setattr(lint.cfg, "FULLTEXT", tmp_path)
+    monkeypatch.setattr(lint.cfg, "txt_slug", lambda stem, *a: "s")
+    fms = {"2012Propio": {"year": 2012}, "2009Groppe": {"year": 2009, "first_author": "Groppe, D."},
+           "1999Hyv": {"year": 1999, "first_author": "Hyvärinen, A."}}
+    hits = lint.check_comparative_view("2012Propio", [(5, "el hueco que [[2009Groppe]] declara"),
+                                                      (6, "el método de [[1999Hyv]]")], fms)
+    assert [h[1].split(":")[0] for h in hits] == ["L5"] and "(groppe)" in hits[0][1]
