@@ -251,6 +251,9 @@
 ## ⚖ Condición `acota` resuelta en un destino que no se sostiene: fuera de vocabulario, o `regimen`/`inventario` sin fila con su bibcode (#576, backlog) (0)
 > sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
+## ⚖ Condición `acota` sin resolver: la afirmación es falsa fuera de su condición (#651, backlog; con `--cierre` bloquea) (0)
+> sobre 0 filas de verificación con condición
+
 ## 🧾 Bloque de verificación incompleto: faltan sub-secciones o su conteo no cuadra (#232, backlog) (0)
 > sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 

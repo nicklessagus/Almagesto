@@ -24,9 +24,9 @@ que la deuda real no quede mezclada con la que alguien ya cerró declarándola.
 
 ## El cierre: `--cierre` y `--cierre <slug>` (R-1, #121)
 
-Un solo detector, dos severidades: sin flag es la **pasada periódica** (las cinco categorías
-`SEV_CIERRE` —`stale_pairs`, `unverified`, `verif_cabecera`, `cita_inventada` y
-`par_tema_sin_decidir`— reportan como
+Un solo detector, dos severidades: sin flag es la **pasada periódica** (las seis categorías
+`SEV_CIERRE` —`stale_pairs`, `unverified`, `verif_cabecera`, `cita_inventada`,
+`par_tema_sin_decidir` y `acota_abierta`— reportan como
 backlog); con `python scripts/lint.py --cierre` cuentan para
 el exit — es el paso de cierre de toda operación que tocó la nota, donde un par sin verificar
 significa que **no terminaste**. Los skills de cierre lo invocan con el flag; la pasada de higiene de
@@ -439,6 +439,12 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   qué parte repite el destino (#613; el migrador por grafías conocidas se retiró en #624). ⚠ El cruce es **por bibcode**: no ve la condición que no llegó a una fila existente
   de esa fuente (medido en #576: 0 de los 6 casos de rv-doppler). La prosa de *Condiciones
   perdidas* queda fuera de alcance.
+- **Condición `acota` sin resolver** (#651, `acota_abierta`, `SEV_CIERRE`): la `acota` vigente
+  (último eslabón, #451) que nadie resolvió — fuera de su condición la afirmación es falsa, así que
+  se resuelve sí o sí (#221/#576). Antes sólo la contaba la cabecera («1 `acota` (0 resueltas)») y
+  una ronda que devolvía una nueva la dejaba abierta con el lint en rc 0. Mismo lector que la
+  cabecera (`condition_kind` + `condition_resolved`); una celda `acota→resuelta: … ⟂ acota: …` está
+  **abierta**. Población: filas con condición. Se cierra con `--resolver <ancla>:<bibcode>=<destino>`.
 - **Celda truncada que no puede truncarse** (#226): sólo `Afirmación (extracto)` admite `…`;
   `Evidencia` (con su localizador al final, completo) y `Condición` no. Y la fila donde el cruce de
   localizadores **no se pudo evaluar** se reporta como *no evaluable*, no como ok.

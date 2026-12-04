@@ -12309,3 +12309,22 @@ def test_649_unverified_y_la_familia_del_bloque_declaran_la_poblacion_que_recorr
     assert res.poblaciones["verificables"][0] >= res.poblaciones["papers"][0] >= 1   # papers adentro
     assert all(res.por_clave(k).poblacion == "con_bloque" for k in
                ("stale_pairs", "verif_sin_resolver", "cond_destino", "localizador_ajeno"))
+
+
+def test_651_la_acota_sin_resolver_se_lista_y_bloquea_con_cierre(toy_vault, tmp_path, monkeypatch):
+    """La regla «una `acota` se resuelve sí o sí» no tenía red: sólo la cabecera la contaba. Con
+    `--cierre` bloquea; la resuelta no sale, y la encadenada con una `acota` nueva sí (#451)."""
+    import lib_blocks as lb
+    from types import SimpleNamespace as NS
+    filas = {"1": "acota: sólo en el régimen fotónico",
+             "2": "acota→resuelta: bloque · sólo en el régimen fotónico",
+             "3": "acota→resuelta: bloque · vieja ⟂ acota: nueva condición",
+             "4": "contextualiza: dato al margen"}
+    with monkeypatch.context() as m:     # sólo esto: `undo()` des-apuntaría también `toy_vault`
+        m.setattr(lb, "verif_rows", lambda r: [
+            NS(n=n, condition=c, bibcode="2017ApJ...846...59D", anchor="abc123") for n, c in filas.items()])
+        out = lint.check_open_bounds([("n", "x", tmp_path / "n.md")])
+    assert [m.split("par ")[1].split(":")[0] for _s, m in out] == ["1", "3"]
+    assert "régimen fotónico" in out[0][1] and "--resolver abc123:2017ApJ...846...59D=" in out[0][1]
+    cat = lint.collect().por_clave("acota_abierta")
+    assert cat.severidad == lint.SEV_CIERRE and cat.poblacion == "filas_condicion"

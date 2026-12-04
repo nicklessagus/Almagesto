@@ -5073,3 +5073,12 @@ de una ecuación y un `2` daban «p. 2» a un paper impreso 4363–4367; ahora l
 número). Ningún MAL nuevo; `FUERA DE ALCANCE` +2 (las segundas páginas que ahora se leen). Lint
 completo de la misma copia: todas las categorías iguales. La regla C reusa la racha de
 `PAGE_OFFSET_MIN` hojas: un libro que reinicia la numeración por capítulo (#492) la tiene.
+
+## #651 — la `acota` sin resolver se lista (v1.415.49)
+
+Copia de la Tesis en `295aa061` (2026-11-21, la medición del issue): `acota_abierta` da **8 sobre
+16 294 filas con condición** — las 5 del issue (`ica` ×2, `icasso`, la query de blanqueo ×2), el caso
+2017ApJ...846...59D, y las 2 encadenadas de 2008A&A...479..277B, que son **abiertas de verdad**: la
+celda es `acota→resuelta: bloque · <vieja> ⟂ acota: <nueva>`, una ronda posterior re-encontró la
+condición y rige el último eslabón (#451); el lector no se equivoca. En `be7c38a5` da 0 (el
+validador ya las había resuelto a mano). Con `--cierre <slug>` bloquea la del sujeto.

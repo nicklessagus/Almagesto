@@ -3935,6 +3935,24 @@ def check_condition_destinations(anchor_notes) -> list:
     return out
 
 
+def check_open_bounds(anchor_notes) -> list:
+    """`acota_abierta` — a condition in force that bounds its claim and nobody resolved (#651).
+
+    An `acota` is resolved no matter what (#221/#576): outside its condition the claim is false. The
+    header counted it («1 `acota` (0 resueltas)») and no category listed it, so a round that brought
+    a new one back left it open for days with `lint` at rc 0. Same reader as the header
+    (`condition_kind` + `condition_resolved`, on the link in force, #451): a chained `… ⟂ acota: …`
+    is open. SEV_CIERRE: backlog in the periodic pass, blocking with `--cierre`, like `stale_pairs`."""
+    out: list = []
+    for stem, _texto, ruta in sorted(anchor_notes):
+        for fila in lb.verif_rows(ruta) or []:
+            if lb.condition_kind(fila.condition) == "acota" and not lb.condition_resolved(fila.condition):
+                out.append((stem, f"[[{fila.bibcode}]] par {fila.n}: «{lb.condition_split(fila.condition)[1][:120]}» "
+                                  f"→ resolvela y declarala: `python scripts/write_verif_sidecar.py <nota> "
+                                  f"--resolver {fila.anchor}:{fila.bibcode}=<{'|'.join(lb.CONDITION_DESTINATIONS)}>` (#651)"))
+    return out
+
+
 def check_extraccion_no_declarada(sin_extraer_por_sujeto: dict) -> list:
     """`extraccion_no_declarada` — the ingest read a SUBSET of the core and did not say so (D-15).
 
@@ -7504,6 +7522,8 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
         # incluye lo que el barrido no mira es exactamente lo que INV-40 existe para evitar.
         "registros": (_n_registros, "registros de sujeto"),
         "citas": (sweep.n_citas[0], "citas «…» de ≥40 caracteres con fuente chequeable"),
+        "filas_condicion": (sum(1 for _s, _t, ruta in sweep.anchor_notes for fila in lb.verif_rows(ruta) or []
+                                if fila.condition.strip()), "filas de verificación con condición"),
         "huecos": (sweep.n_huecos[0], "notas con `## Huecos` escrito"),
         "extracciones": (dep_poblacion, "extracciones de `raw/extraccion/` (#311)"),
         "pares_segunda_mano": (n_pares_sm,
@@ -7645,6 +7665,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
      found["verif_sin_localizador"], found["verif_truncada"],
      found["cond_sin_clasificar"]) = check_verification_pairs(sweep.anchor_notes, evidencia_hash_de, todos_fm)
     found["cond_destino"] = check_condition_destinations(sweep.anchor_notes)
+    found["acota_abierta"] = check_open_bounds(sweep.anchor_notes)
     found["localizador_ajeno"] = check_wrong_locator(sweep.anchor_notes)       # #594
     found["extraccion_despaginada"], _dep_poblacion = check_depaginated_extractions()
     # #279/#350 · la prosa que levanta un valor de SEGUNDA MANO sin decirlo.
@@ -7871,6 +7892,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('localizador_ajeno', '📍 Par soportado con el localizador en otro lugar o sin localizador propio, según el juez (#594, backlog)', SEV_BACKLOG, tuple(found['localizador_ajeno']), poblacion='con_bloque'),
         Categoria('cond_sin_clasificar', '⚖ Condición sin clasificar: no dice si acota la afirmación o sólo la contextualiza (#221, backlog)', SEV_BACKLOG, tuple(found['cond_sin_clasificar']), poblacion='con_bloque'),
         Categoria('cond_destino', '⚖ Condición `acota` resuelta en un destino que no se sostiene: fuera de vocabulario, o `regimen`/`inventario` sin fila con su bibcode (#576, backlog)', SEV_BACKLOG, tuple(found['cond_destino']), poblacion='con_bloque'),
+        Categoria('acota_abierta', '⚖ Condición `acota` sin resolver: la afirmación es falsa fuera de su condición (#651' + (', BLOQUEA: modo --cierre)' if cierre else ', backlog; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['acota_abierta']), poblacion='filas_condicion'),
         Categoria('verif_estructura', '🧾 Bloque de verificación incompleto: faltan sub-secciones o su conteo no cuadra (#232, backlog)', SEV_BACKLOG, tuple(found['verif_estructura']), poblacion='con_bloque'),
         Categoria('verif_sin_hermano', '⛔ Nota con cabecera de verificación y SIN su hermano `<nota>.verif.md` (#344): afirma pares que no se pueden evaluar', SEV_BLOQUEANTE, tuple(found['verif_sin_hermano']), poblacion='con_bloque'),
         Categoria('verif_huerfano', '⛔ Hermano `.verif.md` HUÉRFANO (#344): la nota que audita ya no existe', SEV_BLOQUEANTE, tuple(found['verif_huerfano']), poblacion='notas'),
@@ -8081,7 +8103,7 @@ def main(argv=()) -> int:
     # otro sujeto dejara el gate en rojo permanente. Un gate que se audita a mano dejó de ser un
     # gate.
     ap.add_argument("--cierre", nargs="?", const="", default=None, metavar="SLUG",
-                    help="modo cierre de operación: las cinco categorías SEV_CIERRE cuentan "
+                    help="modo cierre de operación: las seis categorías SEV_CIERRE cuentan "
                          "para el exit —pares de verificación vencidos, cobertura de verificación "
                          "(citas sin bloque), cabecera desincronizada de su hermano `.verif.md`, "
                          "cita textual inventada (#318) y par (paper, tema) sin decidir (#558)— (sin el flag son backlog, la pasada "

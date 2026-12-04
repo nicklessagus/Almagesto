@@ -4215,3 +4215,18 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Sólo re-exporta los nombres de `lib_quotes`; no lee localizadores."
+  - issue: 651
+    regla: >-
+      Una condición `acota` vigente se resuelve sí o sí (#221/#576), y la que nadie resolvió se
+      LISTA (`acota_abierta`, SEV_CIERRE) con el mismo lector que la cuenta en la cabecera
+      (`condition_kind` + `condition_resolved`, sobre el último eslabón, #451). Antes sólo la
+      cabecera la contaba y el lint daba rc 0.
+    funcion: lib_blocks.condition_resolved
+    patron: 'condition_resolved\(|cond_acota_resueltas'
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_open_bounds` lista la `acota` vigente sin resolver (#651)."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "Decide si una condición ya está resuelta al escribir y al `--resolver`."
