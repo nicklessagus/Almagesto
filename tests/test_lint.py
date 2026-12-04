@@ -12294,3 +12294,18 @@ def test_648_el_bibcode_anterior_cuyo_autor_la_fuente_no_nombra_se_reporta(tmp_p
     hits = lint.check_comparative_view("2012Propio", [(5, "el hueco que [[2009Groppe]] declara"),
                                                       (6, "el método de [[1999Hyv]]")], fms)
     assert [h[1].split(":")[0] for h in hits] == ["L5"] and "(groppe)" in hits[0][1]
+
+
+def test_649_unverified_y_la_familia_del_bloque_declaran_la_poblacion_que_recorren(toy_vault):
+    # @inv INV-40
+    """#649 — desde #635 `unverified` lista notas de paper y la cabecera seguía diciendo «notas de
+    entidad»; lo mismo las categorías que recorren las notas con bloque de verificación."""
+    bib = "2019Own"
+    mk_note(cfg.PAPERS, bib, {"bibcode": bib, "tags": ["paper"], "stars": ["tau Cet"]},
+            "# p\n\n## Vista — tau Cet\n\nEl período es de 34 días según la Tabla 2.\n")
+    res = lint.collect()
+    cat = res.por_clave("unverified")
+    assert any(s == bib for s, _m in cat.items) and cat.poblacion == "verificables"
+    assert res.poblaciones["verificables"][0] >= res.poblaciones["papers"][0] >= 1   # papers adentro
+    assert all(res.por_clave(k).poblacion == "con_bloque" for k in
+               ("stale_pairs", "verif_sin_resolver", "cond_destino", "localizador_ajeno"))

@@ -7314,8 +7314,7 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
     # fulltext para poder correr verify-citations. `stars/` entró en 1.36.0 y `papers/` en
     # AUD-176 (la atribución de segunda mano, #103, cita otros bibcodes): sin ellas, una cita sin
     # `.txt` no producía NINGÚN hallazgo — el tercer estado silencioso que INV-03 prohíbe.
-    in_verifiable_note = (in_dir(f, "queries") or in_dir(f, "concepts")   # concepts/ incluye hypotheses/
-                          or in_dir(f, "stars") or in_dir(f, "papers"))
+    in_verifiable_note = is_verifiable(f)
     # notas de ENTIDAD (#75): son las que sintetizan un sujeto. Una cita que sólo aparece en una
     # query no es "el paper llegó a la bóveda": la query es una respuesta puntual, no la síntesis.
     in_entity_note = in_dir(f, "stars") or in_dir(f, "concepts")   # #33: no comparar paths
@@ -7456,6 +7455,14 @@ def suppressed_keys(stale_evaluable: bool) -> set:
     return suprimidas
 
 
+def is_verifiable(f) -> bool:
+    """A note that AFFIRMS with `[[bibcode]]` and owes verification: stars, concepts (hypotheses
+    included), queries and —since AUD-176/#635— papers. One definition for the sweep and for the
+    population `unverified` declares (#649)."""
+    return (in_dir(f, "queries") or in_dir(f, "concepts") or in_dir(f, "stars")
+            or in_dir(f, "papers"))
+
+
 def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext_files: list,
                      vistos_gt, gt_marca, sweep: NoteSweep, dep_poblacion: int, n_pares_sm: int,
                      stars_slugs: set) -> dict:
@@ -7471,6 +7478,12 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
         "notas": (len(files), "notas de `vault/wiki/`"),
         "papers": (len(paper_fms), "notas de `papers/`"),
         "entidades": (len(anchor_bodies), "notas de entidad (fichas, conceptos, queries)"),
+        # #649 — desde #635 las notas de paper también deben verificación y llevan bloque: las
+        # categorías que las recorren declaran ESTA población, no `entidades`
+        "verificables": (sum(1 for f in files if is_verifiable(f)),
+                         "notas que deben verificación (fichas, conceptos, queries y papers)"),
+        "con_bloque": (len(sweep.anchor_notes),
+                       "notas con bloque de verificación (fichas, conceptos, queries y papers)"),
         "con_cabecera": (sum(1 for f in files if carries_header(f)),
                          "fichas, conceptos y notas de paper (llevan cabecera, #631)"),
         "fulltext": (len(fulltext_files), "`.txt` de `raw/fulltext/`"),
@@ -7855,15 +7868,15 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('agregacion_sin_inferencia', '⚠ Agregación de fuentes sin la marca `inferencia` en la prosa de la síntesis («el corpus», «las N fuentes», «casi todos») (#556, WARN)', SEV_WARN, tuple(found['agregacion_sin_inferencia']), poblacion='entidades'),
         Categoria('autor_ajeno', '⚠ «Apellido et al.» sin año sobre una línea cuyos `[[bibcode]]` no son de ese primer autor (#594, WARN)', SEV_WARN, tuple(found['autor_ajeno']), poblacion='entidades'),
         Categoria('localizador_solo_pagina', '📍 Localizador sólo-página que la extracción ubica por sección, figura, tabla o ecuación (#598, backlog)', SEV_BACKLOG, tuple(found['localizador_solo_pagina']), poblacion='entidades'),
-        Categoria('localizador_ajeno', '📍 Par soportado con el localizador en otro lugar o sin localizador propio, según el juez (#594, backlog)', SEV_BACKLOG, tuple(found['localizador_ajeno']), poblacion='entidades'),
-        Categoria('cond_sin_clasificar', '⚖ Condición sin clasificar: no dice si acota la afirmación o sólo la contextualiza (#221, backlog)', SEV_BACKLOG, tuple(found['cond_sin_clasificar']), poblacion='entidades'),
-        Categoria('cond_destino', '⚖ Condición `acota` resuelta en un destino que no se sostiene: fuera de vocabulario, o `regimen`/`inventario` sin fila con su bibcode (#576, backlog)', SEV_BACKLOG, tuple(found['cond_destino']), poblacion='entidades'),
-        Categoria('verif_estructura', '🧾 Bloque de verificación incompleto: faltan sub-secciones o su conteo no cuadra (#232, backlog)', SEV_BACKLOG, tuple(found['verif_estructura']), poblacion='entidades'),
-        Categoria('verif_sin_hermano', '⛔ Nota con cabecera de verificación y SIN su hermano `<nota>.verif.md` (#344): afirma pares que no se pueden evaluar', SEV_BLOQUEANTE, tuple(found['verif_sin_hermano']), poblacion='entidades'),
+        Categoria('localizador_ajeno', '📍 Par soportado con el localizador en otro lugar o sin localizador propio, según el juez (#594, backlog)', SEV_BACKLOG, tuple(found['localizador_ajeno']), poblacion='con_bloque'),
+        Categoria('cond_sin_clasificar', '⚖ Condición sin clasificar: no dice si acota la afirmación o sólo la contextualiza (#221, backlog)', SEV_BACKLOG, tuple(found['cond_sin_clasificar']), poblacion='con_bloque'),
+        Categoria('cond_destino', '⚖ Condición `acota` resuelta en un destino que no se sostiene: fuera de vocabulario, o `regimen`/`inventario` sin fila con su bibcode (#576, backlog)', SEV_BACKLOG, tuple(found['cond_destino']), poblacion='con_bloque'),
+        Categoria('verif_estructura', '🧾 Bloque de verificación incompleto: faltan sub-secciones o su conteo no cuadra (#232, backlog)', SEV_BACKLOG, tuple(found['verif_estructura']), poblacion='con_bloque'),
+        Categoria('verif_sin_hermano', '⛔ Nota con cabecera de verificación y SIN su hermano `<nota>.verif.md` (#344): afirma pares que no se pueden evaluar', SEV_BLOQUEANTE, tuple(found['verif_sin_hermano']), poblacion='con_bloque'),
         Categoria('verif_huerfano', '⛔ Hermano `.verif.md` HUÉRFANO (#344): la nota que audita ya no existe', SEV_BLOQUEANTE, tuple(found['verif_huerfano']), poblacion='notas'),
-        Categoria('verif_cabecera', 'Cabecera del bloque desincronizada de la tabla de su hermano (INV-148/#344)' + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['verif_cabecera']), poblacion='entidades'),
-        Categoria('verif_truncada', '✂ Celda del bloque de verificación truncada: se tiró lo que el fan-out encontró (#226, backlog)', SEV_BACKLOG, tuple(found['verif_truncada']), poblacion='entidades'),
-        Categoria('verif_sin_localizador', '✂ Evidencia sin localizador: el cruce de #122 NO se pudo evaluar en esa fila (#226, backlog)', SEV_BACKLOG, tuple(found['verif_sin_localizador']), poblacion='entidades'),
+        Categoria('verif_cabecera', 'Cabecera del bloque desincronizada de la tabla de su hermano (INV-148/#344)' + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['verif_cabecera']), poblacion='con_bloque'),
+        Categoria('verif_truncada', '✂ Celda del bloque de verificación truncada: se tiró lo que el fan-out encontró (#226, backlog)', SEV_BACKLOG, tuple(found['verif_truncada']), poblacion='con_bloque'),
+        Categoria('verif_sin_localizador', '✂ Evidencia sin localizador: el cruce de #122 NO se pudo evaluar en esa fila (#226, backlog)', SEV_BACKLOG, tuple(found['verif_sin_localizador']), poblacion='con_bloque'),
         Categoria('indice_viejo', '🗂 `index.md` desactualizado contra la verdad de disco (#237, backlog)', SEV_BACKLOG, tuple(found['indice_viejo']), poblacion='notas'),
         Categoria('matriz_vieja', '🗂 Matriz método × estrella desactualizada contra la extracción (#429, backlog)', SEV_BACKLOG, tuple(found['matriz_vieja']), poblacion='papers'),
         Categoria('radio_sin_link', '🛞 Hub que nombra un radio sin `[[wikilink]]`: el radio no entra al grafo (#235, backlog)', SEV_BACKLOG, tuple(found['radio_sin_link']), poblacion='entidades'),
@@ -7895,17 +7908,17 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
                   tuple(found['divergent_txt']), poblacion='fulltext'),
         Categoria('unverifiable', 'Citas no verificables en ficha/query/concepto/hipótesis (sin fulltext)', SEV_BACKLOG, tuple(found['unverifiable']), poblacion='entidades'),
         Categoria('unverified', 'Sin verificar: nota con citas y sin bloque verify-citations'
-                  + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['unverified']), poblacion='entidades'),
+                  + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['unverified']), poblacion='verificables'),
         Categoria('verif_sin_archivo', '⛔ Fila de verificación que no declara contra qué archivo se '
                   'verificó (#117): el hash no se puede comparar', SEV_BLOQUEANTE,
-                  tuple(found['verif_sin_archivo']), poblacion='entidades'),
+                  tuple(found['verif_sin_archivo']), poblacion='con_bloque'),
         Categoria('verif_sin_resolver', '⛔ Veredicto de verificación SIN RESOLVER (`no-soportada` / '
                   '`contradice`): la nota afirma algo que su fuente no respalda', SEV_BLOQUEANTE,
-                  tuple(found['verif_sin_resolver']), poblacion='entidades'),
+                  tuple(found['verif_sin_resolver']), poblacion='con_bloque'),
         Categoria('verif_localizador', 'Localizador que contradice al archivo vigilado: la evidencia '
                   'cita una página y la fila vigila el `.txt` (o al revés) (backlog)',
-                  SEV_BACKLOG, tuple(found['verif_localizador']), poblacion='entidades'),
-        Categoria('stale_pairs', 'Pares de verificación vencidos' + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['stale_pairs']), poblacion='entidades'),
+                  SEV_BACKLOG, tuple(found['verif_localizador']), poblacion='con_bloque'),
+        Categoria('stale_pairs', 'Pares de verificación vencidos' + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['stale_pairs']), poblacion='con_bloque'),
         Categoria('stale_verif', 'Verificación stale: la nota se editó después de su último verify-citations (backlog)', SEV_BACKLOG, tuple(found['stale_verif']), poblacion='entidades'),
         Categoria('artefactos_colgados', 'Capas colgadas: registro/raw/build de una entidad que ya no existe (INV-19, backlog)', SEV_BACKLOG, tuple(found['artefactos_colgados']), poblacion='registros'),
         Categoria('alcance_wikilink', '🔗 Wikilink en el blockquote de ALCANCE: contabilidad del corpus que el fan-out toma como cita infalsificable (#368, backlog)',

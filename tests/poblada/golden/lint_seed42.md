@@ -243,31 +243,31 @@
 > sobre 29 notas de entidad (fichas, conceptos, queries)
 
 ## 📍 Par soportado con el localizador en otro lugar o sin localizador propio, según el juez (#594, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## ⚖ Condición sin clasificar: no dice si acota la afirmación o sólo la contextualiza (#221, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## ⚖ Condición `acota` resuelta en un destino que no se sostiene: fuera de vocabulario, o `regimen`/`inventario` sin fila con su bibcode (#576, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## 🧾 Bloque de verificación incompleto: faltan sub-secciones o su conteo no cuadra (#232, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## ⛔ Nota con cabecera de verificación y SIN su hermano `<nota>.verif.md` (#344): afirma pares que no se pueden evaluar (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## ⛔ Hermano `.verif.md` HUÉRFANO (#344): la nota que audita ya no existe (0)
 > sobre 89 notas de `vault/wiki/`
 
 ## Cabecera del bloque desincronizada de la tabla de su hermano (INV-148/#344) (backlog: pasada periódica; con `--cierre` bloquea) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## ✂ Celda del bloque de verificación truncada: se tiró lo que el fan-out encontró (#226, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## ✂ Evidencia sin localizador: el cruce de #122 NO se pudo evaluar en esa fila (#226, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## 🗂 `index.md` desactualizado contra la verdad de disco (#237, backlog) (0)
 > sobre 89 notas de `vault/wiki/`
@@ -362,7 +362,7 @@
 - query-001 → cita 2015Alm00001A sin fulltext (no chequeable claim↔fuente)
 
 ## Sin verificar: nota con citas y sin bloque verify-citations (backlog: pasada periódica; con `--cierre` bloquea) (16)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 86 notas que deben verificación (fichas, conceptos, queries y papers)
 - concepto-activity-001 → 1 cita(s) sin bloque de verify-citations → correr el skill
 - concepto-activity-005 → 1 cita(s) sin bloque de verify-citations → correr el skill
 - concepto-activity-009 → 1 cita(s) sin bloque de verify-citations → correr el skill
@@ -381,16 +381,16 @@
 - query-001 → 1 cita(s) sin bloque de verify-citations → correr el skill
 
 ## ⛔ Fila de verificación que no declara contra qué archivo se verificó (#117): el hash no se puede comparar (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## ⛔ Veredicto de verificación SIN RESOLVER (`no-soportada` / `contradice`): la nota afirma algo que su fuente no respalda (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## Localizador que contradice al archivo vigilado: la evidencia cita una página y la fila vigila el `.txt` (o al revés) (backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## Pares de verificación vencidos (backlog: pasada periódica; con `--cierre` bloquea) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## Verificación stale: la nota se editó después de su último verify-citations (backlog) (0)
 > sobre 29 notas de entidad (fichas, conceptos, queries)

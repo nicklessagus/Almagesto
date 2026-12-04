@@ -5048,3 +5048,12 @@ aviso «No se compara acá con ninguna otra fuente» se excluye (era el tercero)
 corregida: 3 (las dos de BSS y `[[2004Himberg]]` en la vista de Levine–Domany, real: habla de un
 paper posterior). El reporte medía 43 hits con otra lista de frases; no se reprodujo su lista. La
 señal (c) —alias de método ausente del `.txt`— queda afuera (~50 % real según el reporte).
+
+## #649 — `unverified` y la familia del bloque declaran la población que recorren (v1.415.46)
+
+Desde #635 las notas de paper deben verificación y llevan bloque, y trece categorías seguían
+declarando `entidades`. Copia de la Tesis en `be7c38a5`: las doce que recorren `anchor_notes`
+pasan de «sobre 46 notas de entidad» a **«sobre 233 notas con bloque de verificación»**, y
+`unverified` a las notas que deben verificación (fichas, conceptos, queries y papers). Los conteos
+de hallazgos no cambian; en el golden sintético, «sobre 29» pasa a «sobre 0» (ninguna nota con
+bloque) y a «sobre 86».

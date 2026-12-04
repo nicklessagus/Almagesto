@@ -4173,3 +4173,16 @@ portadores:
       - modulo: scripts/extraction_prompt.py
         estado: fuera-de-alcance
         motivo: "Lleva la regla como TEXTO del prompt (las formas implícitas, #648): es la mitad preventiva; el lint es la red sobre lo ya escrito y no tiene código que compartir."
+
+
+  - issue: 649
+    regla: >-
+      Cada categoría declara la población que recorre (INV-40): `unverified` mira las notas que
+      deben verificación (`is_verifiable`, papers incluidos desde #635) y las doce categorías
+      del bloque de verificación miran `anchor_notes` (toda nota con bloque); ninguna declara
+      `entidades`. Enumerado dentro de `lint.py`: stale_pairs, verif_sin_archivo,
+      verif_sin_resolver, verif_localizador, verif_estructura, verif_sin_hermano, verif_cabecera,
+      verif_truncada, verif_sin_localizador, cond_sin_clasificar, cond_destino, localizador_ajeno.
+    funcion: lint.is_verifiable
+    patron: 'in_dir\(\w+, "queries"\)'
+    consumidores: []
