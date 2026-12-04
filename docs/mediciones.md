@@ -5026,3 +5026,15 @@ fila `soportada` no guarda que el juez pidió corregir (localizador, completitud
 vive en el directorio de fixes. `--fixes <dir>` (`reverify_subset`, `verify_fanout --solo-nuevos`)
 manda a re-verificar el par (bloque del `nuevo`, fuente del fix); el vecino de otra fuente en el
 mismo bloque se sigue re-anclando (#282). Sin medir sobre la instancia: lo mide el validador.
+
+## #647 — referencia transcripta con la página de la lista propia (v1.415.44)
+
+Copia de la Tesis en `4a727d61` (antes de corregir), con los scripts nuevos: `ref_pagina_propia`
+da **5 hits en 3 notas, los 5 reales** (1999ITNN [7], [19], [24]; 2002ITBE [33]; 2014spsi [5]),
+igual que el reporte. Sobre `be7c38a5` (corregida): 0. La primera versión de la regex daba 9 falsos
+en `295aa061` (cita autor-año «…», Saar & Donahue 1997, p. N; la forma correcta `(lista de
+referencias, p. N)`; prosa con `p. N` entre paréntesis): se excluyen `et al.`, `&`, `;`, `(`/`)` y
+`p.`/`pp.` dentro del venue, y quedan en 0. Origen de los 5: la relocalización global del
+2026-09-20 (`5395eccd`, v1.291.0) reescribió `pp. 287–314, 1994` → `p. 634`; el atribuidor actual
+(`adjacent_locators`, `page_locators_after`) no toma esas `pp.` como localizador del título, así
+que ningún escritor de hoy lo repite.

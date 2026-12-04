@@ -839,3 +839,10 @@ def test_558_el_prompt_pide_temas_con_los_OTROS_temas_declarados(toy_vault):
                                  "ica": {"title": "ICA", "concept": "ica", "area": "methods"}})
     p = ep.build_prompt("ica", "2020X", "ICA", [], kind="theme", sujeto="ica")
     assert '"temas":[]' in p and "`gls`" in p and "`ica`," not in p and "(`ica`)" not in p
+
+
+def test_647_la_referencia_transcripta_lleva_sus_paginas_no_la_de_la_lista():
+    """#647 — la página donde la fuente imprime su lista de referencias no es la del trabajo
+    citado: medido en una instancia, 5 referencias con la página de la bibliografía propia."""
+    p = ep.build_prompt("tau_ceti", "2017AJ....154..135F", "tau Ceti", ALIASES, UNA_COLUMNA)
+    assert "(#647)" in p and "lista de referencias, p. 634" in p

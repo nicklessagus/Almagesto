@@ -561,6 +561,9 @@ portadores:
         motivo: >-
           `page_warning` compara el entrante con el saliente ANTES de copiar (el saliente está en
           disco sólo en ese instante) y avisa —no rehúsa— si pierde páginas.
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`own_page_range` (#647) usa el conteo del PDF como último respaldo del rango de páginas propio; `None` deja el candidato no evaluable."
   - issue: 436
     regla: >-
       Escribir un ESCALAR del frontmatter es una sola función: reemplazar el bloque de la clave
@@ -848,6 +851,9 @@ portadores:
       - modulo: scripts/lib_quotes.py
         estado: usa
         motivo: "`quote_pdf_sha` hashea la copia que resuelve `pdf_slug`, la misma que `write_verif_sidecar` (#516)."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`own_page_range` (#647) cuenta las páginas del PDF bajo cualquier slug."
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-
@@ -4140,3 +4146,16 @@ portadores:
       - modulo: scripts/write_verif_sidecar.py
         estado: fuera-de-alcance
         motivo: "Escribe la ronda: los pares tocados ya vienen juzgados en su JSON si la ronda se armó con `--fixes`. Techo declarado en INV-82: `--reanclar` sin ronda no conoce el directorio."
+
+
+  - issue: 647
+    regla: >-
+      La página donde la fuente lista una referencia no es la del trabajo citado: una referencia
+      transcripta lleva las `pp.` que imprime la lista, o ninguna; la página de la lista va aparte
+      y nombrada (`lista de referencias, p. N`).
+    funcion: lint.check_reference_own_page
+    patron: 'lista de referencias|_REF_PAGE_RE|own_page_range'
+    consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: fuera-de-alcance
+        motivo: "Lleva la regla como TEXTO del prompt, al lado de la de segunda mano: es la mitad preventiva; el lint es la red sobre lo ya escrito y no tiene código que compartir."

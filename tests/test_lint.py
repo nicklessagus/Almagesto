@@ -12244,3 +12244,22 @@ def test_636_save_decisiones_rehusa_un_valor_fuera_de_vocabulario(toy_vault):
     """El escritor comparte la lista con el lint: un typo no llega al registro."""
     with pytest.raises(ValueError, match="descartada"):
         cfg.save_decisiones("test_star", {"2020x......1A": {"decision": "descartada"}})
+
+
+def test_647_referencia_transcripta_con_la_pagina_de_la_lista_propia():
+    """#647 — «Título», venue, p. N con N dentro de las páginas del propio paper es la página de su
+    lista de referencias. Medido en una instancia: 5 hits en 3 notas, los 5 reales. Ni el rango, ni
+    la cita autor-año, ni la forma correcta (`lista de referencias, p. N` entre paréntesis), ni una
+    línea fuera de la `## Vista` disparan; sin rango de páginas el candidato sale no evaluable."""
+    fm = {"bibtex": "@ARTICLE{x, pages = {626--634}}"}
+    cuerpo = ("# x\n\n## Vista — ica\n\n"
+              "| a | [7] = P. Comon, «Independent component analysis», Signal Processing, vol. 36, p. 634. |\n"
+              "| b | «Otro título», Signal Processing, vol. 36, pp. 287–314. |\n"
+              "| c | «Cita», Saar & Donahue 1997, p. 630 |\n"
+              "| d | «New approximations», Neural Computation, 9(7):1483-1492, 1997 (lista de referencias, p. 634) |\n"
+              "| e | «Título», Proc. ICA, 1999, p. 12 |\n\n"
+              "## Conclusiones\n\n«Fuera», Signal Processing, vol. 36, p. 634.\n")
+    hits = lint.check_reference_own_page("1999ITNN...10..626H", fm, cuerpo, 0)
+    assert [h[1].split(":")[0] for h in hits] == ["L5"] and "626–634" in hits[0][1]
+    sin_rango = lint.check_reference_own_page("2099Nada", {}, cuerpo, 0)
+    assert len(sin_rango) == 2 and all("no evaluable" in h[1] for h in sin_rango)

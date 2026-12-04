@@ -542,6 +542,10 @@ da otra vista, y por eso el producto lleva de quién es. Va a la sección `## Vi
   resultado descriptivo no se convierte en recomendación.
 - Si la fuente **atribuye el valor a otro trabajo** («according to X», «(X et al.)»), marcalo
   **segunda mano** con la cita a X: el número **no es de esta fuente**.
+- **Si transcribís una referencia que la fuente cita** (autor, título, venue, volumen), copiá sus
+  páginas tal como las imprime la lista de referencias (`pp. 287–314`), o ninguna. La página en la
+  que está la lista va, si va, como localizador aparte y nombrado (`lista de referencias, p. 634`),
+  nunca pegada a la referencia como si fuera suya (#647).
 - **Una misma oración de la fuente se glosa UNA vez (#557).** Si la usás en dos lugares (un eje y
   una fila, `aporte` y un eje), que nombren **el mismo objeto**. Si es ambigua sobre a qué se refiere
   (un planeta, un candidato, el trabajo que lo propuso), **citala textual** entre «…» en vez de

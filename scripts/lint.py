@@ -4829,6 +4829,57 @@ def check_verificar_pdf_mark(stem: str, body_full: str, offset: int) -> list:
     return verificar_pdf
 
 
+#: #647 — a reference the source cites, transcribed with a lone page: «Title», venue, p. N. The
+#: venue carries `vol.`/`no.`/`Proc.` or a year; a range, a Table/Fig/Sec/Eq, an author-year
+#: citation (`et al.`, `&`, `;`) or a parenthesis (`(lista de referencias, p. 634)`, the right form)
+#: is not this shape.
+_REF_PAGE_RE = re.compile(r"»\s*,(?P<venue>[^«»|();]{1,120}?),\s*p\.\s*(?P<n>\d+)\b(?!\s*[-–]\s*\d)")
+_REF_VENUE_RE = re.compile(r"\b(?:vol|no|Proc)\.|\b(?:1[89]|20)\d\d\b")
+_REF_NOT_VENUE_RE = re.compile(r"\b(?:Tab|Fig|Sec|Eq|Ec)|\bet al\b|&|\bpp?\.", re.I)
+
+
+def own_page_range(stem: str, fm: dict) -> tuple | None:
+    """`(first, last)` of the paper's OWN pages (#647): Crossref's `pages`, then the `bibtex`'s, then
+    the PDF's page count (index numbering). `None` when none of the three says."""
+    for pages in (cfg.as_map(fm.get("bibtex_segunda_autoridad")).get("pages"),
+                  cfg.bibtex_fields(fm.get("bibtex") or "").get("pages")):
+        m = re.fullmatch(r"\s*(\d+)\s*[-–—]+\s*(\d+)\s*", str(pages or ""))
+        if m and int(m[1]) <= int(m[2]):
+            return int(m[1]), int(m[2])
+    slug = cfg.pdf_slug(stem)
+    n = cfg.pdf_page_count(cfg.PDFS / slug / f"{stem}.pdf")[0] if slug else None
+    return (1, n) if n else None
+
+
+def check_reference_own_page(stem: str, fm: dict, body_full: str, offset: int) -> list:
+    """`ref_pagina_propia` — a reference transcribed in a `## Vista` with the page where THIS paper
+    prints its reference list (#647). `verify-citations` cannot see it: the source does «say» that
+    page. A lone `p. N` inside the paper's own pages is the finding; without a page range the
+    candidate is listed as not evaluable. Ceiling: a reference without a «…» title is not seen."""
+    out: list = []
+    dentro = lb.in_view(body_full)
+    rango = False                         # computed once, only for a note with a candidate
+    for i, ln in enumerate(body_full.split("\n"), 1):
+        if not dentro(i):
+            continue
+        for m in _REF_PAGE_RE.finditer(ln):
+            if not _REF_VENUE_RE.search(m["venue"]) or _REF_NOT_VENUE_RE.search(m["venue"]):
+                continue
+            if rango is False:
+                rango = own_page_range(stem, fm)
+            n = int(m["n"])
+            if rango and not rango[0] <= n <= rango[1]:
+                continue
+            ref = m.group(0)[1:].strip(" ,")[:90]
+            out.append((stem, f"L{i + offset}: referencia transcripta con «p. {n}» "
+                              + (f"dentro de las páginas del propio paper ({rango[0]}–{rango[1]}): es "
+                                 f"la página de su lista de referencias, no la del trabajo citado"
+                                 if rango else "— no evaluable: sin rango de páginas propio "
+                                 "(Crossref, `bibtex` ni PDF)")
+                              + f" — «{ref}» · copiá las `pp.` que imprime la lista, o ninguna"))
+    return out
+
+
 def check_radio_without_link(stem: str, f, body_full: str, concept_slugs) -> list:
     """`radio_sin_link` — a hub naming a spoke as code instead of `[[wikilink]]` (#235).
 
@@ -7239,6 +7290,8 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
     add("salv_sin_marca", _sv2)
     # #225 — la cuarta marca en línea: deuda ABIERTA hasta que alguien verifique y la saque.
     add("verificar_pdf", check_verificar_pdf_mark(stem, body_full, _offset))
+    if in_dir(f, "papers"):
+        add("ref_pagina_propia", check_reference_own_page(stem, fm or {}, body_full, _offset))
     # #220/#238/#391 — la cita textual es una afirmación DECIDIBLE SOBRE UN ARCHIVO: la contesta un
     # `grep`, no el fan-out. La del `log` no va en el log: va a su nota, o como MENCIÓN dentro de un
     # blockquote. Sin `.txt` o con OCR el fallo es esperable y se DECLARA (no evaluable).
@@ -7748,6 +7801,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('cita_txt_degradado', '❝ Cita que la fuente SÍ dice y el `.txt` parte: el defecto es de la EXTRACCIÓN, no de la nota (#288, backlog)', SEV_BACKLOG, tuple(found['cita_txt_degradado']), poblacion='citas'),
         Categoria('cita_txt_discrepa', '❝ Cita que sólo la extracción atestigua y el `.txt` no confirma: las dos lecturas del mismo PDF no coinciden, o la máquina la copió de la extracción (`## Vista`) y no tiene testigo propio — andá a la página (#333/#454/#634, backlog)', SEV_BACKLOG, tuple(found['cita_txt_discrepa']), poblacion='citas'),
         Categoria('cita_opaca', '❝ Cita textual NO EVALUABLE: sin `.txt` o con OCR (#220, se declara, no cuenta en contra)', SEV_BACKLOG, tuple(found['cita_opaca']), poblacion='citas'),
+        Categoria('ref_pagina_propia', '📖 Referencia transcripta en una `## Vista` con la página de la lista de referencias del propio paper (#647, backlog)', SEV_BACKLOG, tuple(found['ref_pagina_propia']), poblacion='papers'),
         Categoria('verificar_pdf', '🔎 Marcada para chequear contra el PDF: una auditoría no pudo cerrarla (#225, backlog)', SEV_BACKLOG, tuple(found['verificar_pdf']), poblacion='notas'),
         Categoria('forma_rota', '⛔ Forma del artefacto: fila de tabla que NO renderiza (contenido invisible para el lector)', SEV_BLOQUEANTE, tuple(found['forma_rota']), poblacion='notas'),
         Categoria('forma_sospechosa', '⚠ Forma del artefacto: marcador sin cerrar o párrafo duplicado (backlog)', SEV_BACKLOG, tuple(found['forma_sospechosa']), poblacion='notas'),

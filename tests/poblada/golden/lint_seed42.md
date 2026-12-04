@@ -308,6 +308,9 @@
 ## ❝ Cita textual NO EVALUABLE: sin `.txt` o con OCR (#220, se declara, no cuenta en contra) (0)
 > sobre 0 citas «…» de ≥40 caracteres con fuente chequeable
 
+## 📖 Referencia transcripta en una `## Vista` con la página de la lista de referencias del propio paper (#647, backlog) (0)
+> sobre 60 notas de `papers/`
+
 ## 🔎 Marcada para chequear contra el PDF: una auditoría no pudo cerrarla (#225, backlog) (0)
 > sobre 89 notas de `vault/wiki/`
 

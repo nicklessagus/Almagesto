@@ -621,6 +621,12 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   `audit-note` y `contrast --validar`— y se reporta con su línea hasta que alguien abra el PDF, la
   verifique y **saque la marca**. Nunca bloqueante: la afirmación puede ser cierta, y la marca
   existe para hacerla visible sin destruirla, igual que `⛔retractada` y `⚠desactualizado`.
+- **Referencia con la página de la lista propia** (#647, `ref_pagina_propia`, backlog): en una
+  `## Vista`, `«Título», venue (vol./no./Proc./año), p. N` —página suelta, sin rango— con N
+  dentro de las páginas del propio paper (Crossref → `bibtex` → páginas del PDF) es la página donde
+  la fuente imprime su bibliografía, no la del trabajo citado. `verify-citations` no la ve: la
+  fuente «dice» esa página. Se corrige copiando las `pp.` de la lista, o ninguna. Sin rango, el
+  candidato sale **no evaluable**. Techo: la referencia sin título entre «…» no se ve.
 - **Condición sin clasificar** (#221, `cond_sin_clasificar`, backlog): una fila del bloque de
   verificación con `Condición` poblada que no empieza por `acota:` ni por `contextualiza:`
   (`lib_blocks.condition_kind`). El fan-out la puebla en casi todos los pares, así que sin el
