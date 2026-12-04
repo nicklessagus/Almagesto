@@ -4215,6 +4215,24 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Sólo re-exporta los nombres de `lib_quotes`; no lee localizadores."
+  - issue: 652
+    regla: >-
+      La re-cita de la celda vecina es un trozo de la cita: el número que la localiza a ella, por la
+      misma regla de adyacencia y dentro de SU celda, se le acredita a la cita (`adjacent_locators`).
+      Y `«…» en p. N` / `(«…») en p. N` son adyacentes: el `en` en minúscula sigue la oración de la
+      cita (`_GAP_AFTER_RE`); el `En` mayúscula y el `)` sin `en` no.
+    funcion: lib_quotes.adjacent_locators
+    patron: 'adjacent_locators\(|page_locators_after\('
+    consumidores:
+      - modulo: scripts/contrast.py
+        estado: fuera-de-alcance
+        motivo: "No la llama: `_page_check` lee con `page_locators_after`, que delega en ésta, así que la regla le llega sin código propio."
+      - modulo: scripts/repaginate.py
+        estado: usa
+        motivo: "Los spans que reescribe salen de `adjacent_locators`; reescribe sólo ante `mal`, y la hoja de un trozo de la cita da `ok`."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`restamp_view_locators` reescribe los spans que devuelve `adjacent_locators`, con la misma regla."
   - issue: 651
     regla: >-
       Una condición `acota` vigente se resuelve sí o sí (#221/#576), y la que nadie resolvió se

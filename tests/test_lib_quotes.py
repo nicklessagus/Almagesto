@@ -1433,12 +1433,12 @@ def test_637_el_localizador_es_el_de_ESA_cita_en_su_numeracion(toy_vault):
 def test_650_A_la_re_cita_abreviada_con_elision_es_de_la_celda_vecina():
     # @inv INV-155
     """La celda vecina re-cita un trozo con `…`: su `p. 2` habla de la Ec. 2.1, no de esta cita.
-    Antes se le atribuía (subcadena exacta); ahora la cita queda sin localizador (no evaluable)."""
+    Antes se le atribuía (subcadena exacta); ahora vale el número de la re-cita (#652)."""
     cita = ("Since the other ICA models are specializations of the noisy ICA model, we will "
             "assume a noisy ICA model henceforth.")
     fila = (f"| x | «The noisy ICA model assumes…:» $y = As$ (Ec. 2.1) — y antes, «{cita}» | "
             f"p. 2 (Ec. 2.1); «Since the other…»: p. 1; Ec. 2.2: p. 3 | y |")
-    assert lq.page_locators_after(fila, cita) is None
+    assert lq.page_locators_after(fila, cita) == [("1", "1")]
     # la re-cita entera, como antes (#637), y un fragmento corto no alcanza
     assert lq._recita("Since the other…", cita) and lq._recita("we will assume", cita)
     assert not lq._recita("The…", cita) and not lq._recita("Since the other…", "otra cosa")
@@ -1468,3 +1468,23 @@ def test_650_C_un_digito_suelto_sin_secuencia_no_es_numero_de_pagina():
     seguidas = ["1\nuno\nx", "2\ndos\nx", "3\ntres\nx", "4\ncuatro\nx"]
     assert lq.printed_pages(seguidas) == ["1", "2", "3", "4"]
     assert lq.page_number_evidence(seguidas)[1] == {"2"}
+
+
+def test_652_la_pagina_de_la_re_cita_en_la_celda_vecina_es_de_la_cita():
+    # @inv INV-155
+    """La re-cita de la celda vecina es un trozo de la cita: su número, por la misma regla de
+    adyacencia y dentro de SU celda, nombra una hoja donde cae la cita. Medido en la instancia:
+    `«…»: p. 1` y `(«…») en p. 2572`, que quedaban sin localizador tras #650 A."""
+    q = "if some components represent difference of profiles, the sign convention does not hold."
+    otra = "The main difference observed is related to the weighting profile"
+    fila = f"| x | «{otra}» Y en la discusión: «{q}» | p. 2570; discusión («if some components…») en p. 2572 | y |"
+    assert lq.page_locators_after(fila, q) == [("2572", "2572")]
+    # el número de la columna siguiente a la re-cita es de otra cosa: un título de sección entre
+    # comillas que es subcadena de la cita no le presta la `Fig. A.1 (p. 20)`
+    c = "we only use data from the CARMENES VIS channel and not from the CARMENES NIR channel"
+    assert lq.page_locators_after(
+        f"| «{c}» | p. 5, §3.2 «CARMENES NIR channel» | El eje de la Fig. A.1 (p. 20) |", c) is None
+    # el `en` minúscula sigue la oración; el `En` abre otra y el `)` sin `en` cierra un ítem
+    assert lq.page_locators_after(f"dice «{q}» en p. 4", q) == [("4", "4")]
+    assert lq.page_locators_after(f"«{q}» En p. 3 (261): «{otra}»", q) is None
+    assert lq.page_locators_after(f"p. 293 («{q}»), p. 303 («{otra}»)", q) == [("293", "293")]

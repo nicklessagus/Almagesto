@@ -3219,31 +3219,36 @@
   {
    "number": 646,
    "title": "Una corrección hecha sobre una fila `soportada` se re-ancla con el veredicto viejo",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 647,
    "title": "Referencia transcripta con la página de la bibliografía del propio paper",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 648,
    "title": "Prosa comparativa con el corpus dentro de la vista de un paper",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 649,
    "title": "`unverified` y `stale_pairs` declaran mal su población",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 650,
    "title": "contrast --validar: tres formas de acusar MAL un localizador correcto (re-cita con «…», segunda página tras glosa, numeración de un dígito suelto)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 651,
    "title": "El lint no lista una condición acota sin resolver: la regla «se resuelve sí o sí» no tiene red",
+   "state": "CLOSED"
+  },
+  {
+   "number": 652,
+   "title": "contrast --validar: la página de la re-cita en la celda vecina no se le acredita a la cita",
    "state": "OPEN"
   }
  ]

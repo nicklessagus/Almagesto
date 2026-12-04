@@ -884,8 +884,12 @@ def page_locators(texto: str) -> list:
 #: «(…, p. 18), «…»»: ahí el número cierra lo anterior (medido: `(Ec. 14, p. 18), «…»` con la cita en la 19).
 _LOC_WORD = (r"(?:§\s*[\w.]+|(?:Sect?|Secci[oó]n|Section|Conclusi(?:on|ones|ón)|Abstract|Tabla|"
              r"Table|Fig|Figura|Figure|Ec|Eq|Ap[eé]ndice|Appendix)\.?(?:\s*[\w.]+)?)")
-_GAP_AFTER_RE = re.compile(r"^»?[*_\s,;:.—–-]*"
-                           r"(?:" + _LOC_WORD + r"[\s,;:]*|en\s+(?:el\s+margen(?:\s+\w+)?\s+de\s+)?la\s+)*"
+#: #652 · `«…» en p. 5` y `(«…») en p. 2572`: el `en` en minúscula sigue la oración de la cita. El
+#: `En` mayúscula abre otra (`«A» En p. 3 (261): «B»`) y el `)` sin `en` cierra un ítem (`p. 293
+#: («A»), p. 303 («B»)`): aceptarlos fabricó dos `MAL` (medido).
+_GAP_AFTER_RE = re.compile(r"^»?[*_\s,;:.—–-]*(?:\)\s*(?=(?-i:en)\s))?"
+                           r"(?:" + _LOC_WORD + r"[\s,;:]*|en\s+(?:el\s+margen(?:\s+\w+)?\s+de\s+)?la\s+"
+                           r"|(?-i:en)\s+)*"
                            r"(?:\([^()«»]*)?$|^»?[^«»|]*(?:\|[^|«»]*)+$", re.I)
 _INTRO_VERB = (r"(?:dice|dicen|afirma|afirman|escribe|lee|agrega|agregan|añade|añaden|says|states|"
                r"reads|writes|notes|adds)(?:\s+que)?")
@@ -941,6 +945,9 @@ def adjacent_locators(texto: str, ini: int, fin: int, ventana: int = 80) -> list
     «B»`, or after a `;` a verb that presents it (`«A»; §4.5 (p. 11), on…, says «B»`). It is the
     next quote's prefix, so it is not A's — except across a cell border.
 
+    ⛔ #652 — a neighbour cell that RE-QUOTES this quote (`| «A» | «A…»: p. 1 |`) talks about a piece
+    of it: the re-quote's own locators, by this same rule and inside its cell, are this quote's.
+
     ⛔ #501 — the window bounds where a locator may START, never where it ends; and the search stops
     at the next `«` / the previous `»` (#325: past them the number belongs to ANOTHER quote)."""
     texto = str(texto or "")
@@ -985,6 +992,15 @@ def adjacent_locators(texto: str, ini: int, fin: int, ventana: int = 80) -> list
     if despues:
         primera = texto[:despues[0][0]].count("|")
         despues = [(a, b) for a, b, _ in despues if texto[:a].count("|") == primera]
+    elif hay_siguiente and "|" in cola and _recita(siguiente, texto[ini:fin]):
+        # #652 — la re-cita de la celda vecina es un trozo de ESTA cita: lo que la localiza a ella,
+        # por la misma regla, nombra una hoja donde cae esta (`| «A» | «A…»: p. 1 |`)
+        # …y sólo los de SU celda: el de la columna siguiente es de otra cosa (medido: un título de
+        # sección entre comillas que es subcadena de la cita le prestaba la `Fig. A.1 (p. 20)`)
+        s = fin + len(cola) + 1
+        despues = [(a, b) for a, b in adjacent_locators(texto, s, s + len(texto[s:].split("»")[0]),
+                                                        ventana)
+                   if texto[:a].count("|") == texto[:s].count("|")]
     pre = texto[:ini]
     pre = pre[:-1] if pre.endswith("«") else pre
     base = max(pre.rfind("»") + 1, len(pre) - LOCATOR_BEFORE_MAX)

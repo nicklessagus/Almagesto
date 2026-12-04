@@ -5082,3 +5082,15 @@ Copia de la Tesis en `295aa061` (2026-11-21, la medición del issue): `acota_abi
 celda es `acota→resuelta: bloque · <vieja> ⟂ acota: <nueva>`, una ronda posterior re-encontró la
 condición y rige el último eslabón (#451); el lector no se equivoca. En `be7c38a5` da 0 (el
 validador ya las había resuelto a mano). Con `--cierre <slug>` bloquea la del sujeto.
+
+## #652 — la página de la re-cita en la celda vecina es de la cita (v1.415.50)
+
+Copia de la Tesis en `d6d75836`, veredicto por cita de `contrast --validar` sin slug (16 288
+citas), v1.415.49 contra v1.415.50: **ok +5, no evaluable +1, MAL =6, sin localizador −6**; ningún
+otro veredicto cambia. Entran las dos de la observación de #650: 2011PLoSO L155 (`«Since the
+other…»: p. 1` → ok) y 2024MNRAS.535.2562C L226 (`(«if some components…») en p. 2572` → no
+evaluable: la hoja no tiene número legible), más cuatro `«…» en p. N` que ya estaban escritas así.
+Dos borradores más anchos fabricaron MAL y se descartaron: el `)` y el `en` aceptados sin más
+tomaban el número del ítem siguiente (`p. 293 («A»), p. 303 («B»)`) y el de la oración siguiente
+(`«A» En p. 3 (261): «B»`); y la re-cita sin la restricción a su celda le prestaba a la cita el
+número de la columna siguiente (un título de sección entre comillas, subcadena de la cita).
