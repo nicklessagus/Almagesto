@@ -261,3 +261,27 @@ def test_AUD605_635_localizador_solo_con_soportada_y_con_su_localizador_real():
     assert errs(veredicto="no-soportada", localizador="—") == []
     assert "sólo con `soportada`" in errs(veredicto="no-soportada", localizador="ok")[0]
     assert "localizador_real" in errs(veredicto="soportada", localizador="vecina")[0]
+
+
+@pytest.mark.parametrize("pdf_a, txt_a, sin_archivo", [
+    ("s", None, False), (None, "web", False), ("s", "s", False), (None, None, True)])
+def test_661_la_fuente_sin_archivo_es_UNA_condicion_y_cada_mitad_cuenta(
+        monkeypatch, pdf_a, txt_a, sin_archivo):
+    # @inv INV-161
+    """#661 · AUD-689 — «sin PDF ni `.txt`» (#595) estaba escrita dos veces (barrera y generador) y
+    las ramas #595 de `verdict_errors` sólo las mataban tests de `verify_fanout`: el mutante de la
+    mitad `.txt` sobrevivía a este archivo. Una definición (`source_unreadable`), y cada mitad se
+    ejercita acá."""
+    import verify_fanout as vf
+    assert vf.source_unreadable is cvf.source_unreadable
+    monkeypatch.setattr(cvf.cfg, "pdf_slug", lambda bib, *a, **k: pdf_a)
+    monkeypatch.setattr(cvf.cfg, "txt_slug", lambda bib, *a, **k: txt_a)
+    assert cvf.source_unreadable("B") is sin_archivo
+
+    def errs(v):
+        return cvf.verdict_errors({"bibcode": "B", "pares": [{"veredicto": v}]}, "f.json")
+    sin = lb.VERDICTS_WITHOUT_SOURCE[0]
+    if sin_archivo:
+        assert errs(sin) == [] and "#595" in errs("soportada")[0]
+    else:
+        assert errs("soportada") == [] and "sólo para la fuente sin archivo" in errs(sin)[0]

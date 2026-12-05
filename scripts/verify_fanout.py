@@ -45,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib_blocks as lb   # noqa: E402
 import lib_config as cfg  # noqa: E402
 
-from check_verify_fanout import MANIFEST, CLASS_OUT  # noqa: E402 — una sola definición (#615)
+from check_verify_fanout import MANIFEST, CLASS_OUT, source_unreadable  # noqa: E402 — una sola definición (#615, #661)
 JUEZ = ".claude/skills/verify-citations/reference/juez.md"
 
 
@@ -130,7 +130,7 @@ def write_round(nota: Path, out_dir: Path, fuentes: list | None = None,
     (out_dir / "prompts").mkdir(parents=True, exist_ok=True)
     sin_archivo = []
     for bib, pares in grupos.items():
-        if cfg.pdf_slug(bib) is None and cfg.txt_slug(bib) is None:
+        if source_unreadable(bib):
             # #595 — nothing to read: the verdict is decided here (#223), not paid to a judge who
             # would improvise from the `## Abstract`. The file goes where a judge's would, so the
             # manifest and the barrier count it like any other source.

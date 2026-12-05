@@ -832,23 +832,54 @@ _DATO_EN_COMANDO = re.compile(r"stem|bib|key|\bnota\b|\bnote\b|\b_k\b|\boff\b|\b
 _INICIO_DE_COMANDO = re.compile(r"\w+\.py\b|`--[a-z]")
 
 
+def _partes(nodo) -> list:
+    """The pieces of a string expression, in order: `str` for literal text, an AST node for what
+    is interpolated. Sees through f-strings and `+` chains (#661 · AUD-688)."""
+    import ast
+    if isinstance(nodo, ast.Constant) and isinstance(nodo.value, str):
+        return [nodo.value]
+    if isinstance(nodo, ast.JoinedStr):
+        return [v.value for v in nodo.values]   # Constant → str, FormattedValue → node
+    if isinstance(nodo, ast.BinOp) and isinstance(nodo.op, ast.Add):
+        return _partes(nodo.left) + _partes(nodo.right)
+    return [nodo]
+
+
 def _comandos_sin_comillas(fuente: str) -> list:
-    """`[(línea, expresión)]` of every datum interpolated unquoted into a printed command: inside an
-    f-string, from a `<script>.py` (or a backticked `--flag`) to the closing backtick."""
+    """`[(línea, expresión)]` of every datum interpolated unquoted into a printed command: from a
+    `<script>.py` (or a backticked `--flag`) to the closing backtick, inside an f-string, a `+`
+    chain or the positional arguments of a `print` (which joins them with a space, AUD-688)."""
     import ast
     out = []
     for nodo in ast.walk(ast.parse(fuente)):
-        if not isinstance(nodo, ast.JoinedStr):
+        if isinstance(nodo, (ast.JoinedStr, ast.BinOp)):
+            partes = _partes(nodo)
+        elif (isinstance(nodo, ast.Call) and len(nodo.args) > 1
+              and getattr(nodo.func, "id", getattr(nodo.func, "attr", "")) == "print"):
+            partes = [x for a in nodo.args for x in (" ", *_partes(a))]
+        else:
             continue
-        texto = "".join(v.value if isinstance(v, ast.Constant) else f"\x00{i}\x00"
-                        for i, v in enumerate(nodo.values))
+        texto = "".join(p if isinstance(p, str) else f"\x00{i}\x00" for i, p in enumerate(partes))
         for m in _INICIO_DE_COMANDO.finditer(texto):
             resto = texto[m.end():]
             for i in re.findall(r"\x00(\d+)\x00", resto.split("`", 1)[0]):
-                expr = ast.unparse(nodo.values[int(i)].value)
+                expr = ast.unparse(partes[int(i)])
                 if "shlex.quote" not in expr and _DATO_EN_COMANDO.search(expr):
-                    out.append((nodo.lineno, expr))
+                    out.append((partes[int(i)].lineno, expr))
     return sorted(set(out))
+
+
+def test_661_el_detector_ve_print_con_varios_argumentos_y_la_concatenacion():
+    """#661 · AUD-688 — the AST test of #659 only looked inside f-strings: `print("x.py --paper",
+    stem)` and `"x.py --paper " + stem` print the same broken command and passed."""
+    casos = {'print("python x.py --paper", stem)': ["stem"],
+             'print("python x.py --paper " + stem)': ["stem"],
+             'msg = "x.py " + f"--rename-paper {bib} " + nota': ["bib", "nota"],
+             'print(f"x.py --paper {shlex.quote(stem)}", "ok")': [],
+             'print("nada de comandos", stem)': [],
+             'x = a + b': []}
+    for fuente, esperado in casos.items():
+        assert [e for _ln, e in _comandos_sin_comillas(fuente)] == esperado, fuente
 
 
 def test_659_los_comandos_que_imprime_el_codigo_citan_lo_que_sale_de_un_dato():

@@ -238,7 +238,7 @@ def append_round_verdict(previous: str | None, new: str) -> str:
 def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
                descartar_muertas: bool = False, descartadas: list | None = None,
                cond_fuera: list | None = None, pag_fuera: list | None = None,
-               judged: set | None = None) -> list:
+               judged: set | None = None, touched=frozenset()) -> list:
     """One `Row` per body pair that the fan-out judged, in body order (#403).
 
     Matching is by `(bibcode, ancla)`, the two keys the fan-out schema carries at file and pair
@@ -270,7 +270,11 @@ def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
     they have to be visible rather than assumed.
 
     `judged` (#617) collects the `(bibcode, anchor)` of the body pairs this fan-out judged, so the
-    caller can tell a round over every pair from a PARTIAL one."""
+    caller can tell a round over every pair from a PARTIAL one.
+
+    `touched` (#661) are the pairs a fix rewrote (`reverify_subset.touched_pairs`): left out of
+    the round, their row stays as it was, like #539's — carrying it would re-anchor the old verdict
+    over the corrected claim."""
     pares = lb.note_pairs(note, text)
     por_clave = {(p.bibcode, p.anchor): p for p in pares}
     # #407/#282 — la fila previa de cada par se resuelve como `reverify_subset`: ancla exacta
@@ -289,7 +293,7 @@ def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
     # se corrigió por estar mal, y llevarlo a la nueva es publicar un veredicto que nadie emitió.
     de_fila_previa = {(previa.bibcode, previa.anchor): p
                       for p, (previa, _s) in asignado.items()
-                      if previa is not None and not lb.carry_needs_reverify(p, previa)}
+                      if previa is not None and not lb.carry_needs_reverify(p, previa, touched)}
     reanclados = {c: de_fila_previa[c] for c in sobrantes if c in de_fila_previa}
     sobrantes = [c for c in sobrantes if c not in reanclados]
     clave_de = {p: c for c, p in reanclados.items()}
@@ -318,7 +322,7 @@ def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
             # la afirmación nueva. AUD-543 — pero tampoco se borra: queda TAL CUAL, con su ancla
             # vieja (el lint la da vencida por edición, que es verdad), para que la ronda que la
             # juzgue ANOTE (`contradice→corregida`, #232) en vez de escribir un veredicto pelado.
-            if lb.carry_needs_reverify(p, previa):
+            if lb.carry_needs_reverify(p, previa, touched):   # #661: o un fix la reescribió
                 n += 1
                 rows.append(replace(previa, n=str(n)))
                 continue
@@ -797,8 +801,11 @@ def restamp_section(note: Path, fecha: str | None = None, dry_run: bool = False)
 
 
 def write(note: Path, fanout_dir, fecha: str | None = None, dry_run: bool = False,
-          descartar_muertas: bool = False) -> dict:
+          descartar_muertas: bool = False, fixes: Path | None = None) -> dict:
     """Build and (unless `dry_run`) write the sibling and the note's section. Returns the counts.
+
+    `fixes` is the dir `apply_fixes --write` applied (#646): a pair one of its fixes rewrote that
+    this round does not judge keeps its row untouched instead of being re-anchored (#661).
 
     ⛔ `fanout_dir` takes ONE directory or a LIST of them, chained **in order** (#428). Each round
     passes its own barrier and feeds the next as `previous`, so N directories give byte for byte
@@ -809,11 +816,20 @@ def write(note: Path, fanout_dir, fecha: str | None = None, dry_run: bool = Fals
     text = note.read_text(encoding="utf-8")
     rows = lb.verif_rows(note) if cfg.verif_sidecar(note).exists() else None
     previas = bool(rows)
+    tocadas = set()
+    if fixes:
+        import reverify_subset
+        tocadas, sin_par = reverify_subset.touched_pairs(lb.note_pairs(note, text), fixes)
+        if sin_par:
+            raise SidecarError(
+                "fix(es) de `--fixes` cuyo `nuevo` no coincide con ningún bloque de la nota: ese par "
+                "no se pudo marcar como tocado (#646); no se escribe nada: "
+                + ", ".join(f"{b} #{n}" for b, n in sin_par))
     juzgados, descartadas, cond_fuera, pag_fuera, juzgadas = 0, [], [], [], set()
     for d in dirs:
         fanout = load_fanout(Path(d))
         rows = build_rows(note, text, fanout, rows, descartar_muertas, descartadas, cond_fuera,
-                          pag_fuera, juzgadas)
+                          pag_fuera, juzgadas, tocadas)
         juzgados += sum(len(ps) for ps in fanout.values())
     juzgados -= len(descartadas)
     if not rows:
@@ -1067,9 +1083,10 @@ def main(argv=None) -> int:
                          "encabezado del bloque (aun con 0 filas re-ancladas), y el lint compara "
                          "la prosa contra esa fecha")
     ap.add_argument("--fixes", type=Path, metavar="DIR", default=None,
-                    help="con --reanclar: el directorio que `apply_fixes --write` aplicó — el par "
-                         "que un fix reescribió va a re-verificar y `--reanclar` rehúsa, como en "
-                         "`reverify_subset --fixes` (#646, AUD-665)")
+                    help="con --reanclar o --from: el directorio que `apply_fixes --write` aplicó — "
+                         "el par que un fix reescribió va a re-verificar: `--reanclar` rehúsa, como "
+                         "en `reverify_subset --fixes` (#646, AUD-665), y una ronda `--from` que no "
+                         "lo juzga deja su fila como estaba, vencida, en vez de arrastrarla (#661)")
     ap.add_argument("--refutar-extraccion", dest="refutar", metavar="ANCLA[:BIBCODE]",
                     help="#526: el `contradice`/`no-soportada` de ese par nació en la EXTRACCIÓN — "
                          "anota `_refutado` (add-only) en cada extracción del bibcode que contiene "
@@ -1103,7 +1120,7 @@ def main(argv=None) -> int:
         ap.error(f"{' y '.join(modos)} son modos distintos: uno por corrida (#616)")
     for flag, puesto, modo in (("--todo", args.todo, args.restamp),
                                ("--descartar-anclas-muertas", args.descartar, args.fanout),
-                               ("--fixes", args.fixes, args.reanclar),
+                               ("--fixes", args.fixes, args.reanclar or args.fanout),
                                ("--texto", args.texto, args.refutar),
                                ("--reason", args.reason, args.refutar)):
         if puesto and not modo:
@@ -1133,9 +1150,12 @@ def main(argv=None) -> int:
         if not f.is_dir():
             cfg.print_seguro(f"⛔ {f} no es un directorio de fan-out")
             return 2
+    if args.fixes and not args.fixes.is_dir():
+        cfg.print_seguro(f"⛔ `--fixes` no es un directorio: {args.fixes}")
+        return 2
     try:
         r = write(nota, fanouts, fecha=args.fecha, dry_run=args.dry_run,
-                  descartar_muertas=args.descartar)
+                  descartar_muertas=args.descartar, fixes=args.fixes)
     except SidecarError as exc:
         cfg.print_seguro(f"⛔ {exc}")
         return 1

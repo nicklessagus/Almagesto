@@ -5225,3 +5225,21 @@ como contrato y el nombre del test del ciclo de `test_upgrade.py`, más el gemel
 (`carriers.py` no mira `tests/`): flags retirados en argv, `>= 0` sobre conteos y cabeceras con
 «migr» → ningún otro. La guarda gemela de `check_verify_fanout.verdict_errors` muere en la suite
 (por `test_write_verif_sidecar`), no en su propio archivo.
+
+## #661 — un fix no se arrastra en la ronda acotada; una sola «fuente sin archivo»; el test de comillas ve `print` y `+` (v1.415.59)
+
+AUD-682, reproducido antes de arreglar: una ronda `--from` acotada que no juzga un par reescrito
+por un fix lo re-anclaba por cobertura con el veredicto viejo, y como el lint compara contra la
+fecha `· ronda parcial`, la afirmación corregida quedaba como verificada. Ahora `--fixes` también
+vale con `--from` (el mismo flag, sin agregar ninguno): la fila de ese par queda como estaba y el
+lint la da vencida. La regla está en `carry_needs_reverify(…, touched)`, que usan los tres caminos.
+En una copia de la Tesis (`51f79373`, v1.415.58): la partición de `reverify_subset.classify` en 233
+notas con hermano, sin `--fixes` y con cada uno de los 171 pares (dir de fixes, nota) que tocan
+algún par, da **idéntica** antes y después (404 particiones).
+AUD-689: antes del fix, con `mutar --guardas` sobre `verdict_errors` sobrevivían las tres guardas
+#595 con sus propios tests, y la mitad `.txt` mutada a mano (`… and True`) pasaba
+`test_check_verify_fanout.py`. Ahora la condición es una sola (`check_verify_fanout.source_unreadable`,
+la importa `verify_fanout`), las 11 guardas mueren y la mutación a mano también.
+AUD-688: el detector ahora ve las cadenas con `+` y los `print` con varios argumentos. Sobre
+`scripts/` no encontró ningún dato sin `shlex.quote`; con la regex cambiada a `slug` sí ve las
+concatenaciones `+ slug` de `triage.py`, o sea que lee código real.

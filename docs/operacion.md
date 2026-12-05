@@ -386,7 +386,7 @@ python scripts/reverify_subset.py <nota> [--json build/<slug>/reverif.json] [--f
                                     # #257/#282: qué pares se re-anclan y cuáles se re-verifican
                                     #   tras una corrección; propone y NO escribe la nota. Sin
                                     #   `--fixes` no sabe qué reescribió un fix (#646)
-python scripts/write_verif_sidecar.py <nota> --from build/<slug>/verif/r1 [--from …/r2]
+python scripts/write_verif_sidecar.py <nota> --from build/<slug>/verif/r1 [--from …/r2] [--fixes <dir>]
                                     # #403: el ÚNICO paso que escribe: el hermano `.verif.md` y la
                                     #   cabecera de la nota, tras correr la barrera. `--from` es
                                     #   repetible (#428); `--reanclar [--fixes <dir>]` (#480) es el
@@ -395,6 +395,8 @@ python scripts/write_verif_sidecar.py <nota> --from build/<slug>/verif/r1 [--fro
                                     #   si algún par va a re-verificar (con `--fixes`, el que un fix
                                     #   reescribió, #646). La ronda que deja pares sin juzgar es
                                     #   PARCIAL: conserva la fecha y declara `· ronda parcial` (#617);
+                                    #   con `--fixes`, el par que un fix reescribió y la ronda no
+                                    #   juzgó queda con su fila vieja, vencida, no arrastrada (#661);
                                     #   `--resolver`/`--restamp-section` (#427/#430), ver el skill
 ```
 

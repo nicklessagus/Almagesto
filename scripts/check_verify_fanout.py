@@ -85,6 +85,14 @@ def fanout_files(directory: Path) -> list:
     return [f for f in sorted(directory.glob("*.json")) if f.name not in NOT_OUTPUT]
 
 
+def source_unreadable(bib: str) -> bool:
+    """The source has NO PDF nor `.txt` on disk under any slug (#223, #595): nothing for a judge to
+    read, so its verdict is `lb.VERDICTS_WITHOUT_SOURCE`. One definition for the generator that
+    writes that verdict (`verify_fanout.write_round`) and the barrier that checks it (#661)."""
+    # @inv INV-161
+    return cfg.pdf_slug(bib) is None and cfg.txt_slug(bib) is None
+
+
 def verdict_errors(data: dict, name: str) -> list[str]:
     """Verdicts of one shape-valid file outside what the fan-out may emit (AUD-480).
 
@@ -95,7 +103,7 @@ def verdict_errors(data: dict, name: str) -> list[str]:
     back as such."""
     # @inv INV-161
     bib = str(data["bibcode"])
-    sin_archivo = cfg.pdf_slug(bib) is None and cfg.txt_slug(bib) is None
+    sin_archivo = source_unreadable(bib)
     out = []
     for i, par in enumerate(data["pares"], 1):
         v = str(par["veredicto"]).strip()

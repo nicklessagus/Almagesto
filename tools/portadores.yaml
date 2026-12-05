@@ -778,8 +778,8 @@ portadores:
     patron: 'FULLTEXT\s*/\s*\w+\s*/'
     consumidores:
       - modulo: scripts/verify_fanout.py
-        estado: usa
-        motivo: "#595: la fuente sin PDF ni `.txt` (bajo cualquier slug) no lanza juez."
+        estado: fuera-de-alcance
+        motivo: "#595: la fuente sin PDF ni `.txt` (bajo cualquier slug) no lanza juez; lo decide `check_verify_fanout.source_unreadable`, la misma condición que la barrera (#661)."
       - modulo: scripts/extraction_prompt.py
         estado: usa
         motivo: el prompt dice si hay índice y a qué copia apuntan sus `grep`
@@ -835,8 +835,8 @@ portadores:
     patron: 'PDFS\s*/\s*\w+\s*/'
     consumidores:
       - modulo: scripts/verify_fanout.py
-        estado: usa
-        motivo: "#595: la fuente sin PDF (bajo cualquier slug) ni `.txt` no lanza juez."
+        estado: fuera-de-alcance
+        motivo: "#595: la fuente sin PDF ni `.txt` (bajo cualquier slug) no lanza juez; lo decide `check_verify_fanout.source_unreadable`, la misma condición que la barrera (#661)."
       - modulo: scripts/extraction_prompt.py
         estado: usa
         motivo: "decide si el prompt manda leer el PDF o declarar `fuente: abstract`"
@@ -3140,7 +3140,7 @@ portadores:
     consumidores:
       - modulo: scripts/verify_fanout.py
         estado: fuera-de-alcance
-        motivo: "#595: ESCRIBE `no verificable por extracción` para la fuente sin archivo, antes del juez; el valor lo sigue validando la barrera."
+        motivo: "#595: ESCRIBE `no verificable por extracción` para la fuente sin archivo (`source_unreadable`, la misma condición que la barrera, #661), antes del juez; el valor lo sigue validando la barrera."
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "DEFINE los vocabularios y el fence del prompt; `fanout_errors` mira forma, no valor, por diseño declarado."
@@ -4278,6 +4278,31 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Sólo re-exporta los nombres de `lib_quotes`; no lee localizadores."
+  - issue: 661
+    regla: >-
+      El par que un fix reescribió no se arrastra con el veredicto viejo, tampoco en una ronda
+      `--from` acotada que no lo juzga (AUD-682): con `--fixes <dir>` su fila queda como estaba
+      (ancla vieja, el lint la da vencida). Una regla para la partición, `--reanclar` y la ronda:
+      `carry_needs_reverify(pair, row, touched)`.
+    funcion: lib_blocks.carry_needs_reverify
+    patron: 'carry_needs_reverify\(|touched_pairs\('
+    consumidores:
+      - modulo: scripts/reverify_subset.py
+        estado: usa
+        motivo: "`classify` pasa `tocadas` (de `touched_pairs`) en vez de repetir la condición al lado."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "`build_rows` recibe `touched` de `write(..., fixes)` y no arrastra ni resucita el ancla vieja del par tocado; `reanchor` llega por `classify`."
+  - issue: 661
+    regla: >-
+      «La fuente no tiene PDF ni `.txt` en disco» (#223/#595) tiene una sola definición: la usan el
+      generador que escribe `no verificable por extracción` y la barrera que lo valida (AUD-689).
+    funcion: check_verify_fanout.source_unreadable
+    patron: 'pdf_slug\(.*\) is None and .*txt_slug|source_unreadable\('
+    consumidores:
+      - modulo: scripts/verify_fanout.py
+        estado: usa
+        motivo: "`write_round` decide con ella qué fuente no lleva juez y escribe su veredicto."
   - issue: 652
     regla: >-
       La re-cita de la celda vecina es un trozo de la cita: el número que la localiza a ella, por la
@@ -4322,6 +4347,9 @@ portadores:
       - modulo: scripts/apply_fixes.py
         estado: fuera-de-alcance
         motivo: "Define `load_fixes` y aplica los verbos (el `nuevo` lista lo parte, #408); no decide qué par quedó tocado: eso lo lee `touched_pairs` del mismo directorio."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "`write(..., fixes)` toma los pares tocados de `touched_pairs` para no arrastrar su fila en una ronda acotada (#661), y nombra el fix sin par como `reanchor`."
   - issue: 653
     regla: >-
       Una sola partición decide «re-anclar o re-verificar» (`reverify_subset.classify`): `--reanclar`
@@ -4335,10 +4363,10 @@ portadores:
         motivo: "`--solo-nuevos [--fixes]` arma la ronda con `classify(...)[\"sin_fila\"]`."
       - modulo: scripts/write_verif_sidecar.py
         estado: usa
-        motivo: "`reanchor` rehúsa con `classify(..., fixes)`. `build_rows` sigue emparejando por su cuenta para ARRASTRAR lo que una ronda no juzgó (#407), con `carry_needs_reverify`: la ronda armada con `--solo-nuevos --fixes` ya trae juzgados los pares tocados."
+        motivo: "`reanchor` rehúsa con `classify(..., fixes)`. `build_rows` sigue emparejando por su cuenta para ARRASTRAR lo que una ronda no juzgó (#407), con `carry_needs_reverify(..., touched)`: con `--from --fixes` el par tocado que la ronda no juzgó no se arrastra (#661)."
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
-        motivo: "Define `match_rows_to_pairs` y `carry_needs_reverify`, que deciden por la fila; qué par reescribió un fix lo sabe sólo el directorio, que entra por `classify`."
+        motivo: "Define `match_rows_to_pairs` y `carry_needs_reverify`, que deciden por la fila; qué par reescribió un fix lo sabe sólo el directorio, que entra por `touched_pairs` y llega a `carry_needs_reverify` como `touched` (#661)."
       - modulo: scripts/lint.py
         estado: fuera-de-alcance
         motivo: "`check_verif_row_pairs` empareja con `umbral=0` sólo para nombrar el par vencido (#641): toda fila con el ancla movida sale vencida; no lleva veredictos ni propone re-anclar."

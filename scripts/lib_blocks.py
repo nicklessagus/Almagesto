@@ -2017,7 +2017,7 @@ def claim_objects_changed(extract: str, block: str, seen: str = "") -> bool:
     return any(re.fullmatch(r"\d+\.\d+", t) and t not in vistos for t in _claim_tokens(sin_loc))
 
 
-def carry_needs_reverify(pair, row) -> bool:
+def carry_needs_reverify(pair, row, touched=frozenset()) -> bool:
     # @inv INV-82
     """Must this pairing go to RE-VERIFY even though the extract still matches? (#539)
 
@@ -2025,10 +2025,14 @@ def carry_needs_reverify(pair, row) -> bool:
     verdict in force `no-soportada`/`contradice` (#450), or an `acota` in force not `→resuelta`
     (#451). That block was corrected precisely because the claim was wrong, so carrying the old
     verdict over the new wording publishes a judgement nobody made (#282/#203). The untouched pair (identical anchor) keeps its row: nothing
-    changed, and the pending state stays visible where it was."""
+    changed, and the pending state stays visible where it was.
+
+    `touched` are the pairs a fix rewrote (`reverify_subset.touched_pairs`, #646): whatever their
+    verdict, a correction changed what the claim says. One rule for `reverify_subset.classify`,
+    `--reanclar` and the scoped round of `--from` (#661)."""
     if row is None or row.anchor == pair.anchor:
         return False
-    return (current_verdict(row.verdict) in VERDICTS_SIN_RESOLVER
+    return (pair in touched or current_verdict(row.verdict) in VERDICTS_SIN_RESOLVER
             or (condition_kind(row.condition) == "acota" and not condition_resolved(row.condition))
             # #554 — a correction that changes the object, the author or a number changes what the
             # claim says, whatever the coverage score: re-verify.

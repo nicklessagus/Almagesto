@@ -1163,6 +1163,38 @@ def test_653_el_par_NUEVO_que_la_ronda_no_juzgo_la_hace_PARCIAL(toy_vault):
     assert "(2026-03-01 · ronda parcial 2026-03-05)" in texto
 
 
+def test_661_la_ronda_ACOTADA_con_fixes_no_arrastra_el_par_que_un_fix_reescribio(toy_vault, tmp_path):
+    # @inv INV-82
+    """#661 · AUD-682 — a round scoped by `--anclas`/`--fuentes` that leaves out a pair a fix
+    rewrote carried its row with the OLD verdict and the NEW anchor, and the lint compares against
+    the `· ronda parcial` date: the rewritten claim read as verified. Same rule as #646/#653: with
+    `--fixes` that row stays as it was —old anchor, the lint reports it expired— until a round
+    judges it."""
+    nota = _escena(toy_vault)
+    ws.write(nota, _fanout(toy_vault, nota, {}, ronda="r1"), fecha="2026-03-01")
+    vieja = {r.bibcode: r for r in lb.verif_rows(nota)}["2019Txt"]
+    viejo, nuevo = "La amplitud es 2.5 m/s [[2019Txt]].", "La amplitud medida es 2.5 m/s [[2019Txt]]."
+    nota.write_text(nota.read_text(encoding="utf-8").replace(viejo, nuevo), encoding="utf-8")
+    fixes = tmp_path / "fixes"
+    fixes.mkdir()
+    (fixes / "2019Txt.json").write_text(json.dumps(
+        {"bibcode": "2019Txt", "fixes": [{"n": 1, "viejo": viejo, "nuevo": nuevo}]}), encoding="utf-8")
+    d2 = _acotar(_fanout(toy_vault, nota, {}, ronda="r2"), "2019Txt")   # juzga sólo 2020Pdf
+    assert {r.bibcode: r for r in ws.build_rows(nota, nota.read_text(encoding="utf-8"),
+                                                ws.load_fanout(d2), lb.verif_rows(nota))
+            }["2019Txt"].anchor != vieja.anchor, "control: sin --fixes la cobertura lo re-ancla"
+    assert ws.main([str(nota), "--from", str(d2), "--fixes", str(fixes), "--fecha", "2026-03-05"]) == 0
+    r = {r.bibcode: r for r in lb.verif_rows(nota)}["2019Txt"]
+    assert (r.anchor, r.verdict) == (vieja.anchor, vieja.verdict), "queda tal cual: el lint la da vencida"
+    assert "ronda parcial 2026-03-05" in nota.read_text(encoding="utf-8")
+    roto = tmp_path / "roto"
+    roto.mkdir()
+    (roto / "x.json").write_text(json.dumps(
+        {"bibcode": "2019Txt", "fixes": [{"n": 1, "viejo": "a", "nuevo": "nada de esto"}]}), encoding="utf-8")
+    with pytest.raises(ws.SidecarError, match="#646"):
+        ws.write(nota, d2, fecha="2026-03-06", fixes=roto)
+
+
 def test_re_anclar_el_MISMO_dia_de_la_verificacion_NO_estampa_el_sufijo(toy_vault):
     # @inv INV-82
     """AUD-467 (F-13): `· re-anclado AAAA-MM-DD` declara un arrastre POSTERIOR a la verificación.

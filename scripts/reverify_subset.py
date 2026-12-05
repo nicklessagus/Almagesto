@@ -101,7 +101,7 @@ def classify(nota: Path, text: str, umbral: float, fixes: Path | None = None) ->
     # #646 — tampoco la que un fix reescribió, tenga el veredicto que tenga (el ancla ya movida:
     # la fila re-juzgada en una ronda anterior lleva el ancla nueva y no vuelve).
     corregidas = [p for p, (fila, _s) in asignado.items()
-                  if lb.carry_needs_reverify(p, fila) or (p in tocadas and fila.anchor != p.anchor)]
+                  if lb.carry_needs_reverify(p, fila, tocadas)]
     for p in corregidas:
         del asignado[p]
     return {"sin_bloque": False, "pares": pares, "asignado": asignado,

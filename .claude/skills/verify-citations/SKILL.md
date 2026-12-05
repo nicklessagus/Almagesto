@@ -425,7 +425,8 @@ vigente»*), subida acá a la ronda **obligatoria**.
   `soportada` (#646).
 - **Y esa historia la CONSUME el escritor, no vos (#366/#407):** `write_verif_sidecar` empareja
   cada par del cuerpo con su fila previa (ancla exacta, después cobertura del extracto, nunca
-  cruzando `bibcode`) y encadena el veredicto (`contradice→corregida`). Sin eso, un `contradice`
+  cruzando `bibcode`) y encadena el veredicto (`contradice→corregida`); con `--fixes <dir>` no arrastra
+  el par que un fix reescribió sin juzgarlo (#661). Sin eso, un `contradice`
   resuelto corrigiendo la afirmación cambia el ancla por definición, el viejo queda huérfano y el
   bloque publica **0 contradicen** sobre una nota que afirmó lo contrario de su fuente — medido: 1
   en 10 rondas, 62 huérfanos. **Con 0 a re-verificar no hay ronda: el comando es
