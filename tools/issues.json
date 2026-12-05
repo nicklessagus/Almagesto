@@ -3249,6 +3249,46 @@
   {
    "number": 652,
    "title": "contrast --validar: la página de la re-cita en la celda vecina no se le acredita a la cita",
+   "state": "CLOSED"
+  },
+  {
+   "number": 653,
+   "title": "Nada se declara verificado sin re-chequear: fix que parte un bloque, --reanclar tras un fix, ronda parcial con par nuevo",
+   "state": "OPEN"
+  },
+  {
+   "number": 654,
+   "title": "harvest_views no borra lo que no entiende ni re-escribe lo refutado",
+   "state": "OPEN"
+  },
+  {
+   "number": 655,
+   "title": "Una regla de localizador: repaginate vs gate, listas estructurales y ref_pagina_propia",
+   "state": "OPEN"
+  },
+  {
+   "number": 656,
+   "title": "La extracción como testigo en la vista de paper: txt_acusa, cita_inventada y qué es un par",
+   "state": "OPEN"
+  },
+  {
+   "number": 657,
+   "title": "Los comandos que se mandan corren: carátula en pdf: local, replace_pdf y sus argumentos",
+   "state": "OPEN"
+  },
+  {
+   "number": 658,
+   "title": "El contrato y los catálogos dicen lo que el lint hace",
+   "state": "OPEN"
+  },
+  {
+   "number": 659,
+   "title": "Doc y ayuda al día tras #595–#652",
+   "state": "OPEN"
+  },
+  {
+   "number": 660,
+   "title": "Tests que no pueden fallar o que describen migradores borrados",
    "state": "OPEN"
   }
  ]
