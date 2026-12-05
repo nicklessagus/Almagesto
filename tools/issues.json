@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-04",
+ "fetched": "2026-12-05",
  "issues": [
   {
    "number": 2,
@@ -3254,27 +3254,27 @@
   {
    "number": 653,
    "title": "Nada se declara verificado sin re-chequear: fix que parte un bloque, --reanclar tras un fix, ronda parcial con par nuevo",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 654,
    "title": "harvest_views no borra lo que no entiende ni re-escribe lo refutado",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 655,
    "title": "Una regla de localizador: repaginate vs gate, listas estructurales y ref_pagina_propia",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 656,
    "title": "La extracción como testigo en la vista de paper: txt_acusa, cita_inventada y qué es un par",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 657,
    "title": "Los comandos que se mandan corren: carátula en pdf: local, replace_pdf y sus argumentos",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 658,
@@ -3289,6 +3289,21 @@
   {
    "number": 660,
    "title": "Tests que no pueden fallar o que describen migradores borrados",
+   "state": "OPEN"
+  },
+  {
+   "number": 661,
+   "title": "Ronda acotada tras un fix, condición «sin PDF ni .txt» duplicada, y la red de shlex.quote",
+   "state": "OPEN"
+  },
+  {
+   "number": 662,
+   "title": "harvest_views: una sola definición del bloque de salvedades y el escalar suelto no se pierde",
+   "state": "OPEN"
+  },
+  {
+   "number": 663,
+   "title": "Localizador: la tercera lista de palabras, citas idénticas en un campo, y la cola «ζ» de #333",
    "state": "OPEN"
   }
  ]
