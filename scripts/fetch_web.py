@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
+import shlex
 import shutil
 import subprocess
 import urllib.request
@@ -142,10 +143,17 @@ def download_pdf(url: str, dest) -> bool:
     dest.parent.mkdir(parents=True, exist_ok=True)
     cfg.write_bytes_atomic(dest, datos)
     # #609 — the same gate as `fetch_pdf` (INV-168): a repository cover shifts every «p. N» by one
+    # @inv INV-168
     if (caratula := cfg.repository_cover(dest)):
         dest.unlink()
+        # #657 · AUD-670 — the command runs as printed: `--source`/`--reason` are required, and
+        # with no copy on disk `--slug` installs the first one (#513). `web` is what this branch
+        # stamps on a cover-free copy.
+        slug = "" if any(cfg.PDFS.glob(f"*/{dest.name}")) else f" --slug {dest.parent.name}"
         cfg.print_seguro(f"    ! {url} trae CARÁTULA de repositorio («{caratula}»): no se instala — "
-                         f"bajalo a mano, quitale la página 1 e instalalo con `replace_pdf.py` (#531)")
+                         f"bajalo a mano, quitale la página 1 e instalalo: `python scripts/"
+                         f"replace_pdf.py {shlex.quote(dest.stem)} <pdf-sin-caratula> --source web{slug} "
+                         f"--reason {shlex.quote(f'carátula de repositorio quitada ({url})')}` (#531)")
         return False
     return True
 

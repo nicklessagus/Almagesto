@@ -325,6 +325,35 @@ def test_609_download_pdf_no_instala_la_copia_con_CARATULA_de_repositorio(toy_va
     assert not dest.exists() and "CARÁTULA" in capsys.readouterr().out
 
 
+@pytest.mark.skipif(not __import__("shutil").which("pdftotext"), reason="sin pdftotext")
+def test_657_el_comando_del_aviso_de_CARATULA_corre_tal_cual(toy_vault, monkeypatch, capsys, tmp_path):
+    # @inv INV-168
+    """#657 · AUD-670 — el aviso mandaba a «`replace_pdf.py`» pelado: sin `--source`/`--reason`
+    argparse rehúsa, y sin copia previa falta `--slug`. El comando impreso, con el PDF ya sin la
+    carátula en lugar del marcador, instala la primera copia."""
+    import shlex
+    import lib_config as cfg
+    import replace_pdf as rp
+    from conftest import write_yaml
+    from test_fetch_pdf import _pdf_con_texto
+    write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "area": "methods", "concept": "ica"}})
+    monkeypatch.setattr(fw.urllib.request, "urlopen", lambda req, timeout=0: _RespFalsa(
+        _pdf_con_texto("HAL Id: hal-00460653", "Article text")))
+    dest = toy_vault.PDFS / "ica" / "2015Voss.pdf"
+    assert fw.download_pdf("https://hal.science/hal-00460653/document", dest) is False
+    cmd = re.search(r"`(python scripts/replace_pdf\.py [^`]+)`", capsys.readouterr().out).group(1)
+    limpio = tmp_path / "sin-caratula.pdf"
+    limpio.write_bytes(_pdf_con_texto("Article text"))
+    argv = [str(limpio) if a.startswith("<") else a for a in shlex.split(cmd)[2:]]
+    real = rp.subprocess.run                        # pdftotext/pdfinfo corren; la extracción no
+    monkeypatch.setattr(rp.subprocess, "run", lambda cmd, **k: SimpleNamespace(returncode=0)
+                        if "extract_fulltext.py" in str(cmd) else real(cmd, **k))
+    assert rp.main(argv) == 0, cmd
+    assert dest.read_bytes() == limpio.read_bytes()
+    # y el siguiente que manda (la nota que falta) también corre: en un tema lleva `--theme` (#331)
+    assert "`python scripts/make_notes.py ica --theme`" in capsys.readouterr().out
+
+
 # ── #352 · `content_type`: la decisión PDF-vs-snapshot se toma con esto ──────
 
 class _RespConHeaders(_RespFalsa):

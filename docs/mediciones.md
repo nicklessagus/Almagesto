@@ -5154,3 +5154,21 @@ pasan a «la nota dice»; los otros 8 los exime el lint por `.txt` OCR (#220).
 `INV-170`/`INV-171` enuncian conducta vigente y no cambian ningún veredicto. La consecuencia de
 INV-170 es la que se midió en #635 (pares de `papers/` 0 → 31 263, `--cierre` global rc 0 → 1) y
 el usuario la aceptó (decisión A, 2026-11-08).
+
+## #657 — los comandos que se mandan corren: carátula en `pdf:` local, `replace_pdf` y sus argumentos (v1.415.55)
+
+Copia de la Tesis en `8f30d752`, scripts v1.415.50 contra v1.415.55. **AUD-648:** de los 73
+`sources[].pdf` de `themes.yaml`, 71 legibles (2 rutas ya no existen) y **0** con carátula: la
+compuerta nueva del carril local no frena ninguna re-corrida existente. `lint.py`: rc 0 y las 165
+categorías idénticas en los dos lados (`pdf_con_caratula` = 0; sólo cambian las fechas de los
+snippets, la corrida cruzó la medianoche). **AUD-649:** `replace_pdf.py 2007A&A...469L..43U <pdf> --source eprint --reason …
+--slug gj_581 --sha-anterior deadbeef00 --dry-run` daba rc 0 y «PDF reemplazado en 1 slug(s)»
+con los dos argumentos ignorados; ahora rc 2 nombrando `--sha-anterior`, y sin él, `--slug`
+(«ya tiene en gj_581: esto es un reemplazo»); `--backfill` con el PDF, rc 2. **AUD-669:** el mismo
+dry-run decía «re-extraídos», «marcadas», «re-derivar» y «anotá … y commiteá»; ahora «a reemplazar»,
+«a re-extraer», «a marcar», el alcance (8 pares en 2 notas) y «no se escribió nada»; árbol de la
+copia intacto. **Al medir apareció un portador más:** los comandos del reporte salían con el
+bibcode sin comillas (`--paper 2007A&A...469L..43U`, `--fuentes …`, y la nota
+`2008A&A...479..277B.md`): el shell corta en el `&` y manda el resto al fondo. Ahora van con
+`shlex.quote`. Queda fuera (otro módulo, misma familia): ~7 comandos impresos por `lint.py` con
+`{stem}`/`{bib}` sin comillas.

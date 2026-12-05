@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -409,9 +410,11 @@ def install_first(bibcode: str, nuevo: Path, source: str, slug: str,
             if source != "eprint":
                 cfg.set_fm_scalar(nota, "eprint_version", "null", crear=False)
     if not nota.exists():
-        cfg.print_seguro(f"  ⚠ no hay nota `{nota.name}`: el PDF se instaló y el frontmatter no se "
-                         f"pudo estampar — `make_notes.py {slug}` la crea y toma la procedencia "
-                         f"de `build/{slug}/pdf_source.json`")
+        cfg.print_seguro(f"  ⚠ no hay nota `{nota.name}`: "
+                         + ("el frontmatter no se podría estampar" if dry_run else
+                            "el PDF se instaló y el frontmatter no se pudo estampar")
+                         + f" — `{cfg.make_notes_cmd(slug)}` la crea y toma la procedencia "
+                           f"de `build/{slug}/pdf_source.json`")
     return {"bibcode": bibcode, "slug": slug, "sha": lb.sha10(nuevo.read_bytes()),
             "txt": str(txt), "txts_fallidos": [str(t) for t in fallidos], "nota": nota.exists()}
 
@@ -520,8 +523,10 @@ def replace(bibcode: str, nuevo: Path, source: str, reason: str,
                   paginas=f"{paginas[0] if paginas[0] is not None else '?'} → "
                           f"{paginas[1] if paginas[1] is not None else '?'}", reason=reason)
     elif not nota.exists():
-        cfg.print_seguro(f"  ⚠ no hay nota `{nota.name}`: el PDF se reemplazó y el frontmatter no "
-                         f"se pudo estampar (¿`make_notes.py` todavía no la creó?)")
+        cfg.print_seguro(f"  ⚠ no hay nota `{nota.name}`: "
+                         + ("el frontmatter no se podría estampar" if dry_run else
+                            "el PDF se reemplazó y el frontmatter no se pudo estampar")
+                         + " (¿`make_notes.py` todavía no la creó?)")
     # ⛔ #449 — el comando cambia los TRES testigos del documento en disco y no puede reescribir la
     # prosa que los cita: medido, 43 salvedades en 31 notas seguían diciendo «el PDF en disco es el
     # PREPRINT» después del reemplazo, y ninguna capa lo miraba (`verify-citations` deja afuera la
@@ -540,48 +545,66 @@ def replace(bibcode: str, nuevo: Path, source: str, reason: str,
             "aviso_paginas": aviso_paginas, "paginas": paginas}
 
 
-def print_report(r: dict, source: str, reason: str) -> None:
-    """What the operator has to do next, with the numbers that decide whether to do it now."""
+def print_report(r: dict, source: str, reason: str, dry_run: bool = False) -> None:
+    # @inv INV-169
+    """What the operator has to do next, with the numbers that decide whether to do it now.
+
+    #657 · AUD-669 — under `--dry-run` it says what WOULD be touched (scope included) and drops the
+    steps that follow a write (re-derive, log, commit): no «reemplazado» over a run that wrote nothing."""
     cfg.print_seguro(
-        f"\n{r['bibcode']}: PDF reemplazado en {len(r['slugs'])} slug(s) "
+        f"\n{'(dry-run) ' if dry_run else ''}{r['bibcode']}: PDF "
+        f"{'a reemplazar' if dry_run else 'reemplazado'} en {len(r['slugs'])} slug(s) "
         f"({', '.join(r['slugs'])}) · sha {r['sha_anterior']} → {r['sha']} · "
         f"`pdf_source: {source}`")
     if r.get("aviso_paginas"):
         cfg.print_seguro(f"  ⚠ PÁGINAS: {r['aviso_paginas']} (#437)")
-    cfg.print_seguro(f"  · `.txt` re-extraídos: {len(r['txts'])} (acotado al bibcode, #436)"
-                     + (f" · copiados a {len(r['txts_copiados'])} slug(s) que tienen el `.txt` "
-                        f"sin el PDF (D-18, #448): "
+    cfg.print_seguro(f"  · `.txt` {'a re-extraer' if dry_run else 're-extraídos'}: {len(r['txts'])} "
+                     f"(acotado al bibcode, #436)"
+                     + (f" · {'a copiar' if dry_run else 'copiados'} a {len(r['txts_copiados'])} "
+                        f"slug(s) que tienen el `.txt` sin el PDF (D-18, #448): "
                         f"{', '.join(Path(t).parent.name for t in r['txts_copiados'])}"
                         if r.get("txts_copiados") else ""))
-    if r.get("txts_fallidos"):
-        cfg.print_seguro(f"  ⚠ FALLÓ la re-extracción de {len(r['txts_fallidos'])} `.txt` "
-                         f"({', '.join(Path(t).parent.name for t in r['txts_fallidos'])}): siguen "
-                         f"describiendo el PDF ANTERIOR y el lint lo bloquea (D-18/D-20) — "
-                         f"re-correlo: python scripts/extract_fulltext.py <slug> --bibcode "
-                         f"{cfg.note_stem(r['bibcode'])} --force")
-    if r.get("prosa_preprint"):
-        cfg.print_seguro(
-            f"  ⚠ PROSA: {len(r['prosa_preprint'])} línea(s) de la nota siguen diciendo que el PDF "
-            f"en disco es el PREPRINT, y ya no lo es (#449). No lleva `[[bibcode]]`, así que "
-            f"`verify-citations` NO la mira — corregila a mano conservando el hecho verdadero "
-            f"(«esta vista se leyó del preprint …»):")
-        cfg.print_seguro(f"      grep -n 'disco' vault/wiki/papers/{cfg.note_stem(r['bibcode'])}.md")
-    # #642 — the `⚙ verificada` lines were checked against the OUTGOING file (page count, arXiv
-    # mark): they are re-derived from disk, and this is the moment they go stale.
-    for slug in sorted({Path(e).parent.name for e in r["extracciones"]}):
-        cfg.print_seguro(f"  · re-derivar las `⚙ verificada` de la nota (#642): python "
-                         f"scripts/harvest_views.py {slug} --restamp-salvedades "
-                         f"--paper {r['bibcode']}")
-    cfg.print_seguro(f"  · extracciones marcadas `_paginacion`: {len(r['extracciones'])} — sus "
-                     f"localizadores son del documento ANTERIOR (#311: no se reescriben)")
+    if dry_run:
+        cfg.print_seguro(f"  · extracciones a marcar `_paginacion`: {len(r['extracciones'])}")
+        if r.get("prosa_preprint"):
+            cfg.print_seguro(f"  ⚠ PROSA: {len(r['prosa_preprint'])} línea(s) de la nota dicen que el "
+                             f"PDF en disco es el PREPRINT: tras el reemplazo dejan de ser ciertas (#449)")
+    else:
+        if r.get("txts_fallidos"):
+            cfg.print_seguro(f"  ⚠ FALLÓ la re-extracción de {len(r['txts_fallidos'])} `.txt` "
+                             f"({', '.join(Path(t).parent.name for t in r['txts_fallidos'])}): siguen "
+                             f"describiendo el PDF ANTERIOR y el lint lo bloquea (D-18/D-20) — "
+                             f"re-correlo: python scripts/extract_fulltext.py <slug> --bibcode "
+                             f"{shlex.quote(cfg.note_stem(r['bibcode']))} --force")
+        if r.get("prosa_preprint"):
+            cfg.print_seguro(
+                f"  ⚠ PROSA: {len(r['prosa_preprint'])} línea(s) de la nota siguen diciendo que el PDF "
+                f"en disco es el PREPRINT, y ya no lo es (#449). No lleva `[[bibcode]]`, así que "
+                f"`verify-citations` NO la mira — corregila a mano conservando el hecho verdadero "
+                f"(«esta vista se leyó del preprint …»):")
+            nota = f"vault/wiki/papers/{cfg.note_stem(r['bibcode'])}.md"
+            cfg.print_seguro(f"      grep -n 'disco' {shlex.quote(nota)}")
+        # #642 — the `⚙ verificada` lines were checked against the OUTGOING file (page count, arXiv
+        # mark): they are re-derived from disk, and this is the moment they go stale.
+        for slug in sorted({Path(e).parent.name for e in r["extracciones"]}):
+            cfg.print_seguro(f"  · re-derivar las `⚙ verificada` de la nota (#642): python "
+                             f"scripts/harvest_views.py {slug} --restamp-salvedades "
+                             f"--paper {shlex.quote(r['bibcode'])}")
+        cfg.print_seguro(f"  · extracciones marcadas `_paginacion`: {len(r['extracciones'])} — sus "
+                         f"localizadores son del documento ANTERIOR (#311: no se reescriben)")
     cfg.print_seguro(f"\n  ⚠ ALCANCE DE LA RE-VERIFICACIÓN: {r['pares']} par(es) en "
-                     f"{len(r['alcance'])} nota(s) se verificaron contra el PDF que se acaba de "
-                     f"reemplazar (D-20). Listo para pegar:")
+                     f"{len(r['alcance'])} nota(s) se verificaron contra el PDF que "
+                     f"{'se reemplazaría' if dry_run else 'se acaba de reemplazar'} (D-20). "
+                     f"{'Tras el reemplazo, listo' if dry_run else 'Listo'} para pegar:")
     for nota, n in r["alcance"]:
-        cfg.print_seguro(f"      python scripts/verify_fanout.py {nota} "
-                         f"--fuentes {r['bibcode']}    # {n} par(es)")
+        # #657 — a bibcode carries `&` (`2007A&A…`): unquoted, the shell cuts the command there
+        cfg.print_seguro(f"      python scripts/verify_fanout.py {shlex.quote(nota)} "
+                         f"--fuentes {shlex.quote(r['bibcode'])}    # {n} par(es)")
     if not r["alcance"]:
         cfg.print_seguro("      (ninguno: ninguna nota verificada cita esta fuente)")
+    if dry_run:
+        cfg.print_seguro("\n  (dry-run) no se escribió nada: re-corré sin `--dry-run` para aplicarlo.")
+        return
     cfg.print_seguro(f"\n  → anotá el reemplazo en `vault/wiki/log.md` con su motivo "
                      f"(«{reason}») y commiteá `raw/` junto con las notas: el PDF viaja por "
                      f"git-lfs y la extracción marcada es versionada.")
@@ -597,8 +620,8 @@ def main(argv=()) -> int:
                     help="#440 · el reemplazo se hizo A MANO antes de que existiera el comando: "
                          "estampa las DOS mitades (`_paginacion` en las extracciones y "
                          "`pdf_reemplazo` en la nota) sin tocar el PDF ni re-extraer")
-    ap.add_argument("--sha-anterior", default="auto", dest="sha_anterior",
-                    help="con `--backfill`: `auto` (default, #441) lo lee de git —el padre del "
+    ap.add_argument("--sha-anterior", default=None, dest="sha_anterior",
+                    help="sólo con `--backfill`: `auto` (default, #441) lo lee de git —el padre del "
                          "último commit que modificó el PDF, pointer de git-lfs o blob—; un "
                          "sha10 explícito si lo tenés; `?` sólo si de verdad se perdió")
     ap.add_argument("--source", required=True, metavar="|".join(cfg.PDF_SOURCE_OK),
@@ -610,41 +633,63 @@ def main(argv=()) -> int:
     ap.add_argument("--slug", default=None,
                     help="#513 · si el paper NO tiene ninguna copia en disco, instala la PRIMERA "
                          "bajo este slug (el PDF del editor que trajo el usuario, salida de #512); "
-                         "con copia previa no cambia nada: es un reemplazo")
+                         "con copia previa rehúsa: es un reemplazo, sin `--slug` (#657)")
     ap.add_argument("--dry-run", action="store_true",
                     help="mostrar qué se tocaría (incluido el alcance de re-verificación) sin "
                          "escribir nada")
     args = ap.parse_args(list(argv))
+    # @inv INV-169
+    # #657 · AUD-649 — each mode reads its own arguments; one it does not read is refused, never
+    # ignored: the requested slug and the declared sha used to go nowhere, with rc 0.
+    ajenos = ([n for n, v in (("el PDF entrante", args.pdf), ("`--slug`", args.slug)) if v]
+              if args.backfill else ["`--sha-anterior`"] if args.sha_anterior is not None else [])
+    if ajenos:
+        cfg.print_seguro(f"⛔ {' y '.join(ajenos)} no aplica"
+                         + (" a `--backfill`" if args.backfill else
+                            ": es de `--backfill` (el reemplazo lee el sha del PDF en disco)")
+                         + ": rehúso en vez de ignorarlo (#657)")
+        return 2
+    if args.slug and (copias := pdf_copies(args.bibcode)):
+        cfg.print_seguro(f"⛔ `--slug {args.slug}` instala la PRIMERA copia y {args.bibcode} ya tiene "
+                         f"en {', '.join(c.parent.name for c in copias)}: esto es un reemplazo de "
+                         f"todas, sin `--slug` — rehúso en vez de ignorarlo (#657)")
+        return 2
+    dry = "(dry-run) " if args.dry_run else ""
+    nada = "\n  (dry-run) no se escribió nada: re-corré sin `--dry-run` para aplicarlo."
     try:
         if args.backfill:
-            r = backfill(args.bibcode, args.source, args.reason, sha_anterior=args.sha_anterior,
-                         dry_run=args.dry_run)
+            r = backfill(args.bibcode, args.source, args.reason,
+                         sha_anterior=args.sha_anterior or "auto", dry_run=args.dry_run)
             cfg.print_seguro(
-                f"{'(dry-run) ' if args.dry_run else ''}{r['bibcode']}: backfill del reemplazo a "
-                f"mano — `pdf_reemplazo` firmado en la nota (sha_anterior {r['sha_anterior']}, sha "
-                f"{r['sha']}, páginas {r['paginas']}) y `_paginacion` en {len(r['extracciones'])} "
-                f"extracción(es). El lint lo levanta en `extraccion_despaginada` y `quote_verdict` "
-                f"deja de juzgar con la lectura vieja (#440)")
+                f"{dry}{r['bibcode']}: backfill del reemplazo a mano — "
+                + ("firmaría `pdf_reemplazo` en la nota" if args.dry_run else
+                   "`pdf_reemplazo` firmado en la nota")
+                + f" (sha_anterior {r['sha_anterior']}, sha {r['sha']}, páginas {r['paginas']}) y "
+                  f"`_paginacion` en {len(r['extracciones'])} extracción(es)."
+                + (nada if args.dry_run else
+                   " El lint lo levanta en `extraccion_despaginada` y `quote_verdict` deja de juzgar "
+                   "con la lectura vieja (#440)"))
             return 0
         if not args.pdf:
             cfg.print_seguro("⛔ falta el PDF entrante (o `--backfill` para el reemplazo hecho a mano)")
             return 2
-        if args.slug and not pdf_copies(args.bibcode):
+        if args.slug:
             r = install_first(args.bibcode, Path(args.pdf), args.source, args.slug,
                               dry_run=args.dry_run)
             cfg.print_seguro(
-                f"\n{r['bibcode']}: {'(dry-run) ' if args.dry_run else ''}PRIMERA copia instalada "
+                f"\n{r['bibcode']}: {dry}PRIMERA copia {'a instalar' if args.dry_run else 'instalada'} "
                 f"en `{r['slug']}` · sha {r['sha']} · `pdf_source: {args.source}` (#513)"
                 + (f"\n  ⚠ FALLÓ la extracción del `.txt`: re-correla con `python scripts/"
-                   f"extract_fulltext.py {r['slug']} --bibcode {cfg.note_stem(r['bibcode'])}`"
+                   f"extract_fulltext.py {r['slug']} --bibcode {shlex.quote(cfg.note_stem(r['bibcode']))}`"
                    if r["txts_fallidos"] else "")
-                + f"\n  → anotá en `vault/wiki/log.md` («{args.reason}») y commiteá `raw/` con la nota.")
+                + (nada if args.dry_run else
+                   f"\n  → anotá en `vault/wiki/log.md` («{args.reason}») y commiteá `raw/` con la nota."))
             return 0
         r = replace(args.bibcode, Path(args.pdf), args.source, args.reason, dry_run=args.dry_run)
     except ReplaceError as e:
         cfg.print_seguro(str(e))
         return 2
-    print_report(r, args.source, args.reason)
+    print_report(r, args.source, args.reason, dry_run=args.dry_run)
     return 0
 
 

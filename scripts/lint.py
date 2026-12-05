@@ -7222,7 +7222,8 @@ def check_repository_cover(covers: list) -> list:
     found on its single read (the scale anchor forbids a second one)."""
     return [(stem, f"`{rel}` empieza con la carátula de un repositorio («{m}»): los localizadores "
                    f"«p. N» leídos de ese PDF están corridos en 1 — quitale la página 1 al PDF e "
-                   f"instalalo con `replace_pdf.py {stem} <pdf> --source <…> --reason`, y re-paginá "
+                   f"instalalo con `replace_pdf.py {stem} <pdf> --source <…> --reason \"carátula de "
+                   f"repositorio quitada\"`, y re-paginá "
                    f"(`repaginate.py`, #494)")
             for stem, rel, m in covers]
 

@@ -648,15 +648,83 @@ def test_513_primera_copia_rehusa_slug_no_declarado_y_preprint_vendido_como_publ
     assert not list(cfg.PDFS.glob("*/2014M.pdf")), "una negativa no escribe nada"
 
 
-def test_513_con_copia_previa_el_slug_no_cambia_nada_es_un_reemplazo(toy_vault, tmp_path, monkeypatch):
-    _copia("gj_581", "2010D"); nota = _nota("2010D")
+@pytest.mark.parametrize("copia,extra,nombrado", [
+    (True, ["{pdf}", "--slug", "test_star"], "--slug"),            # con copia: es un reemplazo
+    (True, ["{pdf}", "--sha-anterior", "deadbeef00"], "--sha-anterior"),
+    (False, ["{pdf}", "--slug", "test_star", "--sha-anterior", "?"], "--sha-anterior"),
+    (True, ["--backfill", "{pdf}"], "el PDF entrante"),
+    (True, ["--backfill", "--slug", "test_star"], "--slug"),
+])
+def test_657_el_argumento_que_el_modo_no_usa_REHUSA_nombrandolo(toy_vault, tmp_path, monkeypatch,
+                                                                capsys, copia, extra, nombrado):
+    # @inv INV-169
+    """#657 · AUD-649 — `--sha-anterior` fuera de `--backfill`, `--slug` con copia previa (y con
+    `--backfill`) y el `pdf` con `--backfill` se aceptaban e ignoraban con rc 0: el slug pedido y el
+    sha declarado no llegaban a ningún lado. Rehúsa con rc 2 nombrando el argumento, sin escribir."""
+    if copia:
+        _copia("gj_581", "2010D")
+    nota = _nota("2010D")
+    antes = nota.read_bytes()
     monkeypatch.setattr(rp, "first_pages_text", lambda _p: "sin marca")
     _paginas(monkeypatch)
     monkeypatch.setattr(rp.subprocess, "run", _ok)
-    assert rp.main(["2010D", str(_entrante(tmp_path)), "--source", "publisher", "--slug", "test_star",
-                    "--reason", "x"]) == 0
-    assert not (cfg.PDFS / "test_star" / "2010D.pdf").exists()
-    assert cfg.as_list(cfg.split_fm(nota.read_text(encoding="utf-8")).get("pdf_reemplazo"))
+    argv = [a.replace("{pdf}", str(_entrante(tmp_path))) for a in extra]
+    assert rp.main(["2010D", *argv, "--source", "publisher", "--reason", "x"]) == 2
+    out = capsys.readouterr().out
+    assert nombrado in out and "rehúso" in out, out
+    assert nota.read_bytes() == antes and not (cfg.PDFS / "test_star" / "2010D.pdf").exists()
+
+
+def test_657_el_dry_run_no_narra_en_pasado_lo_que_no_hizo(toy_vault, tmp_path, monkeypatch, capsys):
+    # @inv INV-169
+    """#657 · AUD-669 — con `--dry-run` el reporte decía «PDF reemplazado», «`.txt` re-extraídos»,
+    «extracciones marcadas» y mandaba a anotar en el `log` y commitear `raw/`: una escritura que no
+    ocurrió. Los tres caminos de `main` (reemplazo, primera copia, backfill) hablan en condicional."""
+    _copia("gj_581", "2010D"); _nota("2010D")
+    (cfg.EXTRACCION / "gj_581").mkdir(parents=True, exist_ok=True)
+    (cfg.EXTRACCION / "gj_581" / "2010D.json").write_text(json.dumps({"bibcode": "2010D"}),
+                                                           encoding="utf-8")
+    _nota_sin_pdf("2014M")
+    _copia("gj_581", "2011X")                       # sin nota: el aviso tampoco narra la escritura
+    monkeypatch.setattr(rp, "first_pages_text", lambda _p: "sin marca")
+    _paginas(monkeypatch)
+    monkeypatch.setattr(rp.subprocess, "run", _ok)
+    for argv in (["2010D", str(_entrante(tmp_path))], ["2011X", str(_entrante(tmp_path))],
+                 ["2014M", str(_entrante(tmp_path)), "--slug", "test_star"],
+                 ["2014N", str(_entrante(tmp_path)), "--slug", "test_star"],
+                 ["2010D", "--backfill", "--sha-anterior", "?"]):
+        assert rp.main([*argv, "--source", "publisher", "--reason", "m", "--dry-run"]) == 0
+        out = capsys.readouterr().out
+        for pasado in ("reemplazado", "re-extraídos", "marcadas", "instalada", "firmado",
+                       "se reemplazó", "se instaló", "commiteá"):
+            assert pasado not in out, f"{argv[1:2]}: «{pasado}» en un dry-run\n{out}"
+        assert "no se escribió nada" in out, out
+
+
+def test_657_los_comandos_del_reporte_corren_con_un_bibcode_con_ampersand(toy_vault, capsys):
+    """#657 — medido en la Tesis: `--paper 2007A&A...469L..43U` sin comillas; el shell corta el
+    comando en el `&` (y lo manda al fondo). Cada comando del reporte, partido como lo parte el
+    shell, devuelve el bibcode y la nota enteros."""
+    import shlex
+    bib = "2007A&A...469L..43U"
+    nota = f"vault/wiki/papers/2008A&A...479..277B.md"
+    rp.print_report({"bibcode": bib, "slugs": ["gj_581"], "sha_anterior": "a", "sha": "b",
+                     "txts": [], "txts_fallidos": ["x/gj_581/t.txt"], "prosa_preprint": ["l"],
+                     "extracciones": [f"vault/raw/extraccion/gj_581/{bib}.json"],
+                     "alcance": [(nota, 5)], "pares": 5}, "publisher", "m")
+    out = capsys.readouterr().out
+
+    def shell(ln):                       # como lo parte el shell: `&` es un operador, no texto
+        lx = shlex.shlex(ln.split("    #")[0], posix=True, punctuation_chars="&;|")
+        lx.whitespace_split = True
+        return list(lx)
+    cmds = {c[0]: c for c in (shell(ln.split("python ", 1)[1]) for ln in out.splitlines()
+                              if "python scripts/" in ln)}
+    assert cmds["scripts/harvest_views.py"][-2:] == ["--paper", bib], cmds
+    assert cmds["scripts/verify_fanout.py"][1:] == [nota, "--fuentes", bib], cmds
+    assert cmds["scripts/extract_fulltext.py"][-3:] == ["--bibcode", bib, "--force"], cmds
+    assert shell(next(ln for ln in out.splitlines() if "grep -n" in ln))[-1] == \
+        f"vault/wiki/papers/{bib}.md"
 
 
 HAL = "HAL Id: hal-01441972\nhttps://hal.science/hal-01441972\nTo cite this version:\n"

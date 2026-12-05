@@ -214,7 +214,7 @@ def expansion_guard(slug: str, yes: bool) -> None:
                      f"sólo del editor, #512); (3) rescate manual del residuo "
                      f"(`.claude/skills/ingest-star/reference/rescate-pdfs.md`); (4) recién ahí pedile al usuario lo que falte "
                      f"de `build/{slug}/missing_pdf.json`, con sus links (`replace_pdf.py <bib> <pdf> "
-                     f"--source publisher --reason \"<de dónde salió>\"`); (5) lo que no consiga: `triage.py {slug} "
+                     f"--source publisher --slug {slug} --reason \"<de dónde salió>\"`); (5) lo que no consiga: `triage.py {slug} "
                      f"--acepta-preprint <bib> --reason \"el usuario no consiguió la versión "
                      f"publicada\"`.")
         cfg.print_seguro("  → --yes: corpus aprobado, sigo a bajar.")
@@ -448,6 +448,17 @@ def ingest_offads(slug: str, meta: dict, force: bool, yes: bool = False) -> None
             elif src.resolve() == dest.resolve():
                 # la fuente declarada YA es la copia de la bóveda (típico post-repunte + --force)
                 cfg.print_seguro(f"{key}: la fuente declarada es la copia de la bóveda — nada que copiar")
+            # @inv INV-168
+            elif (caratula := cfg.repository_cover(src)):
+                # #657 · AUD-648 — the gate of every other installer (#609): a repository cover
+                # shifts every «p. N» by one, so the copy does not enter `raw/pdfs/`.
+                limpio = src.with_name(f"{src.stem}-sin-caratula.pdf")
+                cfg.print_seguro(f"  ! {key}: {src} trae CARÁTULA de repositorio («{caratula}»): no "
+                                 f"se instala (#531) — quitala con `{cfg.strip_cover_command(src, limpio)}`, "
+                                 f"apuntá `pdf:` a {limpio} y re-corré")
+                fails += 1
+                failed_items.append((key, str(src)))
+                continue
             else:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 cfg.copy_file_atomic(src, dest)

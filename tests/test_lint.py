@@ -11719,6 +11719,7 @@ def test_531_el_txt_que_empieza_con_la_CARATULA_de_HAL_es_backlog(toy_vault, cap
     rc, rep = run_lint_reporte(capsys)
     sec = _seccion(rep, "CARÁTULA de un repositorio")
     assert "2014S" in sec and "HAL Id" in sec and "2015T" not in sec, sec
+    assert '--reason "' in sec, "#657 — `--reason` sin valor: argparse rechaza el comando impreso"
 
 
 def test_531_check_repository_cover_lee_SOLO_la_primera_pagina_de_cada_txt(toy_vault):

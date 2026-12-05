@@ -184,7 +184,8 @@ def test_530_el_mensaje_de_la_primera_ingesta_da_comandos_que_corren(toy_vault):
         it.expansion_guard("gp", False)
     msg = str(e.value.code)
     rp = re.search(r"`(replace_pdf\.py [^`]*)`", msg).group(1)
-    assert "--reason" in rp, rp
+    # #657 — y `--slug`: el residuo no tiene copia, y sin él `replace_pdf` rehúsa (#513)
+    assert "--reason" in rp and "--slug gp" in rp, rp
     rutas = re.findall(r"`([^`\s]*rescate-pdfs\.md)`", msg)
     repo = Path(__file__).resolve().parents[1]
     assert rutas and all((repo / r).exists() for r in rutas), rutas
@@ -457,6 +458,25 @@ def test_offads_pdf_fuente_faltante_falla(toy_vault, fake_run, fake_notes, monke
     with pytest.raises(SystemExit, match="1 fuente\\(s\\) fallaron"):
         run_main(monkeypatch)
     assert "item salteado" in capsys.readouterr().out
+    assert "extract_fulltext.py" not in [c[0] for c in fake_run.calls]
+
+
+@pytest.mark.skipif(not __import__("shutil").which("pdftotext"), reason="sin pdftotext")
+def test_657_el_pdf_local_con_CARATULA_no_se_instala(toy_vault, fake_run, fake_notes, monkeypatch,
+                                                     tmp_path, capsys):
+    # @inv INV-168
+    """#657 · AUD-648 — el carril `pdf:` local copiaba a `raw/pdfs/` el PDF con la carátula de HAL
+    (cada «p. N» corrida en 1): el instalador que #609 no enumeró. Misma compuerta
+    (`cfg.repository_cover`), cuenta como fuente fallida y da el comando que la quita."""
+    from test_fetch_pdf import _pdf_con_texto
+    src = tmp_path / "hal_download.pdf"
+    src.write_bytes(_pdf_con_texto("HAL Id: hal-00460653", "Article text"))
+    topic(source="local-pdfs", sources=[{"key": "2006Rasmussen", "pdf": str(src)}])
+    with pytest.raises(SystemExit, match="1 fuente\\(s\\) fallaron"):
+        run_main(monkeypatch)
+    assert not (cfg.PDFS / "gp" / "2006Rasmussen.pdf").exists()
+    out = capsys.readouterr().out
+    assert "CARÁTULA" in out and f"mutool merge -o " in out and str(src) in out, out
     assert "extract_fulltext.py" not in [c[0] for c in fake_run.calls]
 
 

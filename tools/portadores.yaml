@@ -2411,6 +2411,9 @@ portadores:
       - modulo: scripts/fetch_web.py
         estado: usa
         motivo: "`download_pdf` (la `url:` que sirve un PDF, #242) no instala la copia con carátula (#609)."
+      - modulo: scripts/ingest_theme.py
+        estado: usa
+        motivo: "El carril `pdf:` local de un tema off-ADS no copia la fuente con carátula (#657)."
       - modulo: scripts/replace_pdf.py
         estado: usa
         motivo: "`check_incoming` rehúsa con `REPOSITORY_COVER_RE` sobre la página 1 (la que ya lee para la marca de arXiv)."
@@ -4431,3 +4434,33 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Sólo re-exporta los nombres de `lib_quotes`; no lee veredictos."
+  - issue: 657
+    regla: >-
+      Todo PDF que se INSTALA en `raw/pdfs/` pasa por la compuerta de carátula de repositorio
+      (`cfg.repository_cover`, INV-168): la regla de #609 enumeró `fetch_pdf`, `fetch_web` y
+      `replace_pdf`, y el carril `pdf:` local de `ingest_theme` copiaba un PDF con la carátula de HAL
+      (AUD-648). Se enumeran los escritores atómicos de bytes: quien instala un PDF pasa por uno.
+    funcion: lib_config.repository_cover
+    patron: 'copy_file_atomic\(|write_pdf_atomic\(|write_bytes_atomic\('
+    consumidores:
+      - modulo: scripts/ingest_theme.py
+        estado: usa
+        motivo: "El carril `pdf:` local no copia la fuente con carátula: cuenta como fallida y da el `mutool merge` (#657)."
+      - modulo: scripts/fetch_pdf.py
+        estado: usa
+        motivo: "`fetch_free_copy` no instala la copia libre con carátula (#531)."
+      - modulo: scripts/fetch_web.py
+        estado: usa
+        motivo: "`download_pdf` borra la copia con carátula y da el `replace_pdf` que corre tal cual (#609, #657)."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "`check_incoming` rehúsa el PDF entrante con carátula (#531)."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_repository_cover` es la red sobre el `.txt` de lo que entró antes; no instala."
+      - modulo: scripts/fetch_arxiv.py
+        estado: fuera-de-alcance
+        motivo: "Baja de arXiv, que no antepone carátula (la marca va al margen, INV-29); el reuso D-18 copia un PDF que ya está en `raw/pdfs/` y que el lint ya mira."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "Escribe un `.txt` (D-18) y la copia scratch de una nota; no instala PDFs."
