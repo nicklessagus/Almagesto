@@ -167,13 +167,7 @@ def test_vintage_bloquea_con_categorias_de_schema_viejo_y_receta_visible(sembrar
     assert n_bad_roles == 0
 
 
-# ── 2. --migrate-disputes cierra, no toca prosa, es idempotente ────────────────────────────────
-
-
-# ── 3. triage --migrate consolida y CONSUME su entrada (el detector deja de bloquear) ──────────
-
-
-# ── 4. --sync-mirror cierra el espejo del corpus vintage y es idempotente ──────────────────────
+# ── 2. --sync-mirror cierra el espejo del corpus vintage y es idempotente ──────────────────────
 
 def test_sync_mirror_cierra_el_espejo_del_vintage_y_es_idempotente(sembrar):
     """El residuo medido en el ensayo real fue 13→1 (12 `mass_earth` triviales se llenan solos, 1
@@ -210,7 +204,7 @@ def test_sync_mirror_cierra_el_espejo_del_vintage_y_es_idempotente(sembrar):
     assert n3 == 0
 
 
-# ── 5. --sync-mirror es add-only: nunca pisa un valor distinto ni inventa uno que el GT no tiene ──
+# ── 3. --sync-mirror es add-only: nunca pisa un valor distinto ni inventa uno que el GT no tiene ──
 
 def test_sync_mirror_es_add_only_nunca_pisa_ni_inventa(sembrar, capsys):
     """El contrato explícito del backfill (docstring de `make_notes.sync_mirror`, y la tarea que
@@ -291,7 +285,7 @@ def test_sync_mirror_es_add_only_nunca_pisa_ni_inventa(sembrar, capsys):
     assert front3["spectral_type"] == "K0V"
 
 
-# ── 6. el ciclo completo: bloquea → migra → cierra → segunda pasada es un no-op byte a byte ────
+# ── 4. el ciclo: bloquea → estampa → sólo queda el schema retirado → 2ª pasada no-op ──────────────
 
 def _correr_ciclo(paths, censo) -> None:
     """Los estampadores vivos, en el orden del deploy real (CLAUDE.md, plan §5). Los migradores del
@@ -309,8 +303,8 @@ def _n_retirado(paths, censo) -> int:
                   if _load_fm_body(paths.PAPERS / f"{p}.md")[0].get("bearing") is not None) + 1)
 
 
-def test_ciclo_completo_cierra_el_lint_y_la_segunda_pasada_es_no_op(sembrar):
-    """EL test del task: no alcanza con "el migrador corrió sin error" (eso es lo que ya fallaba en
+def test_ciclo_de_estampadores_deja_solo_el_schema_retirado_y_la_segunda_pasada_es_no_op(sembrar):
+    """EL test del task: no alcanza con "el estampador corrió sin error" (eso es lo que ya fallaba en
     el propio framework con el deadlock #69 — "22 estampadas" en cada corrida sin que el lint
     bajara nunca de 22). Acá el criterio es el ciclo completo: bloquea con las categorías del
     schema viejo (conteo > 0) → se corren los estampadores en el orden del deploy → toda categoría
@@ -350,7 +344,7 @@ def test_ciclo_completo_cierra_el_lint_y_la_segunda_pasada_es_no_op(sembrar):
         "cada corrida sin que el lint lo note, porque el lint mide CATEGORÍAS, no bytes")
 
 
-# ── 7. el ciclo no pierde contenido: papers intactos, prosa de fichas/conceptos preservada ─────
+# ── 5. el ciclo no pierde contenido: papers intactos, prosa de fichas/conceptos preservada ─────
 
 def test_upgrade_no_pierde_contenido_fuera_de_frontmatter_y_cabecera(sembrar):
     """Los dos pasos re-serializan frontmatter (`sync_mirror`) o insertan un bloque de cabecera

@@ -137,8 +137,8 @@ Requiere `pytest` (dev-only, no está en `requirements.txt`; los scripts no lo n
 | `test_fetch_ground_truth.py` | `msini_earth` (física), `_val`, selección de masa y flags en `fetch_planets`, idempotencia de `main()` | `astroquery` falso vía `sys.modules` |
 | `test_extract_fulltext.py` | `is_legible` (umbrales), flujo pdftotext→OCR (fallback, upgrade automático, ya-OCR no reintenta), degradación limpia | `subprocess`/`shutil` falsos |
 | `test_fetch_web.py` | `clean_markdown` (determinista), `snapshot_date_of`, header del snapshot, reuso de fecha, `CITEKEY_RE` | `defuddle` mockeado |
-| `test_make_notes.py` | stubs (star/concept/paper/web), migración de `disputes` a posiciones explícitas (#71: materializa el polo implícito, degrada sin destruir), `vista_block` ramificado por tipo de sujeto (#188 lo renombró desde `extraction_block`: la sección es `## Vista — <sujeto>`; unitario + matriz de ramas), retro-linkeo add-only, `unpend_note`, `excluded_table` (escapes), puntero de búsqueda en la cabecera, `pdf_source` (eprint vs publicado), idempotencia | puro FS |
-| `test_triage.py` | carga y persistencia de decisiones en el registro versionado (sin mergear el `triage.json` viejo), `--drop` y `--drop-source` (motivo obligatorio, carriles que no se pisan), listado sin `ads.json`, `--migrate` del `triage.json` legacy, contrato con `query_ads.load_triage` | puro FS |
+| `test_make_notes.py` | stubs (star/concept/paper/web), `disputes` vacío en el stub justo después de `planets` (#71), `vista_block` ramificado por tipo de sujeto (#188 lo renombró desde `extraction_block`: la sección es `## Vista — <sujeto>`; unitario + matriz de ramas), retro-linkeo add-only, `unpend_note`, `excluded_table` (escapes), puntero de búsqueda en la cabecera, `pdf_source` (eprint vs publicado), idempotencia | puro FS |
+| `test_triage.py` | carga y persistencia de decisiones en el registro versionado (sin mergear el `triage.json` viejo), `--drop` y `--drop-source` (motivo obligatorio, carriles que no se pisan), listado sin `ads.json`, contrato con `query_ads.load_triage` | puro FS |
 | `test_extraction_prompt.py` | INV-100: el prompt del fan-out de extracción se **genera**, no se escribe a mano. Patrones de búsqueda por tipo de sujeto (abreviatura astronómica vs sigla de tema), caveat de dos columnas y salvedad de OCR **sólo cuando aplican**, ruta de salida por bibcode, y que el prompt **no suplique exactitud** (RSOS 2025: pedirla la duplica) | fixtures sintéticos |
 | `test_multicolumn_matching.py` | invariantes de la estrategia de matcheo en `.txt` a dos columnas (#44/#46): escalera de acortamiento, canaleta, normalización que empalma columnas | fixtures sintéticos |
 | `test_lint.py` | cada categoría con su caso sembrado + exit codes; espejo ficha↔ground-truth (#70: qué planetas —no cuántos— y campo por campo), extraído pero no sintetizado (#75), vocabulario cerrado de `role` (#73), disputas con posiciones explícitas (#71), detectores de los schemas viejos que el lector ya no mira | bóvedas mínimas por escenario |
@@ -166,13 +166,14 @@ verlos. El caso claro es el deadlock #69: con una nota de juguete el fix pasaba;
 | `test_conteos_exactos.py` | **la forma canónica**: K anomalías entre ~900 notas ⇒ el lint reporta exactamente esas K y los **stems** coinciden con el censo; sin doble conteo ni contaminación cruzada | — |
 | `test_escala.py` | comportamiento cuadrático por **ratio** `t(800)/t(200)` (no tiempos absolutos, frágiles entre máquinas) + el hotspot del doble parseo YAML anclado para que no empeore | — |
 | `test_golden.py` | salida del lint congelada con seed fija; normalizador justificado midiendo (5 `PYTHONHASHSEED`) | regenerar: `UPDATE_GOLDEN=1 python -m pytest tests/poblada/test_golden.py -m poblada -q` |
-| `test_upgrade.py` | el **ciclo completo**: vintage bloquea → migradores → el lint **cierra el hallazgo** → 2ª pasada byte a byte idéntica | — |
+| `test_upgrade.py` | el **ciclo de los estampadores**: vintage bloquea → `--restamp-headers` y `--sync-mirror` → el lint **cierra sus categorías** y `schema_retirado` **sigue bloqueando** con su conteo y la receta del tag (los migradores salieron de HEAD en #624) → 2ª pasada byte a byte idéntica | — |
 
 ⚠ **El `Censo` es lo que hace útil al corpus grande**: devuelve los *stems* exactos de lo sembrado,
 no un conteo. Sin eso, más notas sólo agregan ruido.
-⚠ **En `test_upgrade.py`, verificar que el migrador "corrió sin error" NO alcanza**: hay que verificar
-que el conteo del lint **baja a 0**. El deadlock #69 informaba éxito en cada corrida mientras el lint
-seguía contando — dos veces.
+⚠ **En `test_upgrade.py`, verificar que el estampador "corrió sin error" NO alcanza**: hay que verificar
+que el conteo de su categoría **baja a 0** (y que el de `schema_retirado` **no** baja: ningún estampador
+vivo lo vuelve mudo). El deadlock #69 informaba éxito en cada corrida mientras el lint seguía
+contando — dos veces.
 ⚠ `tests/poblada/__init__.py` **no es opcional**: sin él, pytest importa `tests/conftest.py` y
 `tests/poblada/conftest.py` los dos como módulo `conftest` y el segundo pisa al primero, rompiendo
 los `from conftest import ...` de la suite vieja. Sólo se ve corriendo la suite **completa**.

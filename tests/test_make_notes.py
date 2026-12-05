@@ -714,11 +714,7 @@ def test_inventario_no_tiene_columna_de_valor_adoptado(toy_vault):
     assert 'Sin columna "valor adoptado"' in t and "regla #0" in t
 
 
-# ── #71: migración de disputes a posiciones explícitas ──────────────────────────────────────
-
-PROSA = ("# Estrella Test\n\n> Cabecera.\n>\n> _Generado con Almagesto v1.0.0._\n\n"
-         "## Resumen\nLa señal **b** es dudosa según [[2020disD...1..1D]].\n")
-
+# ── entrada mal formada: el objetivo que lee el stub, la CLI sin slug ───────────────────────────
 
 @pytest.mark.parametrize("obj", [{"short": 2026}, {"short": "s", "relevance": "rv"},
                                  {"short": "s", "relevance": {"facets": "radial velocity"}},
@@ -1914,10 +1910,10 @@ def test_sync_mirror_sin_ground_truth_no_hace_nada(toy_vault):
     assert p.read_bytes() == antes
 
 
-# ── invariantes de todo migrador del repo ──────────────────────────────────
+# ── `--sync-mirror`: no toca la prosa, es idempotente, corre sin slug ──────
 
 def test_sync_mirror_no_toca_la_prosa(toy_vault):
-    """La prosa es síntesis LLM: ningún migrador la toca (mismo contrato que `--migrate-disputes`).  @inv INV-15"""
+    """La prosa es síntesis LLM: ningún estampador la toca.  @inv INV-15"""
     cuerpo = "# s\n\nprosa **importante** con [[2019abc]] y una tabla.\n\n| a | b |\n|---|---|\n"
     gt("s", [{"letter": "b", "mass_earth": 8.99, "status": "confirmed"}], mass_msun=1.0)
     p = ficha("s", {"planets": [{"letter": "b", "mass_earth": None, "status": "confirmed"}]}, cuerpo)
@@ -2554,9 +2550,6 @@ def test_concept_dest_resuelve_area_y_nombre(toy_vault):
         "sin `concept` declarado cae al slug (y sin `area`, a la raíz de concepts/)"
 
 
-# ── INV-64 · los dos migradores que faltaban ────────────────────────────────
-
-
 # ── INV-81 / D-11 · los otros dos roll-ups de la ficha, materializados ──────
 
 def test_planetas_se_estampa_no_es_dataview(toy_vault):
@@ -3144,9 +3137,6 @@ def test_el_drop_core_se_ve_en_la_tabla_de_papers(toy_vault, monkeypatch):
     assert filas["2020normal"]["estado"] == mn.ESTADO_SIN_EXTRAER
 
 
-# ── #117 · el migrador deduce el archivo del HASH, no del frontmatter ────────────────────────────
-
-
 # ── #125 · la puerta de entrada al paper que no se sintetizó ─────────────────────────────────────
 
 def test_la_tabla_de_papers_lleva_el_titulo(toy_vault):
@@ -3555,7 +3545,7 @@ def test_reemplazar_seccion_no_agrega_linea_de_mas_al_final_del_archivo(toy_vaul
     assert dest.read_text(encoding="utf-8").endswith("| b |\n"), "sobra o falta un salto en EOF"
 
 
-# ── #205 · migrador de `symbols_lost` / `fulltext_layout` ───────────────────────────────────────
+# ── #80 · `unpend_note` saca también `pending_motivo` ─────────────────────────────────────────────
 
 
 def test_unpend_saca_tambien_el_motivo_pendiente(toy_vault):
@@ -3655,7 +3645,7 @@ def test_write_star_note_no_revienta_con_ground_truth_malformado(toy_vault, caps
         assert esperado in capsys.readouterr().out, "escribió en silencio: la forma mala no se avisó"
 
 
-# ── AUD-175 / INV-64: el migrador que #188 no entregó ────────────────────────
+# ── lo que `make_notes` no pisa: la nota de otro sujeto, lo que rodea a `accessed`, el dropeado ───
 
 
 def test_force_no_pisa_la_nota_de_OTRO_sujeto(toy_vault, capsys):
@@ -4389,7 +4379,7 @@ def test_un_slug_que_no_esta_en_NINGUNA_config_nombra_las_dos(toy_vault, monkeyp
     assert "--theme" not in out, "no se inventa un flag para un slug que no está en themes.yaml"
 
 
-# ── #344 · el migrador: la tabla se va al hermano ────────────────────────────────────────────────
+# ── #344 · `--rename-paper` se lleva el hermano `.verif.md` ───────────────────────────────────────
 
 
 def test_rename_paper_se_lleva_el_hermano_de_verificacion(toy_vault):

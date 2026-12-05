@@ -335,7 +335,7 @@ def test_show_decisions_con_busqueda_no_mapa_no_crashea(toy_vault, capsys):
     assert triage.show_decisions("test_star", cfg.load_decisiones("test_star")) == 0
 
 
-# ── --migrate: consolidar el triage.json viejo (#51) ─────────────────────────
+# ── R-2 · el triage imprime el snippet de `extra_core` listo para pegar ───────
 
 
 def test_triage_imprime_el_snippet_estructurado(toy_vault, capsys, monkeypatch):

@@ -254,13 +254,18 @@ def test_580_la_CLI_AVISA_las_filas_sin_bloque_y_calla_si_no_hay(tmp_path, capsy
     assert "2 `contextualiza` sin su bloque" in capsys.readouterr().out
 
 
-def test_595_la_fuente_sin_archivo_no_lanza_juez_y_su_veredicto_ya_esta_escrito(tmp_path, monkeypatch):
+@pytest.mark.parametrize("pdf_a, txt_a", [("s", None), (None, "web")])
+def test_595_la_fuente_sin_archivo_no_lanza_juez_y_su_veredicto_ya_esta_escrito(
+        tmp_path, monkeypatch, pdf_a, txt_a):
     # @inv INV-161
     """#595 — sin PDF ni `.txt` el veredicto es `no verificable por extracción` (#223); el generador
-    lanzaba igual un juez que improvisaba desde el `## Abstract` y la barrera lo dejaba pasar."""
+    lanzaba igual un juez que improvisaba desde el `## Abstract` y la barrera lo dejaba pasar.
+    #660 · AUD-673: la fuente con UNO solo de los dos lleva juez — sólo PDF, o sólo `.txt` (la
+    fuente web, cuyo `.txt` es la captura); con el `.txt` siempre ausente, ignorar esa mitad de la
+    guarda dejaba la suite verde."""
     import check_verify_fanout as cvf
-    monkeypatch.setattr(vf.cfg, "pdf_slug", lambda bib, *a, **k: None if bib == "2021B" else "s")
-    monkeypatch.setattr(vf.cfg, "txt_slug", lambda bib, *a, **k: None)
+    monkeypatch.setattr(vf.cfg, "pdf_slug", lambda bib, *a, **k: pdf_a if bib == "2020A" else None)
+    monkeypatch.setattr(vf.cfg, "txt_slug", lambda bib, *a, **k: txt_a if bib == "2020A" else None)
     out = tmp_path / "r"
     m = vf.write_round(_nota(tmp_path), out)
     assert m["sin_archivo"] == ["2021B"] and m["fuentes"]["2021B"] == 1

@@ -1384,18 +1384,18 @@ def test_AUD480_la_barrera_RECHAZA_el_veredicto_fuera_del_vocabulario_del_fanout
         ws.write(nota, d, fecha="2026-03-01")
 
 
-@pytest.mark.parametrize("modo", [["--migrate-verdict-chain", "--todo"],
-                                  ["--refutar-extraccion", "abc123:2020X", "--texto", "t",
-                                   "--reason", "r"]])
-def test_AUD535_fecha_en_un_modo_que_no_la_honra_REHUSA(toy_vault, capsys, modo):
-    """AUD-535 — `--migrate-verdict-chain` conserva la fecha del bloque y `--refutar-extraccion`
-    fecha la anotación con hoy: los dos aceptaban `--fecha` y la ignoraban en silencio. Un flag
-    aceptado que no hace nada se lee como hecho; el modo que no la honra rehúsa (como #507)."""
+def test_AUD535_fecha_en_un_modo_que_no_la_honra_REHUSA(toy_vault, capsys):
+    """AUD-535 — `--refutar-extraccion` fecha la anotación con hoy: aceptaba `--fecha` y la
+    ignoraba en silencio. Un flag aceptado que no hace nada se lee como hecho; el modo que no la
+    honra rehúsa (como #507). El otro modo de AUD-535, `--migrate-verdict-chain`, lo borró #624
+    (#660 · AUD-672: su caso pasaba por el `unrecognized arguments` de argparse, con `--fecha` en
+    la línea de usage), así que el error se lee por su texto, no por el nombre del flag."""
     # @inv INV-169
     with pytest.raises(SystemExit) as e:
-        ws.main(modo + ["--fecha", "2026-03-01"])
+        ws.main(["--refutar-extraccion", "abc123:2020X", "--texto", "t", "--reason", "r",
+                 "--fecha", "2026-03-01"])
     assert e.value.code == 2
-    assert "--fecha" in capsys.readouterr().err
+    assert "no aplica a `--refutar-extraccion`" in capsys.readouterr().err
 
 
 def test_550_el_verify_re_estampa_la_linea_de_estado_con_su_fecha(toy_vault):

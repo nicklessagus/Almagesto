@@ -12201,11 +12201,17 @@ def test_624_cada_fila_de_RETIRED_SCHEMAS_bloquea_con_su_poblacion_y_su_salida(t
     assert "? decisión(es)" in lint.retired_schema("build")[1][1], "forma inválida ⇒ `?`, no 0"
     (d / "triage.json").write_text("no es json", encoding="utf-8")
     assert "? decisión(es)" in lint.retired_schema("build")[1][1]
-    # la categoría: una, bloqueante, con población declarada
+    # la categoría: una, bloqueante, con población declarada — la unión de sus tres poblaciones,
+    # cada una con algo vigente adentro (#660 · AUD-674: `>= 0` no podía fallar)
+    mk_note(cfg.PAPERS, "2020P", {"bibcode": "2020P", "tags": ["paper"], "facets": ["rv"]})
+    mk_note(cfg.STARS, "s", {"tags": ["star"]}, "# s\n")
+    write_yaml(cfg.REGISTRO / "ica.yaml", {"busquedas": []})
     res = lint.collect()
     cat = res.por_clave("schema_retirado")
     assert cat.severidad == lint.SEV_BLOQUEANTE and cat.poblacion == "schema_retirado"
-    assert len(cat) == 2 and res.poblaciones["schema_retirado"][0] >= 0
+    n, quien = res.poblaciones["schema_retirado"]
+    assert len(cat) == 2 and n == 3, (n, quien)
+    assert "1 de `papers/` · 1 de entidad · 1 registros de sujeto" in quien, quien
 
 
 def test_623_cola_tema_y_no_sintetizado_en_lista_de_strings_son_fm_broken():

@@ -18,8 +18,8 @@ sin su ficha. Este archivo mide eso.
   hallazgos bloqueantes + backlog grueso — ver `ratchet_instancia.yaml`), y exigir 0 sería rojo
   permanente hasta que alguien lo silencie. El techo por categoría vive en ese YAML commiteado,
   **sólo puede bajar**, y el archivo documenta cómo actualizarlo.
-- **Idempotencia de la cadena sobre datos reales** (`test_idempotencia_ciclo_de_migradores_...`):
-  corre el ciclo de migradores/estampadores del deploy real (plan §5) sobre una COPIA MUTABLE de la
+- **Idempotencia de la cadena sobre datos reales** (`test_idempotencia_ciclo_de_estampadores_...`):
+  corre el ciclo de estampadores del deploy real (plan §5) sobre una COPIA MUTABLE de la
   instancia — nunca sobre `instancia_real` en sí, que otros tests de este mismo archivo siguen
   leyendo en la misma sesión — y confirma que cierra el residuo y que la segunda pasada es un no-op
   byte a byte.
@@ -471,7 +471,7 @@ def test_ratchet_categorias_no_superan_el_techo(reporte):
     assert n_bloq_ratchet <= n_block_recalculado
 
 
-# ── idempotencia de la cadena de migradores sobre datos reales ───────────────────────────────────
+# ── idempotencia del ciclo de estampadores sobre datos reales ─────────────────────────────────────
 
 def _snapshot_mtimes(root: Path) -> dict:
     """(ruta relativa → mtime) — mismo propósito que el cinturón de `instancia_real` en
@@ -541,15 +541,15 @@ def _copiar_instancia_mutable(instancia_real, tmp_path: Path) -> SimpleNamespace
     return _build_paths(dest)
 
 
-def test_idempotencia_ciclo_de_migradores_sobre_datos_reales(instancia_real, tmp_path, monkeypatch):
+def test_idempotencia_ciclo_de_estampadores_sobre_datos_reales(instancia_real, tmp_path, monkeypatch):
     """El test del deploy real (plan §5): sobre una copia MUTABLE (nunca `instancia_real` ni la
-    instancia original) se corre el mismo ciclo de migradores que `test_upgrade.py` ya fija sobre
+    instancia original) se corre el mismo ciclo de estampadores que `test_upgrade.py` ya fija sobre
     corpus SINTÉTICO vintage — acá la pregunta es si el ciclo también cierra sobre la mugre REAL,
     que el generador no puede fabricar a propósito (ediciones a mano, campos que faltan por razones
     que nadie documentó). Fija dos cosas:
       1. **Cierra**: los bloqueantes del ratchet que un paso vivo cierra (`contradicciones_gt`)
          bajan, y `schema_retirado` queda igual (#624: su salida es re-ingestar o el tag de git) — no hace falta que lleguen a 0 exacto (el
-         plan documenta 1 residuo humano, `hd40307 P_rot_days`, que ningún migrador puede resolver
+         plan documenta 1 residuo humano, `hd40307 P_rot_days`, que ningún estampador puede resolver
          solo — es una decisión de contenido, no de forma), pero si el ciclo no las mueve NADA, algo
          se rompió.
       2. **Es idempotente**: correr el mismo ciclo una SEGUNDA vez sobre lo que quedó no cambia un
@@ -591,7 +591,7 @@ def test_idempotencia_ciclo_de_migradores_sobre_datos_reales(instancia_real, tmp
     rc1, reporte1 = _run_lint_reporte()
     despues_conteo = {c: _categoria(reporte1, m["titulo"])[0] for c, m in bloqueantes.items()}
     assert sum(despues_conteo.values()) < sum(antes_conteo.values()), (
-        f"el ciclo de migradores no bajó ningún bloqueante: antes={antes_conteo} "
+        f"el ciclo de estampadores no bajó ningún bloqueante: antes={antes_conteo} "
         f"después={despues_conteo}")
     # #624 — el schema retirado no lo cierra ningún paso vivo: su salida es re-ingestar o el
     # migrador del tag de git, así que tiene que quedar EXACTAMENTE como estaba (no mudo).
@@ -604,14 +604,14 @@ def test_idempotencia_ciclo_de_migradores_sobre_datos_reales(instancia_real, tmp
     hash2 = hash_tree(paths.VAULT)
     assert hash1 == hash2, (
         "la segunda pasada del ciclo reescribió algo en vault/ — no es no-op (el patrón del "
-        "deadlock #69: un migrador sin ancla de idempotencia parece 'funcionar' en cada corrida "
+        "deadlock #69: un estampador sin ancla de idempotencia parece 'funcionar' en cada corrida "
         "sin que el lint lo note, porque el lint mide categorías, no bytes)")
 
     rc2, reporte2 = _run_lint_reporte()
     tercera_conteo = {c: _categoria(reporte2, m["titulo"])[0] for c, m in bloqueantes.items()}
     assert tercera_conteo == despues_conteo, (
         f"el conteo del lint cambió en la segunda pasada del ciclo: {despues_conteo} → "
-        f"{tercera_conteo} (debería ser idéntico: nada quedó por migrar)")
+        f"{tercera_conteo} (debería ser idéntico: nada quedó por estampar)")
 
     despues = {**_snapshot_mtimes(original / "vault"), **_snapshot_mtimes(original / "build")}
     assert antes == despues, (

@@ -5205,3 +5205,23 @@ traía 73 comandos con un bibcode de A&A pelado (36 `replace_pdf.py`, 36 `--acep
 `repaginate.py`): ahora salen entre comillas y son las únicas 37 líneas que cambian. `lint.py` rc 0
 y las 165 categorías idénticas en los dos lados; `contrast.py --validar` rc 0. Los slugs quedan sin
 citar (claves de config, sin `&` por convención).
+
+## #660 — tests que no pueden fallar o que describen migradores borrados (v1.415.58)
+
+Sólo tests y `tests/README.md`: no cambia lo que un script escribe, así que no se midió en la
+instancia. Mutación a mano, antes → después, contra el test nombrado: **AUD-672** (guarda AUD-535
+`if args.fecha and args.refutar:` → `if False:`): `[modo0]` vivía —`--migrate-verdict-chain` lo
+borró #624 y argparse salía 2 con `--fecha` en la línea de usage— y sólo `[modo1]` moría. El caso
+borrado no tiene reemplazo vivo (los otros modos honran `--fecha`; el flag retirado lo cuida
+`test_docs_ejecutables`): queda un test, que lee el error por su texto y muere con `DID NOT RAISE`.
+**AUD-673** (`verify_fanout.write_round`, la mitad `.txt` de la guarda neutralizada): vivía →
+muere con `['2020A', '2021B'] == ['2021B']`; el test corre ahora las dos fuentes con uno solo de
+los dos archivos, y la mitad PDF también muere. **AUD-674** (población de `schema_retirado`
+`0 * (…)` y sin `_n_registros`): vivía → muere; el test siembra una nota de cada población y ata
+el `3` y el desglose. **AUD-636/676/677**: 4 filas de `tests/README.md`, 9 cabeceras (5
+reescritas, 4 borradas por vacías), el docstring de `--sync-mirror` que citaba `--migrate-disputes`
+como contrato y el nombre del test del ciclo de `test_upgrade.py`, más el gemelo de tier 2
+(`test_idempotencia_ciclo_de_estampadores_…`), que nadie había listado. Portadores por `grep`
+(`carriers.py` no mira `tests/`): flags retirados en argv, `>= 0` sobre conteos y cabeceras con
+«migr» → ningún otro. La guarda gemela de `check_verify_fanout.verdict_errors` muere en la suite
+(por `test_write_verif_sidecar`), no en su propio archivo.
