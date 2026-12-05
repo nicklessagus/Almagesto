@@ -1675,8 +1675,11 @@ REFUTED_MARK = "_refutado"
 
 
 def _fold(texto) -> str:
-    """Case- and whitespace-folded text, the comparison `refuted_in` makes on both sides."""
-    return " ".join(str(texto or "").split()).casefold()
+    """Case- and whitespace-folded text, the comparison `refuted_in` makes on both sides, with the
+    note's escapes undone (`\\$` #457, `\\|` #240). `_refutado` names the RAW JSON string and the
+    guards look at what goes to the note: compared as written, a stray `$` let refuted text back
+    in (#654). ⚠ The `\\vert` that `escape_cell` writes inside `$…$` in a cell is not undone."""
+    return " ".join(re.sub(r"\\([$|])", r"\1", str(texto or "")).split()).casefold()
 
 
 def refuted_in(data: dict, texto) -> list:

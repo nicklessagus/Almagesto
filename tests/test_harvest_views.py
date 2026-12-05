@@ -636,6 +636,7 @@ def test_611_la_propuesta_de_sin_conclusiones_usa_EL_predicado_del_lint(toy_vaul
              ({"vistas": pdf + [{"sujeto": "y", "fuente": "abstract"}]}, True),
              ({"vistas": [{"sujeto": "x", "fuente": "abstract"}]}, True),
              ({"vistas": pdf, "solo_abstract": "resumen de congreso"}, True)]
+    pedidos = []
     for fm, en_disco in casos:
         (toy_vault.PDFS / "s").mkdir(parents=True, exist_ok=True)
         for p_ in toy_vault.PDFS.glob("*/2020X.pdf"):
@@ -647,6 +648,9 @@ def test_611_la_propuesta_de_sin_conclusiones_usa_EL_predicado_del_lint(toy_vaul
             "2020X", fm, texto, cuerpo, {"2020X": "x.pdf"} if en_disco else {})[1])
         propone = hv.conclusions_hatch_proposal(texto, {"conclusiones": ""}, "2020X") is not None
         assert pide == propone, (fm, en_disco, pide, propone)
+        pedidos.append(pide)
+    # #654 · AUD-675 — parity of two inert sides proves nothing: the cases must split
+    assert pedidos[0] is True and set(pedidos) == {True, False}, pedidos
 
 
 def test_546_lectura_sin_conclusiones_contra_nota_que_las_publica_AVISA_y_no_escribe():
@@ -2493,6 +2497,77 @@ def test_602_la_lectura_que_cierra_el_no_vista_guarda_su_motivo_en_previa_no_vis
     fm = read_fm(f)
     assert "no_vista" not in fm and fm["vistas"][1]["previa_no_vista"] == "roll-up"
     assert cfg.load_vistas(fm, entry="x") and cfg.load_no_vista(fm, entry="x") == []
+
+
+def test_654_cosechar_no_borra_la_entrada_no_mapa_de_vistas(toy_vault):
+    # @inv INV-53
+    """#654 · AUD-644 — `upsert_view` filtraba `isinstance(v, dict)` y escribía lo filtrado: la
+    entrada escrita a mano desaparecía, y con ella la evidencia del bloqueante (`fm_broken`)."""
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    f = cfg.PAPERS / "2020nv.....1N.md"
+    f.write_text("---\nbibcode: 2020nv.....1N\nvistas:\n- nota escrita a mano\n- sujeto: ica\n"
+                 "  tipo: theme\n---\n", encoding="utf-8")
+    assert hv.upsert_view(f, {"sujeto": "pca", "tipo": "theme", "fecha": "2026-12-04"})
+    assert read_fm(f)["vistas"] == ["nota escrita a mano", {"sujeto": "ica", "tipo": "theme"},
+                                    {"sujeto": "pca", "tipo": "theme", "fecha": "2026-12-04"}]
+    assert hv.upsert_view(f, {"sujeto": "ica", "tipo": "theme", "fecha": "2026-12-04"})
+    assert read_fm(f)["vistas"][0] == "nota escrita a mano", "the merge path keeps it too"
+
+
+def test_654_cerrar_el_no_vista_no_borra_la_entrada_no_mapa(toy_vault):
+    # @inv INV-145
+    """#654 · AUD-645 — la lectura que cierra la `no_vista` de su sujeto borraba además toda entrada
+    no-mapa (y la clave entera si no quedaban mapas de otros sujetos): el juicio escrito a mano."""
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    f = cfg.PAPERS / "2020nv.....1N.md"
+    f.write_text("---\nbibcode: 2020nv.....1N\nvistas:\n- sujeto: ica\n  tipo: theme\nno_vista:\n"
+                 "- escotilla escrita a mano\n- sujeto: ica\n  motivo: m\n---\n", encoding="utf-8")
+    assert hv.upsert_view(f, {"sujeto": "ica", "tipo": "theme", "fecha": "2026-12-04"})
+    fm = read_fm(f)
+    assert fm["no_vista"] == ["escotilla escrita a mano"]
+    assert fm["vistas"][0]["previa_no_vista"] == "m"
+
+
+def test_654_lo_refutado_con_un_dolar_suelto_tampoco_vuelve(toy_vault, capsys):
+    # @inv INV-160
+    """#654 · AUD-646 — `_refutado` se registra contra el JSON crudo y los guards comparaban contra
+    lo que va a la nota, con el `$` suelto ya escapado (`\\$`, #457): el texto refutado volvía a la
+    vista, a `## Conclusiones` y al re-estampado de salvedades. Se compara en el mismo espacio."""
+    ref = "the survey costs $20 per star"
+    marca = [{"texto": ref, "por": "x.verif#abc", "motivo": "m", "fecha": "2026-12-01"}]
+    data = extraccion(aporte=f"Says {ref}.", conclusiones=f"We conclude that {ref}.",
+                      conclusiones_es="otra cosa", _refutado=marca)
+    dest = sembrar(toy_vault, data)
+    hv.harvest("test_star")
+    t = dest.read_text(encoding="utf-8")
+    assert "costs \\$20" not in t and "costs $20" not in t
+    out = capsys.readouterr().out
+    assert "`## Conclusiones` NO se escribe" in out and "la vista NO se re-escribe" in out
+    sembrar(toy_vault, extraccion())
+    hv.harvest("test_star")
+    data = extraccion(salvedades=[f"{ref} is not in the source"], _refutado=marca)
+    (cfg.EXTRACCION / "test_star" / f"{BIB}.json").write_text(json.dumps(data), encoding="utf-8")
+    r = hv.restamp_salvedades("test_star")
+    assert [b for b, _ in r["rehusadas"]] == [BIB] and not r["tocadas"]
+
+
+def test_654_la_continuacion_sangrada_es_parte_de_la_salvedad(toy_vault):
+    """#654 · AUD-655 — un bullet de salvedad partido en dos líneas (la forma de
+    `apply_fixes.rewrap`) cortaba el recorte de #497: la continuación y lo que seguía contaban como
+    «la nota», y una `nota_estado` se aprobaba a sí misma. Una sola definición del bloque:
+    `lib_blocks.in_caveats`."""
+    _nota_del_paper(
+        "---\nbibcode: x\n---\n\n## Vista — tema\n\nLo que dice la fuente.\n\n"
+        + cfg.SALVEDAD_MARCAS[1] + "\n\n"
+        "- La tabla 2 mezcla dos épocas y el extractor la transcribió tal cual, sin\n"
+        "  separarlas por instrumento\n"
+        "- La nota publica `K = 9.9 m/s` en la tabla de parámetros\n\n"
+        "## Huecos\n\n- falta la época 2\n")
+    ok, det = hv.check_salvedad(BIB, {"tipo": "nota_estado", "literal": "K = 9.9 m/s",
+                                      "presente": True})
+    assert ok is False, det
+    assert hv.check_salvedad(BIB, {"tipo": "nota_estado", "literal": "falta la época 2",
+                                   "presente": True})[0] is True, "the block still ends"
 
 
 def test_581_la_lectura_cierra_el_no_vista_de_su_sujeto_y_pisa_su_linea_de_estado(toy_vault, capsys):

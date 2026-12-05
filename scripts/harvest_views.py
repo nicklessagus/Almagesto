@@ -172,19 +172,12 @@ def _note_without_caveats(texto: str) -> str:
     A `nota_estado` caveat is stamped into the very note it talks about, so grepping the whole file
     would find the literal inside the caveat's own bullet —or inside the `evidencia` that quotes
     it— and every such claim would come out true: the check would be approving itself. The cut is
-    structural, not a guess: the block opens with one of `SALVEDAD_MARCAS_LEIDAS` and runs while
-    the lines are bullets or blank, the same shape `_salvedades_span` recognises."""
-    out, dentro = [], False
-    for ln in texto.splitlines():
-        b = ln.strip()
-        if b in cfg.SALVEDAD_MARCAS_LEIDAS:
-            dentro = True
-            continue
-        if dentro and (not b or b.startswith("- ")):
-            continue
-        dentro = False
-        out.append(ln)
-    return "\n".join(out)
+    structural, not a guess: the marker lines plus what `lb.in_caveats` calls the block —ONE
+    definition (#654): a copy here skipped no indented continuation, so a wrapped bullet ended the
+    cut and the caveat below it approved itself."""
+    dentro = lb.in_caveats(texto)
+    return "\n".join(ln for i, ln in enumerate(texto.split("\n"), 1)
+                     if not dentro(i) and ln.strip() not in cfg.SALVEDAD_MARCAS_LEIDAS)
 
 
 def _check_note_state(bibcode: str, item: dict) -> tuple[bool | None, str]:
@@ -793,9 +786,15 @@ def upsert_view(dest: Path, vista: dict, *, force: bool = False, derived: tuple 
     except yaml.YAMLError as exc:
         raise ViewUpsertError(
             f"el frontmatter no parsea ({' '.join(str(exc).split())[:80]})") from exc
-    previas = [v for v in cfg.as_list(data.get("vistas")) if isinstance(v, dict)]
+    # @inv INV-53
+    # #654 — an entry that is not a map stays where it was: the lint blocks it (`load_vistas`), and
+    # writing back only the maps erased it together with the evidence of that blocker.
+    previas = cfg.as_list(data.get("vistas"))
     nuevas, visto = [], False
     for v in previas:
+        if not isinstance(v, dict):
+            nuevas.append(v)
+            continue
         # #239 — la identidad de una vista es `(sujeto, enfasis)`, no el sujeto a secas. Con la
         # clave vieja, una segunda lectura del mismo sujeto con OTRA lente entraba por esta rama y
         # `{**v, **vista}` **pisaba la anterior en silencio**: no es que la segunda lectura no
@@ -837,8 +836,9 @@ def upsert_view(dest: Path, vista: dict, *, force: bool = False, derived: tuple 
         else:
             nuevas.append(v)
     if not visto:
-        nuevas.append(vista)
-    nuevas = [cfg.vista_fecha_str(v) for v in nuevas]     # #481: la fecha se escribe como str
+        nuevas = cfg.append_entry(nuevas, vista)
+    nuevas = [cfg.vista_fecha_str(v) if isinstance(v, dict) else v   # #481: la fecha como str
+              for v in nuevas]
     # @inv INV-145
     # ⛔ #602 — a dated reading closes its subject's `no_vista` (#581, `_drop_no_vista`), and the
     # judgement it carried is not lost: the view that closes it keeps the motive in
@@ -849,7 +849,8 @@ def upsert_view(dest: Path, vista: dict, *, force: bool = False, derived: tuple 
                         if isinstance(x, dict)
                         and str(x.get("sujeto") or "").strip() == vista["sujeto"]]):
             nuevas = [{**v, "previa_no_vista": "; ".join(_cierra)}
-                      if cfg.vista_key(v) == cfg.vista_key(vista) else v for v in nuevas]
+                      if isinstance(v, dict) and cfg.vista_key(v) == cfg.vista_key(vista) else v
+                      for v in nuevas]
     if nuevas == previas:
         return False
     # #625 — el escritor único: reemplaza el bloque `vistas:` en su lugar y re-parsea antes de
@@ -868,9 +869,11 @@ def _drop_no_vista(dest: Path, sujeto: str, no_vista) -> None:
     `no_vista` says «not read from here» and the dated view says the opposite; leaving both re-creates
     the form error `load_no_vista` rejects. The writer of the reading is the one that knows, so it
     drops the hatch and prints the motive it carried — the decision was about a reading that now
-    exists."""
-    entradas = [x for x in cfg.as_list(no_vista) if isinstance(x, dict)]
-    resto = [x for x in entradas if str(x.get("sujeto") or "").strip() != sujeto]
+    exists. Only the maps of THIS subject go: any other entry, a malformed one included, stays
+    (#654)."""
+    entradas = cfg.as_list(no_vista)
+    resto = [x for x in entradas
+             if not isinstance(x, dict) or str(x.get("sujeto") or "").strip() != sujeto]
     if len(resto) == len(entradas):
         return
     if resto:

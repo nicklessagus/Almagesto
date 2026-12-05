@@ -3013,10 +3013,11 @@ def _consolidar_duplicado(old, new, old_stem: str, new_bibcode: str) -> None:
             f"   Salidas: renombrar al revés (`--rename-paper {new_bibcode} {old_stem}`), o mover "
             f"la prosa a mano y volver a correr.")
 
-    versions = [v for v in cfg.as_list(fm_new.get("versions")) if isinstance(v, dict)]
-    if not any(str(v.get("bibcode")) == old_stem for v in versions):
-        versions.append({"bibcode": old_stem, "pdf_source": fm_old.get("pdf_source"),
-                         "eprint_version": fm_old.get("eprint_version")})
+    versions = cfg.as_list(fm_new.get("versions"))      # #654: an alias string stays (INV-53)
+    if not any(isinstance(v, dict) and str(v.get("bibcode")) == old_stem for v in versions):
+        versions = cfg.append_entry(versions, {"bibcode": old_stem,
+                                               "pdf_source": fm_old.get("pdf_source"),
+                                               "eprint_version": fm_old.get("eprint_version")})
 
     # Artefactos: se queda el de MEJOR calidad, y el otro se borra. Dejar los dos haría que #108 los
     # reporte para siempre como extracción pagada sin nota, y que el `.txt` huérfano siga saliendo
@@ -3083,10 +3084,11 @@ def rename_paper(old_stem: str, new_bibcode: str, *, fix_key: bool = False) -> N
     # lo que el mundo exterior conserva. Para una CLAVE EQUIVOCADA es una afirmación falsa en un
     # campo máquina-legible, y encima blindada: `versions[]` exime de los dos chequeos de identidad
     # (#229). Con `fix_key` el rastro va al `log` (la marca de #238), que es el canal de la curación.
-    versions = [v for v in cfg.as_list(fm.get("versions")) if isinstance(v, dict)]
+    versions = cfg.as_list(fm.get("versions"))          # #654: an alias string stays (INV-53)
     if not fix_key:
-        versions.append({"bibcode": old_stem, "pdf_source": fm.get("pdf_source"),
-                         "eprint_version": fm.get("eprint_version")})
+        versions = cfg.append_entry(versions, {"bibcode": old_stem,
+                                               "pdf_source": fm.get("pdf_source"),
+                                               "eprint_version": fm.get("eprint_version")})
     else:
         cfg.print_seguro(f"  ⚠ clave ERRÓNEA, no alias: `versions[]` no se toca. Pegá en `log.md`:\n"
                          f"     ⚠ corregido {_dt.date.today().isoformat()} → `{old_stem}` no identifica "

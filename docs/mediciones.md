@@ -5107,3 +5107,16 @@ nombran en vez de perderse; ningún par se mueve porque esas notas ya se re-veri
 sobre las 233 notas con hermano da el mismo resultado nota por nota antes y después (233 ok, 0
 re-ancladas). **Ronda parcial (AUD-653):** 0 de 233 notas tienen hoy un par sin fila, así que el
 camino está latente en la instancia; lo cubre el repro de la auditoría como test.
+
+## #654 — el cosechador no borra lo que no entiende ni re-escribe lo refutado (v1.415.52)
+
+Copia de la Tesis en `8f30d752`, v1.415.50 contra v1.415.52. Sin cambio medible, porque las tres
+formas que dispararían el defecto tienen población 0 ahí: entradas no-mapa en `vistas[]`,
+`no_vista` y `versions[]`: 0 (el lint las bloquea); `_refutado`: 1 entrada, sin `$`, `|` ni `\`;
+continuaciones sangradas dentro de un bloque de salvedades: 0. Las 77 salvedades `nota_estado`
+dan el mismo veredicto con las dos versiones, y `contrast --validar` sin slug sale byte-idéntico
+(rc 0). Las cuatro defensas son latentes y quedan fijadas por test (AUD-644/645/646/655, repros
+de la auditoría 2026-12-04). AUD-675: con el assert de que los casos de `test_611` se parten, el
+mutante `conclusions_owed → False` muere (antes sobrevivía) y `→ True` sigue muriendo; `mutar.py
+--dirigida harvest_views` mata todas. El barrido de portadores sumó `versions[]` de
+`--rename-paper` (los dos caminos podaban el alias escrito como string, que `alias_bibcodes` lee).

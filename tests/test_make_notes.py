@@ -2763,6 +2763,26 @@ def test_rename_paper_sin_fix_key_sigue_escribiendo_el_alias(toy_vault):
     assert [v["bibcode"] for v in fm["versions"]] == ["2011Yang"]
 
 
+def test_654_el_renombre_no_borra_la_entrada_no_mapa_de_versions(toy_vault):
+    # @inv INV-53
+    """#654 — `versions[]` es lista acumulativa de la nota, y `cfg.alias_bibcodes` lee el alias
+    escrito como string. Los dos caminos de `--rename-paper` filtraban `isinstance(v, dict)` y
+    escribían lo filtrado: el alias viejo desaparecía y el fetcher volvía a bajar ese preprint."""
+    nota = _paper_con_artefactos()
+    nota.write_text(nota.read_text(encoding="utf-8").replace(
+        "tags: [paper]\n", "tags: [paper]\nversions: [2010arXiv1001.0001Y]\n"), encoding="utf-8")
+    mn.rename_paper("2011Yang", "2011Pendse")
+    fm = cfg.split_fm((cfg.PAPERS / "2011Pendse.md").read_text(encoding="utf-8"))
+    assert fm["versions"][0] == "2010arXiv1001.0001Y", fm["versions"]
+    # and the consolidating path (both notes exist, #115) keeps it too
+    (cfg.PAPERS / "2011Otro.md").write_text("---\nbibcode: 2011Otro\ndoi: 10.1/x\ntags: [paper]\n"
+                                            "thesis_links: [ica]\n---\n# T\n", encoding="utf-8")
+    mn.rename_paper("2011Otro", "2011Pendse")
+    fm = cfg.split_fm((cfg.PAPERS / "2011Pendse.md").read_text(encoding="utf-8"))
+    assert fm["versions"][0] == "2010arXiv1001.0001Y", fm["versions"]
+    assert [v["bibcode"] for v in fm["versions"][1:]] == ["2011Yang", "2011Otro"]
+
+
 def test_reemplazar_el_PDF_por_otro_de_distinta_procedencia_deja_pdf_source_en_null(toy_vault, capsys):
     # @inv INV-157
     """#383 — #230 decide que `pdf_source` SOBREVIVE al archivo, porque describe la procedencia de

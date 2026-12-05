@@ -773,8 +773,8 @@ _VIEW_STATUS_RE = re.compile(r"_(?:No leído desde|Reclamado por) `")
 
 def in_caveats(body: str):
     """`line -> bool`: is this 1-indexed line of `body` a bullet of a view's CAVEAT blocks (#641)?
-    Same shape `harvest_views._note_without_caveats` cuts: a marker, then bullets (with their
-    indented continuation) or blank lines."""
+    A marker, then bullets (with their indented continuation) or blank lines. ONE definition:
+    `harvest_views._note_without_caveats` cuts exactly these lines (#654)."""
     dentro, lineas = False, set()
     for i, ln in enumerate(body.split("\n"), 1):
         b = ln.strip()

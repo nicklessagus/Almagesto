@@ -2989,7 +2989,7 @@ portadores:
         motivo: "`--filas`/`--cita` no sirven la fila refutada (la nombran con su refutación); la lectura (`--grep`, `--campo`, `--eje`) la muestra marcada. `validar` no la mira: la extracción sigue siendo testigo de QUIÉN dijo la frase."
       - modulo: scripts/harvest_views.py
         estado: usa
-        motivo: "La vista (también bajo `--force`), las ayudas de lectura (`stamp_reading_aids`: `## Abstract` transcripto, `## Conclusiones` y las traducciones, #600) y `--restamp-salvedades` no re-escriben un texto que lleve lo refutado."
+        motivo: "La vista (también bajo `--force`), las ayudas de lectura (`stamp_reading_aids`: `## Abstract` transcripto, `## Conclusiones` y las traducciones, #600) y `--restamp-salvedades` no re-escriben un texto que lleve lo refutado. Comparan el texto ya escapado para la nota y `refuted_in` deshace los escapes de los dos lados (#654)."
       - modulo: scripts/write_verif_sidecar.py
         estado: usa
         motivo: "`--refutar-extraccion` es el ÚNICO escritor de la marca: exige un par con `contradice`/`no-soportada` en la cadena y un texto que la extracción contenga."
@@ -3904,6 +3904,60 @@ portadores:
       - modulo: scripts/replace_pdf.py
         estado: usa
         motivo: "`sign_note` appendea a `pdf_reemplazo` de la nota con `cfg.append_entry` (#604)."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`upsert_view` appendea la vista nueva a `vistas[]` con `cfg.append_entry` (#654)."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`rename_paper` y `_consolidar_duplicado` appendean el alias a `versions[]` con `cfg.append_entry` (#654)."
+  - issue: 654
+    regla: >-
+      Quien REESCRIBE una lista de la nota (o del registro) conserva la entrada que no entiende,
+      también fuera del append (#604): filtrar `isinstance(x, dict)` para computar está bien,
+      escribir lo filtrado no. La forma rota la bloquea el lint; podarla borraba la entrada a mano
+      y la evidencia del bloqueante (INV-53, INV-145).
+    funcion: lib_config.append_entry
+    patron: 'if isinstance\(\w+, dict\)\]'
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: usa
+        motivo: "Define `append_entry` y los `save_*` del registro escriben con ella (#604)."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "`sign_note` appendea a `pdf_reemplazo` con `append_entry` (#604)."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`upsert_view` deja en su lugar la entrada no-mapa de `vistas[]` y `_drop_no_vista` saca sólo los mapas del sujeto que cierra. `firmas` (`:118`) y `filas` (`render_view`) filtran para computar."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "Los dos caminos de `--rename-paper` conservan la entrada no-mapa de `versions[]` (un alias string lo lee `cfg.alias_bibcodes`). Los otros filtros computan: la migración de `vistas` escribe por `upsert_view`, `## Planetas` es tabla estampada y `planets[]` sale del JSON de NEA, espejo regenerable."
+      - modulo: scripts/fetch_pdf.py
+        estado: fuera-de-alcance
+        motivo: "Filtra los `records` del JSON de `build/` para elegir un enlace; no escribe esa lista."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "Reporta; no escribe ninguna lista de la nota ni del registro."
+      - modulo: scripts/sweep_external.py
+        estado: fuera-de-alcance
+        motivo: "`corrections` (`:108`) se filtra para reportar. `_merge_changes` reescribe `_cambios` de `raw/ground_truth/`, que escribe sólo ella: ahí no hay entrada a mano que perder."
+  - issue: 654
+    regla: >-
+      El bloque de salvedades de una vista tiene UNA definición, `lib_blocks.in_caveats` (marca y
+      después bullets, con su continuación sangrada, o líneas en blanco). `_note_without_caveats`
+      tenía una copia sin la continuación: un bullet partido por `rewrap` cortaba el recorte y una
+      `nota_estado` se aprobaba a sí misma (#497).
+    funcion: lib_blocks.in_caveats
+    patron: 'SALVEDAD_MARCAS_LEIDAS'
+    consumidores:
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`_note_without_caveats` corta las líneas de `in_caveats` y las marcas. `salvedades_span` es otra pregunta (¿la cola entera es bloque re-estampable?) y ante una continuación sangrada REHÚSA nombrando la nota: no destruye ni se aprueba."
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Re-exporta el literal de las marcas; no recorta bloques."
+      - modulo: scripts/lib_quotes.py
+        estado: fuera-de-alcance
+        motivo: "Define las marcas; `quote_from_stamped_block` decide por la marca en el bloque o su intro, no por línea."
   - issue: 608
     regla: >-
       Una firma cubre un ESTADO, no un campo (INV-167): el texto firmado (`que`, `valor`) matchea
@@ -4089,6 +4143,9 @@ portadores:
       - modulo: scripts/contrast.py
         estado: fuera-de-alcance
         motivo: "`--validar` es el mismo gate de citas textuales por `walk_quotes`; no arma pares del verify."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "`_note_without_caveats` usa `in_caveats` para recortar las salvedades al chequear una `nota_estado` (#654); no arma pares del verify."
 
   - issue: 642
     regla: >-

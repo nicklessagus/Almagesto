@@ -1488,3 +1488,14 @@ def test_652_la_pagina_de_la_re_cita_en_la_celda_vecina_es_de_la_cita():
     assert lq.page_locators_after(f"dice «{q}» en p. 4", q) == [("4", "4")]
     assert lq.page_locators_after(f"«{q}» En p. 3 (261): «{otra}»", q) is None
     assert lq.page_locators_after(f"p. 293 («{q}»), p. 303 («{otra}»)", q) == [("293", "293")]
+
+
+def test_654_refuted_in_compara_con_los_escapes_de_la_nota_deshechos():
+    # @inv INV-160
+    """#654 · AUD-646 — `_refutado` nombra el JSON crudo y los guards miran lo que va a la nota, con
+    el `$` suelto escapado (#457) y el `|` de una celda también (#240): comparados tal cual, el texto
+    refutado volvía. Los dos lados se pliegan igual, así que vale en las dos direcciones."""
+    marca = {"_refutado": [{"texto": "costs $20 | per star"}]}
+    assert lq.refuted_in(marca, "it costs \\$20 \\| per star here")
+    assert lq.refuted_in({"_refutado": [{"texto": "costs \\$20"}]}, "it costs $20 here")
+    assert not lq.refuted_in(marca, "it costs 20 per star"), "folding is not a fuzzy match"
