@@ -5260,3 +5260,24 @@ dos formas (0 escalares en `vistas`/`versions` sobre 930 notas; 0 continuaciones
 bloques de salvedades) y `--restamp-salvedades --dry-run` sobre los 37 slugs sale idéntico
 (951 revisadas, 899 tocadas, 25 rehusadas; las «tocadas» son artefacto de la copia sin LFS:
 `pdfinfo` no lee el puntero y la `⚙ pdf_paginas` sale no evaluable). Defensas latentes, fijadas por test.
+
+## #663 — una regla de localizador, también para `quantities`, `repaginate` y el acusador (v1.415.61)
+
+Copia de la Tesis en `51f79373` (scripts idénticos a v1.415.58) contra v1.415.61. **AUD-685**
+(`_LOCATOR_RE` se arma con `STRUCTURAL_WORDS` + lo que no es lugar estructural): `quantities` sobre
+cada línea de `vault/wiki/` (49 037 con alguna cantidad) **pierde 6492 números en 5452 líneas y no
+gana ninguno**; por la palabra que los come: 6357 tras `§`, 741 `Sección`, y `Remark`/`Proposición`/
+`Definition`/`Corollary`/`Sect. A1`… — todos lugares, ninguno un valor (muestra de 40 a mano). Aguas
+abajo: `proposals` «segunda mano que B no muestra» 110 → 108 (la fila que sale tenía como única
+cantidad `§3.4.1`; 930 → 933 no evaluables), lint igual en `segunda_mano`. **AUD-686** (`items` no
+emite la cita repetida; `_replace_locator` la ubica con `quote_position` desde el principio):
+reproducido —`aporte#2` cargaba la `p. 3` de la primera, `apply` lo rehusaba con «alguien lo
+corrigió a mano» y la `p. 7` ya era el suelto `@1`—; en la Tesis `repaginate.items` sobre 962
+extracciones (36 949 ítems), **idéntico** (0 casos). **AUD-687** (matemática sin `$…$`): los del
+reporte eran ζ/σ/β/ε donde la capa de texto lee `c`, `/3`, `ò` o nada; la clase es mayor: el lint
+lista **111 → 67** colas de `txt_acusa` y `contrast --validar` **128 → 81** «con el `.txt` en
+contra»; las 44 colas que salen arrancan todas en un símbolo (`≲`, `∼`/`~`, `<`, `=`, `≫`, `×`, una
+griega) que el `.txt` rinde distinto (`¼` por `=`, `v0:05` por `<0.05`, `∼` por `~`), ninguna en una
+palabra cambiada. Caen donde caían sin acusar: 42 vistas a «no evaluable», 4 a «no está en el
+`.txt`», 1 a «la fuente sí la dice, el `.txt` la parte». `0` alteradas, rc 0, igual que antes.
+

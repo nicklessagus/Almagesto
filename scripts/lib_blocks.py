@@ -1662,11 +1662,16 @@ def second_hand_rows(text: str) -> list:
 #: bloque que hable de otra cosa (#350).
 _REF_BRACKET_RE = re.compile(r"\[[^\]]*\]")
 _EQ_TAG_RE = re.compile(r"\(\s*\d+(?:\.\d+)*\s*\)")
+#: ⛔ #663 (AUD-685) — the STRUCTURAL places are `STRUCTURAL_WORDS` (#655), not a third list: the
+#: one this regex carried missed `sección`/`ecuación` (accented), `App.`, `Algorithm`, `Def.`, `§`
+#: and `Sect. A1`, so those numbers crossed as asserted values. What it adds are the words that
+#: number something that is NOT a structural place of the source —the page, a reference, a volume,
+#: an issue, a step, an item— plus `prop`/the Spanish `-es` plural, which `STRUCTURAL_RE` does not
+#: need to read a `linea`. Two questions, one list of places.
+_NOT_STRUCTURAL_WORDS = r"pp?|refs?|vols?|nos?|steps?|pasos?|items?|props?"
 _LOCATOR_RE = re.compile(
-    r"\b(?:pp?|figs?|figuras?|tab(?:la|le)s?|sects?|secs?|sections?|secciones?|seccion|props?|"
-    r"proposicion(?:es)?|proposition|ecs?|eqs?|ecuacion(?:es)?|equations?|refs?|caps?|"
-    r"capitulos?|chapters?|teoremas?|theorems?|lemmas?|lemas?|pasos?|steps?|items?|vols?|nos?)"
-    r"\b\.?\s*\(?\d+(?:[.\-–]\d+)*\)?", re.I)
+    r"(?:§\s*|\b(?i:" + _NOT_STRUCTURAL_WORDS + "|" + STRUCTURAL_WORDS + r")(?:es|s)?\b\.?\s*)"
+    r"\(?[A-Z]?\d+(?:[.\-–]\d+)*\)?")
 _YEAR_RE = re.compile(r"\b(?:19|20)\d\d[a-z]?\b")
 #: Una designación de catálogo (`Gl 725`, `HD 40307`, `GJ 581`, `K2 18`) es un NOMBRE, no una
 #: cantidad. Es regla de FORMA, no una lista de catálogos que mantener: sigla corta capitalizada +

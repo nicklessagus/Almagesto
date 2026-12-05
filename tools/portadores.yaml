@@ -4421,7 +4421,7 @@ portadores:
     consumidores:
       - modulo: scripts/repaginate.py
         estado: usa
-        motivo: "`items`, `loose_chains`, `_loc_token` y `_replace_locator` (secuencial, con `desde`) ubican la cita con ella."
+        motivo: "`items`, `loose_chains`, `_loc_token` y `_replace_locator` ubican la cita con ella, desde el principio: la cita repetida es la primera, como en el gate (#663)."
       - modulo: scripts/lib_blocks.py
         estado: usa
         motivo: "`quote_owner` mide la adyacencia del `[[bibcode]]` desde el mismo lugar que el localizador (#325)."
@@ -4441,9 +4441,8 @@ portadores:
         estado: usa
         motivo: >-
           `_LOCALIZADOR_RE` se arma con ella (mismo patrón que antes: la lista nueva es la que ya
-          tenía). `_LOCATOR_RE` (#350, «qué número no es una cantidad afirmada») lleva otra lista,
-          sin unificar: suma refs/vols/nos/pasos, que no son lugares de la fuente, y unificarla
-          cambia `quantities` sin medir.
+          tenía), y desde #663 también `_LOCATOR_RE` (#350, `quantities`), que suma sólo lo que no
+          es un lugar estructural (página, ref., vol., nº, paso, ítem, `prop`, plural `-es`).
       - modulo: scripts/lint.py
         estado: fuera-de-alcance
         motivo: "`check_page_only_locator` lee `STRUCTURAL_RE`, que se arma con la lista: la regla le llega sin código propio."
@@ -4564,3 +4563,36 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "Lee la marca por prefijo para estampar `fulltext_source: ocr`; no escribe ni lee la salvedad."
+  - issue: 663
+    regla: >-
+      Los lugares ESTRUCTURALES de una fuente son una sola lista (`STRUCTURAL_WORDS`, #655), también
+      para `quantities` (#350): su `_LOCATOR_RE` llevaba una tercera lista sin `§`, sin `Sección`
+      con tilde, sin `Remark`/`Definition`/`App.`, y esos números cruzaban como cantidades
+      afirmadas (AUD-685). Lo que `_LOCATOR_RE` suma es lo que numera algo que NO es un lugar de la
+      fuente, declarado aparte (`_NOT_STRUCTURAL_WORDS`).
+    funcion: lib_blocks._LOCATOR_RE
+    patron: '_LOCATOR_RE|STRUCTURAL_WORDS|_LOC_WORD|_REF_NOT_VENUE_RE'
+    consumidores:
+      - modulo: scripts/lib_quotes.py
+        estado: fuera-de-alcance
+        motivo: >-
+          Define `STRUCTURAL_WORDS`. Su `_LOC_WORD` (#504) es otra pregunta: qué RÓTULO puede ir
+          entre una cita y su localizador (`Conclusion`, `Abstract`, `§2.2,`), no qué número es
+          un lugar.
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "`_REF_NOT_VENUE_RE` (#647) reconoce qué NO es un venue de referencia transcripta (Tab/Fig/Sec/Eq, `et al.`, `pp.`), no qué número es un lugar."
+  - issue: 663
+    regla: >-
+      La matemática sin `$…$` sigue siendo matemática: si la cita y el `.txt` se separan en una
+      letra griega o un símbolo matemático, el `.txt` leyó mal el símbolo y no acusa (#333). Ocho
+      `txt_acusa` de la Tesis eran `ζ` contra la `c` de la capa de texto de 1975Izenman (AUD-687).
+    funcion: lib_quotes.txt_accuses
+    patron: 'txt_accuses\(|_MATH_DELIMS'
+    consumidores:
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "El cruce de cada cita del JSON contra el `.txt` (#359) llama a `txt_accuses`: la guarda le llega sin código propio."
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Re-exporta `txt_accuses`; no decide nada."

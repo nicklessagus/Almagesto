@@ -274,7 +274,12 @@ def items(data: dict) -> list:
                             "numeraciones": [texto[a:b] for a, b in label_spans(
                                 texto, [(m.start(), m.end()) for m in cfg.PAGE_LOC_RE.finditer(texto)])]})
             continue
-        for n, cita in enumerate(cfg.quotes_in(texto), 1):
+        citas = cfg.quotes_in(texto)
+        for n, cita in enumerate(citas, 1):
+            # ⛔ #663 (AUD-686) — a repeated quote is the SAME quote: the gate reads the first one, so
+            # it is one item; the repetition's own locator is a loose chain (`loose_chains`)
+            if cita in citas[:n - 1]:
+                continue
             loc = cfg.page_locators_after(texto, cita)
             if loc:
                 pos = cfg.quote_position(texto, cita)   # #655: the gate's lookup, not a bare find
@@ -470,19 +475,17 @@ def _replace_locator(texto: str, ocurrencia: int, viejo: str, etiquetas: list) -
     as it stands, which `apply` already tied to the one the package read (`localizadores_sha`,
     AUD-496): a locator somebody fixed by hand after `--out` is refused, never rewritten — the
     same rule that protects a correction in `restamp_salvedades` (#453)."""
-    desde = 0
-    for n, cita in enumerate(cfg.quotes_in(texto), 1):
-        pos = cfg.quote_position(texto, cita, desde)
-        if pos < 0:
-            return None
-        desde = pos + len(cita)
-        if n != ocurrencia:
-            continue
-        spans = cfg.adjacent_locators(texto, pos, desde)
-        if not spans or texto[spans[0][0]:spans[0][1]] != viejo:
-            return None
-        return _replace_labels(texto, numbering_chain(texto, spans[0][0]), etiquetas)
-    return None
+    citas = cfg.quotes_in(texto)
+    if not 0 < ocurrencia <= len(citas):
+        return None
+    # ⛔ #663 (AUD-686) — located like the gate and `items` locate it (`quote_position` from the
+    # start): walking in order, a repeated quote rewrote the locator of the SECOND occurrence
+    cita = citas[ocurrencia - 1]
+    pos = cfg.quote_position(texto, cita)
+    spans = cfg.adjacent_locators(texto, pos, pos + len(cita))
+    if not spans or texto[spans[0][0]:spans[0][1]] != viejo:
+        return None
+    return _replace_labels(texto, numbering_chain(texto, spans[0][0]), etiquetas)
 
 
 def _line_tokens(texto: str) -> list:

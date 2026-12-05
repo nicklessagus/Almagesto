@@ -1068,6 +1068,19 @@ def test_quantities_deja_afuera_el_entero_corto_y_conserva_el_largo():
     assert lb.quantities("una barra de 0,8 m/s") == {"0.8"}
 
 
+def test_663_quantities_saca_TODO_lugar_estructural_con_la_lista_de_STRUCTURAL_WORDS():
+    # @inv INV-155
+    """⛔ #663 (AUD-685) — `_LOCATOR_RE` llevaba su propia lista de lugares: sin `§`, sin
+    `Sección`/`ecuación` con tilde, sin `App.`/`Remark`/`Definition`/`Corollary`, sin `Sect. A1`.
+    Medido en la Tesis: 6492 números de lugar leídos como cantidad afirmada (6357 tras `§`)."""
+    for lugar in ("§5.4", "§ 3.5.2", "Sección 6.2", "ecuación 2.16", "Remark 4.2", "App. 3.1",
+                  "Definition 2.1", "Corollary 1.1", "Algorithm 1.2", "Sect. A1.3", "Secciones 3.1",
+                  "Prop. 3.8", "ref. 12.4", "vol. 1234", "step 3.1"):
+        assert lb.quantities(f"el valor está en {lugar}") == set(), lugar
+    # el valor pegado al lugar sigue siendo un valor
+    assert lb.quantities("$P = 4{,}3115$ d (§3.2, p. 7)") == {"4.3115"}
+
+
 def test_second_hand_lifted_no_cruza_un_entrecomillado_CORTO():
     """Un fragmento corto no identifica nada: «no» o «es» aparecen en cualquier bloque, y el cruce
     diría que la línea levantó el valor cuando sólo comparte una palabra."""

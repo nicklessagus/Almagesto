@@ -1782,7 +1782,8 @@ re-extraer el `.txt`.
    ⛔ **Y el `.txt` también puede ACUSAR, en un dominio acotado (#333):** una cita alterada nacida
    **en la extracción** es invisible para un juez que **es** la extracción, así que si el `.txt` de
    esa misma fuente trae un **prefijo largo** de la cita y **sigue distinto** —en prosa, arrancando
-   en un **borde de palabra**, sin tocar `$…$` ni una celda— gana el determinista sobre el LLM. Ese
+   en un **borde de palabra**, sin tocar `$…$`, una letra griega o un símbolo matemático (#663) ni
+   una celda— gana el determinista sobre el LLM. Ese
    borde es la guarda que lo hace usable: `pdftotext` rompe **palabras** (ligadura `ﬁ`, `mix tures`,
    empalme) y un LLM que transcribe mal cambia **palabras**. ⛔ **El EMPALME DE COLUMNAS arranca en borde
    perfecto (#364/#388): no acusa si la cita REANUDA** más adelante; las comillas TeX y las

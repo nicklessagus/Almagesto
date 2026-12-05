@@ -624,6 +624,23 @@ def test_655_escritor_y_gate_ubican_la_cita_con_la_MISMA_funcion(toy_vault):
     assert lb.quote_owner(t, cola, ["2001A", "2002B"]) == "2002B"
 
 
+def test_663_dos_citas_IDENTICAS_en_un_campo_se_ubican_como_las_ubica_el_gate(toy_vault):
+    # @inv INV-155
+    """⛔ #663 (AUD-686) — el gate (`page_locators_after`) e `items` toman la PRIMERA de dos citas
+    idénticas; `_replace_locator` iba en orden. El ítem `#2` cargaba el localizador de la primera,
+    `apply` lo rehusaba («alguien lo corrigió a mano», falso) y el de la segunda ya era un suelto.
+    Una cita repetida es UN ítem; el localizador de la repetición queda como suelto."""
+    c = "the signal is clearly periodic here and nowhere else in the whole data set"
+    t = f"Dice «{c}» (p. 3) y otra vez «{c}» (p. 7)."
+    assert cfg.page_locators_after(t, c) == [("3", "3")]
+    its = {i["id"]: i for i in rp.items({"aporte": t})}
+    assert set(its) == {"aporte#1", "aporte@1"}, its
+    assert its["aporte#1"]["linea"] == "p. 3" and its["aporte@1"]["linea"] == "p. 7"
+    # el escritor ubica la cita con la misma función: la `n`-ésima cita es la que el gate lee
+    assert rp._replace_locator(t, 2, "p. 3", ["9"]) == rp._replace_locator(t, 1, "p. 3", ["9"])
+    assert rp._replace_locator(t, 1, "p. 3", ["9"]).startswith(f"Dice «{c}» (p. 9)")
+
+
 def test_AUD420_apply_SIN_PDF_en_disco_rehusa_y_no_cierra_la_deuda(toy_vault, tmp_path):
     """⛔ AUD-420 — sin PDF en disco el cotejo de `pdf_sha` comparaba `"" == ""` y cerraba la deuda
     de una relectura que no pudo ocurrir (la relectura es del PDF, #205/#494)."""

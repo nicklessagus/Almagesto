@@ -674,7 +674,17 @@ def txt_accuses(quote: str, readings: list) -> dict | None:
         return None
     if "|" in q[comun:] or "|" in cola_txt:
         return None
+    # ⛔ #663 (AUD-687) — math WITHOUT `$…$` is still math: a Greek letter or a math symbol where
+    # the readings part (`going from X to ζ` against `to c. A suitable…`) is a symbol the `.txt`
+    # misread, not a word the LLM changed — the same guard as the `$…$` one, at the divergence.
+    if any(_is_math_char(ch) for ch in q[comun:].split(" ", 1)[0]):
+        return None
     return {"comun": comun, "cola_cita": q[comun:], "cola_txt": cola_txt}
+
+
+def _is_math_char(ch: str) -> bool:
+    """A character `pdftotext` cannot be trusted with: Greek (U+0370–U+03FF) or a math symbol (Sm)."""
+    return "Ͱ" <= ch <= "Ͽ" or unicodedata.category(ch) == "Sm"
 
 
 def fulltext_readings(bibcode: str) -> list:

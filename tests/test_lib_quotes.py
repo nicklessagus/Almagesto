@@ -473,6 +473,18 @@ def test_txt_accuses_NO_opina_cuando_la_divergencia_toca_la_matematica(toy_vault
     assert ver == "txt_degradado"
 
 
+def test_663_txt_accuses_NO_opina_sobre_un_SIMBOLO_matematico_sin_dolares(toy_vault):
+    """#663 (AUD-687) — 1975Izenman: la nota cita «…in going from X to ζ» y el `.txt` (capa de
+    texto de un escaneo) lee `to c. A suitable criterion…`. La divergencia es la letra griega, no
+    una palabra cambiada: la guarda de `$…$` vale igual para la matemática en Unicode. Una palabra
+    cambiada en el mismo lugar sigue acusando."""
+    pre = "minimises the loss in statistical information in going from X to "
+    txt = [cfg.normalize_quote(pre + "c. A suitable criterion (see [ll]) consists of determining")]
+    assert cfg.txt_accuses(pre + "ζ", txt) is None
+    assert cfg.txt_accuses(pre + "ζ ≤ 1 at most", txt) is None
+    assert cfg.txt_accuses(pre + "the reduced variate", txt) is not None
+
+
 def test_txt_accuses_la_AUSENCIA_LIMPIA_no_acusa(toy_vault):
     """#333, paso 3: el `.txt` simplemente no tiene la cadena → como siempre, `txt_degradado`. Sin
     prefijo compartido no hay evidencia positiva de nada, y ésta es la clase mayoritaria (11 de 25
