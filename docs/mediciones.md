@@ -5243,3 +5243,20 @@ la importa `verify_fanout`), las 11 guardas mueren y la mutación a mano tambié
 AUD-688: el detector ahora ve las cadenas con `+` y los `print` con varios argumentos. Sobre
 `scripts/` no encontró ningún dato sin `shlex.quote`; con la regex cambiada a `slug` sí ve las
 concatenaciones `+ slug` de `triage.py`, o sea que lee código real.
+
+## #662 — una sola definición del bloque de salvedades y el escalar suelto no se pierde (v1.415.60)
+
+Reproducidos los dos antes de arreglar (tests rojos). **AUD-683:** con un bullet de salvedad
+partido en dos líneas, `restamp_salvedades` rehusaba («prosa que no escribió el cosechador»):
+`salvedades_span` tenía su propia regla (bullets o blanco). Ahora acepta lo que `lb.in_caveats`
+llama bloque, y la guarda de #453 compara cada bullet con su continuación (`_bullet_groups`): sin
+eso, aceptar la continuación la perdía al re-renderizar cuando agregaba algo a mano. **AUD-684:**
+`vistas: "texto"` pasaba por `as_list` como `[]` y `upsert_view` escribía sólo la vista nueva;
+igual `versions` en `--rename-paper` y `busquedas` en `save_busqueda`. `cfg.as_entries` (lista →
+ella, `None` → `[]`, otro → `[v]`) es lo que leen `append_entry` y esos escritores: el escalar
+queda como primera entrada y el lint lo sigue bloqueando. Se eligió conservar (no rehusar) por
+coherencia con #654. Tesis (copia de `51f79373`, v1.415.58 contra v1.415.60): población 0 de las
+dos formas (0 escalares en `vistas`/`versions` sobre 930 notas; 0 continuaciones sangradas en
+bloques de salvedades) y `--restamp-salvedades --dry-run` sobre los 37 slugs sale idéntico
+(951 revisadas, 899 tocadas, 25 rehusadas; las «tocadas» son artefacto de la copia sin LFS:
+`pdfinfo` no lee el puntero y la `⚙ pdf_paginas` sale no evaluable). Defensas latentes, fijadas por test.

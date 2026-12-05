@@ -4484,6 +4484,15 @@ def test_604_el_append_del_registro_no_poda_una_entrada_no_mapa(toy_vault, secci
     assert lista[:2] == ["nota a mano", {"fecha": "v"}] and len(lista) == 3
 
 
+def test_662_el_append_no_pierde_un_escalar_suelto():
+    # @inv INV-53
+    """#662 · AUD-684 — `as_list` da `[]` para un escalar: `append_entry` escribía sólo lo nuevo y
+    el valor escrito a mano desaparecía. Es una entrada más; `None` sigue siendo la lista vacía."""
+    assert cfg.append_entry("nota a mano", {"f": 1}) == ["nota a mano", {"f": 1}]
+    assert cfg.append_entry({"f": 0}, {"f": 1}) == [{"f": 0}, {"f": 1}]
+    assert cfg.append_entry(None, {"f": 1}) == [{"f": 1}]
+
+
 def test_639_catalog_abstract_explica_solo_si_la_nota_declara_sin_abstract():
     """#639 — la línea va DESPUÉS del abstract (#216 deduplica por el arranque) y sólo con el campo."""
     assert cfg.catalog_abstract("x", {}) == "x"

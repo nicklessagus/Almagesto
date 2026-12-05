@@ -790,7 +790,7 @@ def upsert_view(dest: Path, vista: dict, *, force: bool = False, derived: tuple 
     # @inv INV-53
     # #654 — an entry that is not a map stays where it was: the lint blocks it (`load_vistas`), and
     # writing back only the maps erased it together with the evidence of that blocker.
-    previas = cfg.as_list(data.get("vistas"))
+    previas = cfg.as_entries(data.get("vistas"))     # #662: a loose scalar is kept too
     nuevas, visto = [], False
     for v in previas:
         if not isinstance(v, dict):
@@ -1240,7 +1240,8 @@ def salvedades_span(scope: str) -> tuple | None:
     """Span of the caveat blocks inside a view scope, or `None` if it has none (#453).
 
     `render_view` always emits them LAST, so the region runs from the first marker to the end of
-    the scope. ⛔ It is only a span while everything in it is a marker, a bullet or blank: a
+    the scope. ⛔ It is only a span while everything in it is a marker or what `lb.in_caveats` calls
+    the block —ONE definition (#662): bullets with their indented continuation, or blank—: a
     re-stamp that finds anything else REFUSES and names the note instead of destroying prose
     somebody wrote by hand."""
     # ⛔ #453 — se RECONOCE también el bloque pelado pre-#213: si no, el re-estampado no lo
@@ -1252,11 +1253,31 @@ def salvedades_span(scope: str) -> tuple | None:
     if not idx:
         return None
     ini = min(idx)
-    for ln in scope[ini:].splitlines():
-        b = ln.strip()
-        if b and not b.startswith("- ") and b not in cfg.SALVEDAD_MARCAS_LEIDAS:
+    dentro = lb.in_caveats(scope)
+    primera = scope.count("\n", 0, ini) + 1
+    for i, ln in enumerate(scope.split("\n")[primera - 1:], primera):
+        if ln.strip() and ln.strip() not in cfg.SALVEDAD_MARCAS_LEIDAS and not dentro(i):
             return None
     return ini, len(scope)
+
+
+def _bullet_groups(texto: str) -> list:
+    """`texto` as groups of lines: each bullet with its indented continuation, any other line
+    alone (#662). The prose guard compares a bullet WITH its continuation, the shape `in_caveats`
+    reads: by its first line alone, a wrapped bullet looked rewritten and what a continuation
+    added by hand was dropped on re-render."""
+    grupos: list = []
+    for ln in texto.split("\n"):
+        if grupos and ln.strip() and ln[:1].isspace() and grupos[-1][0].strip().startswith("- "):
+            grupos[-1].append(ln)
+        else:
+            grupos.append([ln])
+    return grupos
+
+
+def _bullet_text(grupo: list) -> str:
+    """One bullet group as one line (#662)."""
+    return " ".join(ln.strip() for ln in grupo)
 
 
 def _bullets_prosa(scope: str) -> set:
@@ -1273,7 +1294,7 @@ def _bullets_prosa(scope: str) -> set:
     aperturas = [i for i in (scope.find(m) for m in (SALVEDAD_MARCAS[1],
                                                      cfg.SALVEDAD_MARCA_LEGACY)) if i >= 0]
     cola = scope[min(aperturas):] if aperturas else ""
-    return {ln.strip() for ln in cola.splitlines() if ln.strip().startswith("- ")}
+    return {_bullet_text(g) for g in _bullet_groups(cola) if g[0].strip().startswith("- ")}
 
 
 def _estructurada(bullet: str, data: dict) -> bool:
@@ -1512,9 +1533,10 @@ def restamp_salvedades(slug: str, *, paper: str | None = None, dry_run: bool = F
             vieja = seccion[dentro[0]:]
             corte = min(i for i in (vieja.find(m) for m in (SALVEDAD_MARCAS[1],
                                                             cfg.SALVEDAD_MARCA_LEGACY)) if i >= 0)
-            suya = "\n".join(ln for ln in vieja[corte:].rstrip("\n").splitlines()
-                             if not (ln.strip().startswith("- ")
-                                     and _estructurada(ln.strip(), data)))
+            suya = "\n".join(ln for g in _bullet_groups(vieja[corte:].rstrip("\n"))
+                             if not (g[0].strip().startswith("- ")
+                                     and _estructurada(_bullet_text(g), data))
+                             for ln in g)
             mixto = "\n\n".join(x for x in (bloque.split(SALVEDAD_MARCAS[1])[0].rstrip("\n"),
                                             suya) if x)
             nueva = seccion[:dentro[0]].rstrip("\n") + "\n\n" + mixto + "\n"

@@ -3015,7 +3015,7 @@ def _consolidar_duplicado(old, new, old_stem: str, new_bibcode: str) -> None:
             f"   Salidas: renombrar al revés (`--rename-paper {shlex.quote(new_bibcode)} {shlex.quote(old_stem)}`), o mover "
             f"la prosa a mano y volver a correr.")
 
-    versions = cfg.as_list(fm_new.get("versions"))      # #654: an alias string stays (INV-53)
+    versions = cfg.as_entries(fm_new.get("versions"))   # #654/#662: an alias string stays (INV-53)
     if not any(isinstance(v, dict) and str(v.get("bibcode")) == old_stem for v in versions):
         versions = cfg.append_entry(versions, {"bibcode": old_stem,
                                                "pdf_source": fm_old.get("pdf_source"),
@@ -3086,7 +3086,7 @@ def rename_paper(old_stem: str, new_bibcode: str, *, fix_key: bool = False) -> N
     # lo que el mundo exterior conserva. Para una CLAVE EQUIVOCADA es una afirmación falsa en un
     # campo máquina-legible, y encima blindada: `versions[]` exime de los dos chequeos de identidad
     # (#229). Con `fix_key` el rastro va al `log` (la marca de #238), que es el canal de la curación.
-    versions = cfg.as_list(fm.get("versions"))          # #654: an alias string stays (INV-53)
+    versions = cfg.as_entries(fm.get("versions"))       # #654/#662: an alias string stays (INV-53)
     if not fix_key:
         versions = cfg.append_entry(versions, {"bibcode": old_stem,
                                                "pdf_source": fm.get("pdf_source"),

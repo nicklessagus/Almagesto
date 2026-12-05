@@ -3957,13 +3957,37 @@ portadores:
     consumidores:
       - modulo: scripts/harvest_views.py
         estado: usa
-        motivo: "`_note_without_caveats` corta las líneas de `in_caveats` y las marcas. `salvedades_span` es otra pregunta (¿la cola entera es bloque re-estampable?) y ante una continuación sangrada REHÚSA nombrando la nota: no destruye ni se aprueba."
+        motivo: "`_note_without_caveats` corta las líneas de `in_caveats` y las marcas; `salvedades_span` acepta la cola sólo si toda línea es marca o `in_caveats` (#662: antes tenía su propia regla y una continuación sangrada hacía rehusar), y la guarda de prosa compara cada bullet con su continuación (`_bullet_groups`)."
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Re-exporta el literal de las marcas; no recorta bloques."
       - modulo: scripts/lib_quotes.py
         estado: fuera-de-alcance
         motivo: "Define las marcas; `quote_from_stamped_block` decide por la marca en el bloque o su intro, no por línea."
+  - issue: 662
+    regla: >-
+      El escritor de una lista de la nota o del registro conserva también el ESCALAR suelto
+      (`vistas: "texto"`): `as_list` da `[]` y sirve para computar, no para escribir de vuelta.
+      Lo que se escribe sale de `cfg.as_entries` (directo, o por `append_entry`); la forma la
+      sigue bloqueando el lint (INV-53, #604, #654).
+    funcion: lib_config.as_entries
+    patron: 'append_entry\(|as_list\(\w+\.get\(\w*\.?REFUTED_MARK'
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: usa
+        motivo: "`append_entry` y `save_busqueda` (`crudas`) leen lo previo con `as_entries`."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`upsert_view` lee `vistas` con `as_entries`. `_drop_no_vista` con un escalar no encuentra mapas del sujeto y no escribe: no pierde nada."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "Los dos caminos de `--rename-paper` leen `versions` con `as_entries`. `merge_frontmatter_list` rehúsa un campo que no es lista."
+      - modulo: scripts/replace_pdf.py
+        estado: fuera-de-alcance
+        motivo: "No lee la lista: `sign_note` pasa el `pdf_reemplazo` crudo a `append_entry`, que lo lee con `as_entries`."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: fuera-de-alcance
+        motivo: "`_refutado` vive en el JSON de extracción (#311, no se edita a mano) y su único escritor es `--refutar-extraccion`: no hay escalar escrito a mano que perder."
   - issue: 608
     regla: >-
       Una firma cubre un ESTADO, no un campo (INV-167): el texto firmado (`que`, `valor`) matchea

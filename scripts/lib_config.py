@@ -23,7 +23,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.59"
+ALMAGESTO_VERSION = "1.415.60"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -3141,8 +3141,17 @@ def append_entry(previas, entrada) -> list:
     # @inv INV-53
     """`previas` (as a list) plus `entrada`: the append to an accumulative list of the registro or
     the note, keeping EVERY earlier entry (#604). Filtering `isinstance(x, dict)` on the way pruned
-    a hand-written entry in silence; what is odd stays visible where it was."""
-    return as_list(previas) + [entrada]
+    a hand-written entry in silence; what is odd stays visible where it was. A loose scalar
+    (`vistas: "texto"`) is an entry too (#662)."""
+    return as_entries(previas) + [entrada]
+
+
+def as_entries(v) -> list:
+    """The entries a writer must keep of a field the schema declares a list: the list itself, `[]`
+    for `None`, and `[v]` for anything else (#662). `as_list` gives `[]` for a loose scalar, which
+    is right for computing and wrong for writing back: the hand-written value vanished. The lint
+    still blocks the form (`load_vistas`); the writer just does not destroy its evidence."""
+    return v if isinstance(v, list) else [] if v is None else [v]
 
 
 def author_surname(author) -> str:
@@ -5410,7 +5419,7 @@ def save_busqueda(slug: str, busqueda: dict) -> None:
     # @inv INV-51
     data = load_registro(slug)
     data.setdefault("slug", slug)
-    crudas = as_list(data.get("busquedas"))          # #604: what is WRITTEN keeps every entry
+    crudas = as_entries(data.get("busquedas"))       # #604/#662: what is WRITTEN keeps every entry
     previas = [b for b in crudas if isinstance(b, dict)]
     # D-28: la clave vieja `busqueda:` (mapa, UNA corrida) es el schema pre-1.26. El lector nuevo
     # no la entiende y el lint la bloquea — pero **borrarla destruye la única corrida que ese

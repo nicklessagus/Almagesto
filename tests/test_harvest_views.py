@@ -2570,6 +2570,49 @@ def test_654_la_continuacion_sangrada_es_parte_de_la_salvedad(toy_vault):
                                    "presente": True})[0] is True, "the block still ends"
 
 
+def test_662_cosechar_no_borra_el_escalar_suelto_de_vistas(toy_vault):
+    # @inv INV-53
+    """#662 · AUD-684 — `vistas: "texto"` (forma que el lint bloquea) pasaba por `as_list` como
+    `[]` y `append_entry` escribía sólo la vista nueva: el escalar escrito a mano desaparecía. Se
+    conserva como primera entrada, igual que la entrada no-mapa de #654."""
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    f = cfg.PAPERS / "2020nv.....1N.md"
+    f.write_text("---\nbibcode: 2020nv.....1N\nvistas: nota escrita a mano\n---\n",
+                 encoding="utf-8")
+    assert hv.upsert_view(f, {"sujeto": "pca", "tipo": "theme", "fecha": "2026-12-04"})
+    assert read_fm(f)["vistas"] == ["nota escrita a mano",
+                                    {"sujeto": "pca", "tipo": "theme", "fecha": "2026-12-04"}]
+
+
+def test_662_el_restamp_cobra_un_bloque_con_continuacion_sangrada(toy_vault):
+    # @inv INV-162
+    """#662 · AUD-683 — `salvedades_span` tenía su propia regla de bloque (bullets o blanco, sin
+    continuación sangrada): un bullet partido por `rewrap` hacía rehusar el re-estampado. Una sola
+    definición, `lib_blocks.in_caveats`; y el bullet se compara con su continuación, así que lo
+    que la continuación agregó a mano no se pierde (#453)."""
+    _con_txt(toy_vault, "sin el simbolo")
+    d = extraccion()
+    d["salvedades"] = ["la Fig. 3 es difícil de leer"]
+    dest = sembrar(toy_vault, d)
+    hv.harvest("test_star")
+    dest.write_text(dest.read_text(encoding="utf-8").replace(
+        "- la Fig. 3 es difícil de leer", "- la Fig. 3 es difícil\n  de leer"), encoding="utf-8")
+    d["salvedades"] = ["la Fig. 3 es difícil de leer", "la Tabla 2 está partida en dos páginas"]
+    (cfg.EXTRACCION / "test_star" / f"{BIB}.json").write_text(json.dumps(d), encoding="utf-8")
+    r = hv.restamp_salvedades("test_star")
+    body = dest.read_text(encoding="utf-8")
+    assert r["tocadas"] == [BIB] and r["rehusadas"] == [], r
+    assert "- la Fig. 3 es difícil de leer" in body and "la Tabla 2" in body
+    # la continuación que dice ALGO MÁS que el JSON es una corrección a mano: no se pierde
+    dest.write_text(body.replace("- la Fig. 3 es difícil de leer",
+                                 "- la Fig. 3 es difícil de leer\n  (corregido a mano: es la 4)"),
+                    encoding="utf-8")
+    d["salvedades"] += ["la Fig. 5 no tiene escala"]
+    (cfg.EXTRACCION / "test_star" / f"{BIB}.json").write_text(json.dumps(d), encoding="utf-8")
+    hv.restamp_salvedades("test_star")
+    assert "(corregido a mano: es la 4)" in dest.read_text(encoding="utf-8")
+
+
 def test_581_la_lectura_cierra_el_no_vista_de_su_sujeto_y_pisa_su_linea_de_estado(toy_vault, capsys):
     """#581 — quien escribe la lectura saca el `no_vista` del mismo sujeto (si no, la incoherencia
     que `load_no_vista` rechaza se re-crea sola), deja el de los otros, y la línea «_No leído
