@@ -3942,7 +3942,7 @@ def check_open_bounds(anchor_notes) -> list:
     header counted it («1 `acota` (0 resueltas)») and no category listed it, so a round that brought
     a new one back left it open for days with `lint` at rc 0. Same reader as the header
     (`condition_kind` + `condition_resolved`, on the link in force, #451): a chained `… ⟂ acota: …`
-    is open. SEV_CIERRE: backlog in the periodic pass, blocking with `--cierre`, like `stale_pairs`."""
+    is open. SEV_CIERRE: backlog in the periodic pass, blocking with `--cierre`, like `stale_pairs`.  @inv INV-79"""
     out: list = []
     for stem, _texto, ruta in sorted(anchor_notes):
         for fila in lb.verif_rows(ruta) or []:
@@ -4882,7 +4882,7 @@ def check_reference_own_page(stem: str, fm: dict, body_full: str, offset: int) -
     """`ref_pagina_propia` — a reference transcribed in a `## Vista` with the page where THIS paper
     prints its reference list (#647). `verify-citations` cannot see it: the source does «say» that
     page. A lone `p. N` inside the paper's own pages is the finding; without a page range the
-    candidate is listed as not evaluable. Ceiling: a reference without a «…» title is not seen."""
+    candidate is listed as not evaluable. Ceiling: a reference without a «…» title is not seen.  @inv INV-155"""
     out: list = []
     dentro = lb.in_view(body_full)
     rango = False                         # computed once, only for a note with a candidate
@@ -6789,7 +6789,7 @@ def check_page_only_locator(stem: str, body_full: str, offset: int, index: dict)
     """`localizador_solo_pagina` (#598, backlog) — the prose gives only «p. N» for a `[[bibcode]]`
     whose extraction places a fact on that page by section, figure, table or equation. Proposes
     that locator. Without a structural locator for the page in the extraction it is NOT debt
-    (abstracts, RNAAS, unnumbered books). Stamped sections stay out."""
+    (abstracts, RNAAS, unnumbered books). Stamped sections stay out.  @inv INV-155"""
     out: list = []
     estampada = False
     for i, ln in enumerate(body_full.split("\n")):
@@ -6926,7 +6926,7 @@ def check_comparative_view(stem: str, lines: list, paper_fms: dict) -> list:
     LATER than the paper or X's first author is absent from the paper's own `.txt` (the source cannot
     cite it); (b) `COMPARATIVA_RE` outside «…». Ceiling: without `.txt` only the year is checked; a
     method the source does not use is not looked for (measured ~50 % real); «las otras fuentes»
-    of BSS (signals, not papers) is a known false positive."""
+    of BSS (signals, not papers) is a known false positive.  @inv INV-86"""
     out: list = []
     propio = paper_fms.get(stem) or {}
     anio = _year(propio.get("year"))
@@ -8113,11 +8113,12 @@ def main(argv=()) -> int:
     # otro sujeto dejara el gate en rojo permanente. Un gate que se audita a mano dejó de ser un
     # gate.
     ap.add_argument("--cierre", nargs="?", const="", default=None, metavar="SLUG",
-                    help="modo cierre de operación: las seis categorías SEV_CIERRE cuentan "
-                         "para el exit —pares de verificación vencidos, cobertura de verificación "
-                         "(citas sin bloque), cabecera desincronizada de su hermano `.verif.md`, "
-                         "cita textual inventada (#318) y par (paper, tema) sin decidir (#558)— (sin el flag son backlog, la pasada "
-                         "periódica). Con un SLUG, "
+                    # AUD-491 — the list names the KEYS; tests/test_conteos_publicados.py crosses it
+                    help="modo cierre de operación: las seis categorías SEV_CIERRE "
+                         "—`stale_pairs` (pares vencidos), `unverified` (citas sin bloque), "
+                         "`verif_cabecera`, `cita_inventada` (#318), `par_tema_sin_decidir` (#558) "
+                         "y `acota_abierta` (#651)— cuentan para el exit (sin el flag son backlog, "
+                         "la pasada periódica). Con un SLUG, "
                          "sólo cuentan los de ese sujeto; la deuda ajena se reporta igual pero no "
                          "frena una operación que no la causó")
     args = ap.parse_args(list(argv))

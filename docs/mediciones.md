@@ -5172,3 +5172,20 @@ bibcode sin comillas (`--paper 2007A&A...469L..43U`, `--fuentes …`, y la nota
 `2008A&A...479..277B.md`): el shell corta en el `&` y manda el resto al fondo. Ahora van con
 `shlex.quote`. Queda fuera (otro módulo, misma familia): ~7 comandos impresos por `lint.py` con
 `{stem}`/`{bib}` sin comillas.
+
+## #658 — el contrato y los catálogos dicen lo que el lint y los escritores hacen (v1.415.56)
+
+Sin cambio de comportamiento: `lint.py` cambia sólo el texto del `--help` de `--cierre` y cuatro
+docstrings (marcas `@inv`), así que no se midió sobre la instancia. Lo medido es la red, sobre el
+template (`lint.collect()`: 165 categorías, 35 `SEV_BLOQUEANTE`, 6 `SEV_CIERRE`). **AUD-491 (3.ª
+vez):** de los cuatro portadores de la lista de `SEV_CIERRE`, tres estaban mal antes del fix: el
+help (decía «seis», nombraba cinco por descripción y ninguna clave), el Apéndice A («cinco», sin
+`acota_abierta` ni `stale_pairs`) y `CLAUDE.md` (nombraba seis, tres sin clave). `docs/lint.md` era
+el único al día. **AUD-637:** el Apéndice A no nombraba ninguna de las 35 bloqueantes por clave, y la
+lista omitía `bad_decision_value` (#636) —`not_evaluated` vivía en su propio párrafo y
+`alias_con_nota` dentro de «duplicado por identidad (D-19/#229)»—; ahora las 35 llevan su clave y
+el test las cruza en las dos direcciones. **AUD-658:** el mapa de INV-164 cruzaba sólo
+`SEV_BLOQUEANTE`; con las de cierre adentro, el test rompió con las 6 sin fila (no sólo
+`acota_abierta`). Las cinco que ya tenían invariante en la prosa (D-2) se mapean ahí, y
+`acota_abierta` amplía INV-79. Los huecos de AUD-662/659/576 amplían invariantes vigentes (INV-155,
+INV-86, INV-161, INV-137), con el test que ya los medía: ningún ID nuevo.

@@ -337,13 +337,6 @@ template en el tag»*, con el comando que ese tag trae.
   de 29 en la instancia, «según Donati et al.⏎(1997)»); los autores siguen siendo los de la línea,
   así que la mención y su `[[bibcode]]` en renglones distintos no se ven. Corre después del
   barrido (necesita el `first_author` de todos los papers).
-- **Localizador sólo-página** (#598, backlog): la prosa le pega a un `[[bibcode]]` sólo «(p. N)» y
-  la extracción de esa fuente ubica algo en esa página por sección, figura, tabla o ecuación
-  (`lib_quotes.structural_index`, un segmento del `linea` = un lugar). Muestra los candidatos como
-  **pista**, no como propuesta: el aviso es real 20/20, pero el candidato acierta 13/20 (a veces
-  el único es otra sección de la misma página); el localizador se confirma en el PDF. Sin estructural para esa página (resúmenes, libros sin
-  numeración) no se reporta. `contrast --cita` avisa lo mismo al emitir el fragmento, sin sustituir.
-  Medido en una bóveda real: 337 de 822 paréntesis sólo-página pegados a un `[[bibcode]]`.
 - **`.obsidian/` en la raíz del repo**: la bóveda se abrió mal (el grafo indexa el andamiaje);
   abrir `vault/` como vault y borrar ese directorio.
 - **Alias de más** (declarado en `stars.yaml` y que resuelve a otro objeto).
@@ -365,6 +358,13 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   No bloquea (el dato es verdadero); se cierra corrigiendo el localizador en la nota, lo que vence
   el ancla y la re-verificación vuelve con `ok`. Medido en una bóveda real: 7 de 40 pares
   `soportada` con algún localizador equivocado.
+- **Localizador sólo-página** (#598, `localizador_solo_pagina`): la prosa le pega a un `[[bibcode]]` sólo «(p. N)» y
+  la extracción de esa fuente ubica algo en esa página por sección, figura, tabla o ecuación
+  (`lib_quotes.structural_index`, un segmento del `linea` = un lugar). Muestra los candidatos como
+  **pista**, no como propuesta: el aviso es real 20/20, pero el candidato acierta 13/20 (a veces
+  el único es otra sección de la misma página); el localizador se confirma en el PDF. Sin estructural para esa página (resúmenes, libros sin
+  numeración) no se reporta. `contrast --cita` avisa lo mismo al emitir el fragmento, sin sustituir.
+  Medido en una bóveda real: 337 de 822 paréntesis sólo-página pegados a un `[[bibcode]]`.
 - **Pares de verificación vencidos** (D-4/D-20), por **par** y no por archivo: *sin verificar*,
   *vencido por edición* (el ancla no coincide), *vencido por fuente* (el archivo leído cambió),
   *fila huérfana* (la afirmación se borró). Bloquean con `--cierre` (R-1).

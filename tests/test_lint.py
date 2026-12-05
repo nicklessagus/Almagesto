@@ -12110,6 +12110,7 @@ def test_AUD566_567_607_un_motivo_que_no_es_motivo_no_abre_ninguna_escotilla():
 
 
 def test_598_localizador_solo_pagina_cuando_la_extraccion_ubica_esa_pagina():
+    # @inv INV-155
     """#598 — «(p. 4) [[b]]» cuando la extracción de b dice «§3.2, p. 4»: backlog con la propuesta.
     Sin estructural para esa página (resumen, libro sin numeración) no es deuda."""
     import lib_quotes as lq
@@ -12261,6 +12262,7 @@ def test_AUD657_un_par_es_bloque_y_fuente_y_en_la_VISTA_la_fuente_es_la_nota(toy
 # ── #636 · `decisiones[].decision` es vocabulario cerrado ────────────────────────────────────────
 
 def test_636_decision_fuera_de_vocabulario_bloquea_y_nombra_slug_y_clave(toy_vault):
+    # @inv INV-46, INV-24
     """Un `decision: descartada` (typo) lo ignoran en silencio los lectores que comparan contra
     `descartado`: el paper vuelve a ser core sin que nada lo diga. Los tres valores de D-52 pasan."""
     cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
@@ -12284,6 +12286,7 @@ def test_636_save_decisiones_rehusa_un_valor_fuera_de_vocabulario(toy_vault):
 
 
 def test_647_referencia_transcripta_con_la_pagina_de_la_lista_propia():
+    # @inv INV-155
     """#647 — «Título», venue, p. N con N dentro de las páginas del propio paper es la página de su
     lista de referencias. Medido en una instancia: 5 hits en 3 notas, los 5 reales. Ni el rango, ni
     la cita autor-año, ni la forma correcta (`lista de referencias, p. N` entre paréntesis), ni una
@@ -12326,6 +12329,7 @@ def test_655_sin_pages_el_rango_propio_es_el_IMPRESO_no_el_indice(toy_vault, mon
 
 
 def test_648_la_vista_que_compara_con_el_corpus_se_reporta():
+    # @inv INV-86
     """#648 — la vista dice lo que dice ESTA fuente. Medido en una instancia: 20 de 23 hits reales
     (los falsos: dos «las otras fuentes» de BSS y el aviso «No se compara acá»). Ni la frase entre
     «…», ni el aviso, ni un `[[X]]` anterior cuyo autor la fuente nombra, ni la segunda mano disparan."""
@@ -12343,6 +12347,7 @@ def test_648_la_vista_que_compara_con_el_corpus_se_reporta():
 
 
 def test_648_el_bibcode_anterior_cuyo_autor_la_fuente_no_nombra_se_reporta(tmp_path, monkeypatch):
+    # @inv INV-86
     """(a) por autor: un `[[X]]` anterior que la fuente no puede estar citando —su primer autor no
     aparece en el `.txt`— es la bóveda comparando. El que sí aparece (con tilde distinta) no."""
     (tmp_path / "s").mkdir()
@@ -12372,6 +12377,7 @@ def test_649_unverified_y_la_familia_del_bloque_declaran_la_poblacion_que_recorr
 
 
 def test_651_la_acota_sin_resolver_se_lista_y_bloquea_con_cierre(toy_vault, tmp_path, monkeypatch):
+    # @inv INV-79
     """La regla «una `acota` se resuelve sí o sí» no tenía red: sólo la cabecera la contaba. Con
     `--cierre` bloquea; la resuelta no sale, y la encadenada con una `acota` nueva sí (#451)."""
     import lib_blocks as lb

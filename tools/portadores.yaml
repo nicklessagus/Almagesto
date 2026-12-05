@@ -4464,3 +4464,14 @@ portadores:
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: "Escribe un `.txt` (D-18) y la copia scratch de una nota; no instala PDFs."
+  - issue: 658
+    regla: >-
+      La severidad de cada categoría se declara una vez, en `lint.collect`, y toda lista publicada de
+      las dos que frenan la nombra POR CLAVE: `SEV_CIERRE` en el help de `--cierre`, `CLAUDE.md`,
+      `docs/lint.md` y el Apéndice A de `docs/operacion.md` (con su número), `SEV_BLOQUEANTE` en el
+      Apéndice A, y las dos en el mapa categoría → invariante del contrato (INV-164). Los portadores
+      fuera de `scripts/`/`tools/` son prosa y los cruzan `tests/test_conteos_publicados.py` y
+      `tests/test_contrato_cobertura.py`; en el código no hay otro.
+    funcion: lint.collect
+    patron: 'SEV_CIERRE|SEV_BLOQUEANTE'
+    consumidores: []

@@ -1281,7 +1281,7 @@ receta dice *«re-ingestar, o migrar con el template en el tag vX»* (`cfg.retir
 a mano. No mira las `SECCIONES_ESTAMPADAS` (#214), y la exención no alcanza a `## Vista — <sujeto>`.
 
 **El cierre toma el SUJETO: `python scripts/lint.py --cierre <slug>` (R-1, #121).** Sin flag, las
-seis `SEV_CIERRE` —pares vencidos (D-4/D-20), cobertura y cabecera de verificación, `cita_inventada`
+seis `SEV_CIERRE` —`stale_pairs` (D-4/D-20), `unverified`, `verif_cabecera`, `cita_inventada`
 (#318), `par_tema_sin_decidir` (#558), `acota_abierta` (#651)— son **backlog** (el «stale», por las
 anclas de los bloques, #445); con `--cierre` **bloquean** — un par sin verificar es no haber terminado (D-5). Con el slug, el alcance son
 las notas del sujeto (ficha/concepto + papers, con los retro-linkeados); ⚠ **el reporte no se

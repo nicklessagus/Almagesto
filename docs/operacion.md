@@ -2328,34 +2328,44 @@ se trabaja con `maintain`). No existe "informativo" (AUD-207): lo declarado-y-re
 - **Cada categoría declara su población** (INV-40): `> sobre 412 notas de vault/wiki/`. Un `(0)` no
   distingue *«miré todo y no hay nada»* de *«no miré nada»*.
 
-**Bloqueantes** (0 para cerrar; detalle y migradores en `docs/lint.md`): wikilinks rotos ·
-frontmatter no parseable o con forma inválida ·
-papers retractados · páginas huérfanas (el `index.md` y la matriz, estampados, NO cuentan como link entrante, #249)
-· contradicciones ground-truth↔ficha, campo por campo (#70) · masa inconsistente con la m·sini
-implícita · `thesis_links` sin página destino · `disputes` mal formadas, con `ref` sin destino o en
-schema viejo (#71) · schemas retirados (`topics:`, `busqueda:`, `bearing`, `symbols_lost`/
-`fulltext_layout`, `## Extracción (LLM)` sin `vistas[]`) · `role` fuera del vocabulario ·
-incoherencia `vistas[]` ↔ cuerpo · juicio de triage en `build/` (pre-1.9.0) · fila de tabla con más
-celdas que su encabezado (#227) · registro ilegible (AUD-131) · veredicto `no-soportada`/
-`contradice` sin resolver (#91) · bloque de verificación con plantilla vieja · `Hash fuente` sin
-prefijo (#117) · duplicado por identidad (D-19/#229) · `inferencia` sin premisas (D-42) · fuente
-retractada citada sin la marca `⛔retractada` (D-47) · `pdf_source`/`fulltext_source` fuera de
-vocabulario (#296) · `pdf_source` de editor con `eprint_version` (#383) · extracción en `build/`
-(pre-#311) · paper sin `## Abstract` (#124/#277) · paper sin destino (D-23) · `status` de hipótesis
-fuera del vocabulario (D-37) · `sources:` sin `via`/`motivo` (#111) o con autor/año que Crossref
-desmiente (#353) · par nota↔`.verif.md` roto (#344: tabla adentro, cabecera sin hermano, hermano
-huérfano) · lente vacía (ningún paper puede ser core) · mismo bibcode con `.txt` distinto entre
-slugs (D-18/D-20) · driver `merge=ours` registrado (#390) · `bibtex` sin `bibtex_source` (#397)
-o a la vez con `sin_bibtex` (#475) — la lista `SEV_BLOQUEANTE` de
-`scripts/lint.py` (AUD-237): si agregás una, va acá.
+**Bloqueantes** (0 para cerrar; detalle y migradores en `docs/lint.md`), cada una con su clave:
+chequeo que no pudo correr (`not_evaluated`, D-43) · wikilinks rotos (`broken`) · frontmatter no
+parseable o con forma inválida (`fm_broken`) · papers retractados (`retracted`) · páginas huérfanas
+(`orphans`; el `index.md` y la matriz, estampados, NO cuentan como link entrante, #249) ·
+contradicciones ground-truth↔ficha, campo por campo (`contradictions`, #70) · masa inconsistente con
+la m·sini implícita (`mass_issues`) · `thesis_links` sin página destino (`dangling_thesis`) ·
+`disputes` mal formadas (`bad_disputes`, #71) o con `ref` sin destino (`dangling_disputes`) ·
+schemas retirados (`schema_retirado`, #624: `topics:`, `busqueda:`, `bearing`, `symbols_lost`/
+`fulltext_layout`, `## Extracción (LLM)` sin `vistas[]`, `planets[].disputes[]`, la tabla de
+verificación dentro de la nota o con plantilla vieja, juicio de triage o extracción en `build/`) ·
+`role` y todo campo de vocabulario cerrado del paper —`unidad_cita`, `pending_source`,
+`pdf_source`/`fulltext_source` (#296)— fuera de su lista (`bad_roles`) · incoherencia `vistas[]` ↔
+cuerpo (`vistas_vs_cuerpo`) · fila de tabla con más celdas que su encabezado (`forma_rota`, #227) ·
+registro ilegible (`registro_ilegible`, AUD-131) · veredicto `no-soportada`/`contradice` sin
+resolver (`verif_sin_resolver`, #91) · `Hash fuente` sin prefijo (`verif_sin_archivo`, #117) ·
+duplicado por identidad (`identidad_dup`, D-19) o alias de `versions[]` con nota propia
+(`alias_con_nota`, #229) · `inferencia` sin premisas (`infer_sin_premisas`, D-42) · fuente
+retractada citada sin la marca `⛔retractada` (`prosa_retractada`, D-47) · `pdf_source` de editor con
+`eprint_version` (`pdf_source_contradictorio`, #383) · paper sin `## Abstract` (`sin_abstract`,
+#124/#277) · paper sin destino (`sin_destino`, D-23) · `status` de hipótesis fuera del vocabulario
+(`bad_status`, D-37) · `decisiones[].decision` del registro fuera del vocabulario
+(`bad_decision_value`, #636) · `sources:` sin `via`/`motivo` (`bad_sources`, #111) o con autor/año
+que Crossref desmiente (`fuente_metadata_falsa`, #353) · par nota↔`.verif.md` roto (#344: cabecera
+sin hermano `verif_sin_hermano`, hermano huérfano `verif_huerfano`; la tabla adentro es schema
+retirado) · lente vacía, ningún paper puede ser core (`lente_rota`) · mismo bibcode con `.txt`
+distinto entre slugs (`divergent_txt`, D-18/D-20) · driver `merge=ours` registrado (`merge_ours`,
+#390) · `bibtex` sin `bibtex_source` (`bibtex_sin_fuente`, #397) o junto a su hueco declarado
+(`bibtex_hueco_contradictorio`, #475) — la lista `SEV_BLOQUEANTE` de `scripts/lint.py` (AUD-237): si
+agregás una, va acá con su clave (la cruza
+`tests/test_conteos_publicados.py::test_la_enumeracion_de_bloqueantes_del_apendice_A_es_SEV_BLOQUEANTE`).
 
 **La fuga de implementación** (regla #0) es **WARN**: heurística de alta señal, cada hit se revisa
 a mano. No mira las `SECCIONES_ESTAMPADAS` (#214), y la exención no alcanza a `## Vista — <sujeto>`.
 
 **El cierre toma el SUJETO: `python scripts/lint.py --cierre <slug>` (R-1, #121).** Un solo detector,
-dos severidades: sin flag, las cinco categorías `SEV_CIERRE` —pares de verificación vencidos
-(D-4/D-20), cobertura (`unverified`), cabecera del bloque (`verif_cabecera`), `cita_inventada`
-(#318) y `par_tema_sin_decidir` (#558)— reportan como **backlog** (pasada periódica — y la nota «stale» lo es por el **conjunto
+dos severidades: sin flag, las seis categorías `SEV_CIERRE` —pares de verificación vencidos
+(`stale_pairs`, D-4/D-20), cobertura (`unverified`), cabecera del bloque (`verif_cabecera`),
+`cita_inventada` (#318), `par_tema_sin_decidir` (#558) y `acota_abierta` (#651)— reportan como **backlog** (pasada periódica — y la nota «stale» lo es por el **conjunto
 de anclas** de sus bloques citables, #445: la línea en blanco que el propio lint pide no dispara);
 con `--cierre` **bloquean** — un par sin
 verificar significa que no terminaste (D-5: la nota nace 100% verificada, así que "citas sin bloque"

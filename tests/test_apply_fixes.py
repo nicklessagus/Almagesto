@@ -821,6 +821,7 @@ def test_578_un_fix_sin_viejo_ni_despues_de_no_es_una_insercion(tmp_path):
 
 @pytest.mark.parametrize("viejo", ["## Stitching", "# C"])
 def test_619_nuevo_null_borra_SOLO_un_bloque_entero(tmp_path, viejo):
+    # @inv INV-137
     """#619 · AUD-576 — por la rama exacta, `nuevo: null` borraba una línea que no es bloque de
     `split_blocks` (un encabezado): la red de pares no lo ve porque no lleva cita."""
     res, nota = _corre(tmp_path, [{"n": 1, "viejo": viejo, "nuevo": None, "retira": []}])

@@ -244,6 +244,7 @@ def test_580_la_CLI_AVISA_las_filas_sin_bloque_y_calla_si_no_hay(tmp_path, capsy
 
 
 def test_595_la_fuente_sin_archivo_no_lanza_juez_y_su_veredicto_ya_esta_escrito(tmp_path, monkeypatch):
+    # @inv INV-161
     """#595 — sin PDF ni `.txt` el veredicto es `no verificable por extracción` (#223); el generador
     lanzaba igual un juez que improvisaba desde el `## Abstract` y la barrera lo dejaba pasar."""
     import check_verify_fanout as cvf

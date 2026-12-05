@@ -15,14 +15,14 @@ import trace_invariants as ti
 
 RAIZ = Path(__file__).resolve().parent.parent
 CONTRATO = RAIZ / "docs" / "contrato.md"
-MAPA_TITULO = "#### Mapa: categoría bloqueante → invariante"
+MAPA_TITULO = "#### Mapa: categoría que frena → invariante"
 FILA_MAPA = re.compile(r"^\|\s*`([a-z_]+)`\s*\|\s*(INV-\d{2,3}(?:\s*,\s*INV-\d{2,3})*)\s*\|")
 
 
 def _mapa() -> dict:
     """`{clave: [INV-nn, …]}` de la tabla de §3.L. Sólo las filas de ESA tabla."""
     texto = CONTRATO.read_text(encoding="utf-8")
-    assert MAPA_TITULO in texto, "el contrato ya no publica el mapa categoría bloqueante → invariante"
+    assert MAPA_TITULO in texto, "el contrato ya no publica el mapa categoría que frena → invariante"
     tramo = texto.split(MAPA_TITULO, 1)[1]
     tramo = re.split(r"^#{2,4}\s", tramo, maxsplit=1, flags=re.M)[0]
     out: dict = {}
@@ -33,19 +33,23 @@ def _mapa() -> dict:
     return out
 
 
-# ── INV-164 · toda categoría bloqueante tiene un invariante que la exige (AUD-439) ────────────────
+# ── INV-164 · toda categoría que frena tiene un invariante que la exige (AUD-439, AUD-658) ───────
 
-def test_toda_categoria_BLOQUEANTE_tiene_un_invariante_vivo_que_la_exige(toy_vault):
+def test_toda_categoria_que_FRENA_tiene_un_invariante_vivo_que_la_exige(toy_vault):
     # @inv INV-164
     """AUD-439 (D-7/D-11): cuatro bloqueantes frenaban el cierre sin invariante que lo exigiera, y
     nada lo decía — la lista de `SEV_BLOQUEANTE` crecía por un lado y el contrato por otro. El cruce
-    va en las DOS direcciones: una bloqueante nueva sin fila en el mapa rompe acá, y una fila que
-    nombra una categoría que ya no bloquea (o un invariante que no existe o se retiró) también."""
-    bloqueantes = {c.clave for c in lint.collect().categorias if c.severidad == lint.SEV_BLOQUEANTE}
-    assert bloqueantes, "sin bloqueantes el cruce no mide nada (no evaluado ≠ verde)"
+    va en las DOS direcciones: una categoría nueva que frena sin fila en el mapa rompe acá, y una fila
+    que nombra una categoría que ya no frena (o un invariante que no existe o se retiró) también.
+
+    AUD-658 (D-2): el cruce miraba sólo `SEV_BLOQUEANTE`, y `acota_abierta` (#651) entró como
+    `SEV_CIERRE` sin invariante — la severidad del gate que corren los skills (`lint --cierre`)."""
+    frenan = {c.clave for c in lint.collect().categorias
+              if c.severidad in (lint.SEV_BLOQUEANTE, lint.SEV_CIERRE)}
+    assert frenan, "sin categorías que frenen el cruce no mide nada (no evaluado ≠ verde)"
     mapa = _mapa()
-    assert sorted(bloqueantes - set(mapa)) == [], "bloqueantes sin invariante en el mapa de §3.L"
-    assert sorted(set(mapa) - bloqueantes) == [], "el mapa nombra categorías que no son bloqueantes"
+    assert sorted(frenan - set(mapa)) == [], "categorías que frenan sin invariante en el mapa de §3.L"
+    assert sorted(set(mapa) - frenan) == [], "el mapa nombra categorías que no frenan"
     registro = ti.parse_contrato(CONTRATO.read_text(encoding="utf-8"))
     malos = [f"{k} → {i}" for k, invs in mapa.items() for i in invs
              if i not in registro or ti.is_retired(registro[i])]
@@ -79,7 +83,8 @@ OTROS_ESCRITORES = {
     "query_ads.main": "build/<slug>/ads.json",
     "repaginate.write_round": "el paquete de la ronda (fuera de raw/)",
     "reverify_subset.main": "la salida que pide `--json`",
-    "verify_fanout.write_round": "el manifiesto de la ronda (build/)",
+    "verify_fanout.write_round": "el directorio de la ronda (build/): manifiesto, prompts y el JSON de "
+                                 "veredicto de la fuente sin PDF ni `.txt` (#595, INV-161)",
     "refresh_issues.main": "tools/issues.json",
 }
 _ESCRITURAS = {"write_text_atomic", "write_text", "rename", "unlink", "replace", "dump", "rmtree"}

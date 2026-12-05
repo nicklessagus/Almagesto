@@ -26,6 +26,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 import lint
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -66,6 +68,64 @@ def test_los_conteos_de_categorias_que_la_doc_publica_salen_del_codigo(toy_vault
     assert f"({n_cat} categorías, {n_bloq} bloqueantes, {n_con_cierre} con `--cierre`)" in contrato, (
         f"INV-41 publica un conteo que ya no es el del código: hoy son {n_cat} categorías, "
         f"{n_bloq} bloqueantes y {n_con_cierre} con `--cierre`")
+
+
+#: AUD-491 (third time) · AUD-637 — the published LISTS of the two severities that stop, not just
+#: their counts. Each carrier wrote its list by hand and every new category left one behind:
+#: four → five → six `SEV_CIERRE`, and `bad_decision_value` missing from the Appendix A blockers.
+NUMEROS = {"cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
+LISTA_CIERRE = re.compile(r"\b(\w+)\s+(?:categorías\s+)?`?SEV_CIERRE`?\s+—(.+?)—", re.S)
+CLAVE = re.compile(r"`([a-z_]+)`")
+
+
+def _named(texto: str, todas: set) -> set:
+    """Category keys written between backticks; any other backticked word is not a key."""
+    return set(CLAVE.findall(texto)) & todas
+
+
+def test_las_listas_de_SEV_CIERRE_publicadas_nombran_exactamente_las_del_codigo(toy_vault, capsys):
+    # @inv INV-41
+    """AUD-491 — reopened three times: `--cierre` grew a category and the help, `CLAUDE.md`,
+    `docs/lint.md` and the Appendix A of `docs/operacion.md` each kept their own count and list
+    («seis» naming five, «cinco» naming five). Each carrier must hold ONE list, naming by key exactly
+    `SEV_CIERRE` and saying how many."""
+    cats = lint.collect().categorias
+    todas = {c.clave for c in cats}
+    cierre = {c.clave for c in cats if c.severidad == lint.SEV_CIERRE}
+    with pytest.raises(SystemExit):
+        lint.main(["--help"])
+    fuentes = {"help de `lint.py --cierre`": capsys.readouterr().out}
+    for rel in ("CLAUDE.md", "docs/lint.md", "docs/operacion.md"):
+        fuentes[rel] = (RAIZ / rel).read_text(encoding="utf-8")
+    malos = []
+    for donde, texto in fuentes.items():
+        listas = LISTA_CIERRE.findall(texto)
+        if len(listas) != 1:
+            malos.append(f"{donde}: {len(listas)} listas «N `SEV_CIERRE` —…—» (se espera una)")
+            continue
+        numero, lista = listas[0]
+        nombradas = _named(lista, todas)
+        if nombradas != cierre:
+            malos.append(f"{donde}: faltan {sorted(cierre - nombradas)}, sobran {sorted(nombradas - cierre)}")
+        if NUMEROS.get(numero.lower()) != len(cierre):
+            malos.append(f"{donde}: dice «{numero}» y el código tiene {len(cierre)}")
+    assert malos == [], "\n".join(malos)
+
+
+def test_la_enumeracion_de_bloqueantes_del_apendice_A_es_SEV_BLOQUEANTE(toy_vault):
+    # @inv INV-41
+    """AUD-637 (family of AUD-237) — `CLAUDE.md` sends the reader to the Appendix A for «la
+    enumeración completa», and the list ends with «si agregás una, va acá»: #636 added
+    `bad_decision_value` and did not. The list names each blocker by key, both directions."""
+    texto = (RAIZ / "docs" / "operacion.md").read_text(encoding="utf-8")
+    m = re.search(r"^\*\*Bloqueantes\*\* \(0 para cerrar.*?(?=\n\n)", texto, re.S | re.M)
+    assert m, "el Apéndice A ya no publica la enumeración «**Bloqueantes** (0 para cerrar …)»"
+    cats = lint.collect().categorias
+    todas = {c.clave for c in cats}
+    bloq = {c.clave for c in cats if c.severidad == lint.SEV_BLOQUEANTE}
+    nombradas = _named(m.group(0), todas)
+    assert sorted(bloq - nombradas) == [], "bloqueantes que el Apéndice A no enumera"
+    assert sorted(nombradas - bloq) == [], "el Apéndice A enumera como bloqueantes claves que no lo son"
 
 
 def test_el_golden_del_lint_TIENE_todas_las_categorias(toy_vault):
