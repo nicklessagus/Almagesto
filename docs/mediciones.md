@@ -5281,3 +5281,12 @@ griega) que el `.txt` rinde distinto (`¼` por `=`, `v0:05` por `<0.05`, `∼` p
 palabra cambiada. Caen donde caían sin acusar: 42 vistas a «no evaluable», 4 a «no está en el
 `.txt`», 1 a «la fuente sí la dice, el `.txt` la parte». `0` alteradas, rc 0, igual que antes.
 
+
+## #660 (cont.) — el test que leía el `stars.yaml` real (v1.415.62)
+
+Lo midió la Tesis al validar v1.415.58: `test_declared_pdf_sources_junta_lo_declarado_…` parcheaba
+`load_themes` pero no `load_stars`, y `config_items` lee también el `extra_core` de estrellas
+(#479): en la instancia levantaba un `extra_core` con `pdf_source: eprint` y el dict salía con una
+clave de más (en el template pasaba porque la semilla no declara `pdf_source`). Barrido de los
+tests que parchean `load_themes` sin `load_stars`: dos; el otro (`test_discover::test_preview_theme_slug_desconocido`)
+no pasa por `config_items`.

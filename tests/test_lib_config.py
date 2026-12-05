@@ -3143,6 +3143,9 @@ def test_declared_pdf_sources_junta_lo_declarado_y_rechaza_lo_que_no_es_vocabula
     trajo el usuario, y el valor NO es re-derivable para esa población. Un valor fuera del
     vocabulario cerrado NO se escribe: caería por el `else` de todo `== "eprint"` en silencio
     (#296), que es justo lo que el campo decide."""
+    # #660 — `config_items` also reads the `extra_core` of stars (#479): without this the test
+    # read the vault's REAL `stars.yaml` and failed on an instance that declares `pdf_source` there.
+    monkeypatch.setattr(cfg, "load_stars", lambda: {})
     monkeypatch.setattr(cfg, "load_themes", lambda: {
         "ica-ruido": {"sources": [{"key": "1997Wentzell", "pdf_source": "publisher"},
                                   {"key": "2000Ikeda", "pdf_source": "revista"},
