@@ -4413,3 +4413,21 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Define `pdf_page_count`; `strip_cover_command` arma un rango de ÍNDICE para `mutool`, que es lo que pide."
+  - issue: 656
+    regla: >-
+      En la `## Vista` de una nota de paper la extracción no es testigo (#634, INV-171), así que el
+      `txt_acusa` de una cita copiada es el `.txt` contra LA NOTA (`en_extraccion: []`): no cuenta
+      como «sólo respaldada por la extracción» (#341) ni se imprime «la extracción dice». Lo decide
+      UNA lectura para los dos gates (`extraction_witnessed`, #324).
+    funcion: lib_quotes.extraction_witnessed
+    patron: 'extraction_witnessed|en_extraccion|solo_extraccion|txt_acusa'
+    consumidores:
+      - modulo: scripts/contrast.py
+        estado: usa
+        motivo: "`validar` cuenta `solo_extraccion` y nombra quién dice la cola del `txt_acusa` con el predicado."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "El mensaje de `txt_acusa` en `cita_txt_discrepa` nombra quién dice la cola con el predicado."
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Sólo re-exporta los nombres de `lib_quotes`; no lee veredictos."

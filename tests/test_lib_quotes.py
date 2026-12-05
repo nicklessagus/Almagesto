@@ -881,6 +881,7 @@ def test_454_la_cita_que_la_MAQUINA_copio_de_la_extraccion_no_se_juzga_contra_el
     fuentes = {"citado": cfg.fulltext_readings("citado")}
     assert cfg.quote_verdict(CITA_324, ["citado"], {"citado"}, fuentes)[0] == "txt_degradado", \
         "re-tipeada por el sintetizador: la extracción SÍ es testigo (#315)"
+    assert cfg.extraction_witnessed(*cfg.quote_verdict(CITA_324, ["citado"], {"citado"}, fuentes))
     assert cfg.quote_verdict(CITA_324, ["citado"], {"citado"}, fuentes,
                              copiada=True)[0] == "sin_testigo_propio", \
         "copiada por la máquina DE la extracción: no hay testigo independiente"
@@ -893,6 +894,7 @@ def test_454_la_cita_que_la_MAQUINA_copio_de_la_extraccion_no_se_juzga_contra_el
 
 
 def test_634_la_extraccion_tampoco_ACUSA_a_la_cita_copiada(toy_vault):
+    # @inv INV-171
     """⛔ #634 — corregir una `## Vista` contra el PDF la deja distinta de su JSON a propósito: el
     JSON, del que se copió, no es testigo ni para aprobarla ni para acusarla. Antes, el prefijo
     presente y la cola distinta en la extracción la daban `alterada` (bloqueante) y frenaban
@@ -909,9 +911,11 @@ def test_634_la_extraccion_tampoco_ACUSA_a_la_cita_copiada(toy_vault):
                              copiada=True)[0] == "no_verbatim", "backlog firmable, nunca bloqueante"
     # el `.txt` sí puede acusarla: trae el arranque y sigue distinto en prosa (#333)
     _txt_324("acusa", f"prosa. {base} but the page goes on differently here. más.")
-    assert cfg.quote_verdict(corregida, ["acusa"], {"acusa"},
-                             {"acusa": cfg.fulltext_readings("acusa")},
-                             copiada=True)[0] == "txt_acusa"
+    ver, det = cfg.quote_verdict(corregida, ["acusa"], {"acusa"},
+                                 {"acusa": cfg.fulltext_readings("acusa")}, copiada=True)
+    assert ver == "txt_acusa"
+    # #656 — y es el `.txt` contra LA NOTA: la extracción no la respaldó (#341 no la cuenta)
+    assert not cfg.extraction_witnessed(ver, det) and det["en_extraccion"] == []
     # sin `.txt` (o con OCR) y todavía en su extracción: la copia, firmable (#516)
     assert cfg.quote_verdict(corregida, ["ocr"], {"ocr"}, {}, copiada=True)[0] == "sin_testigo_propio"
     assert cfg.quote_verdict(corregida, ["nadie"], {"nadie"}, {}, copiada=True)[0] == "no_evaluable"

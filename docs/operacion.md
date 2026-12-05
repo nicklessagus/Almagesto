@@ -1760,11 +1760,14 @@ re-extraer el `.txt`.
    de «…» no se toca. El lint lo levanta como backlog (`notacion_cruda`); el prompt del extractor ya
    pide `$…$` y tildes, así que la fila nueva no debería traerla.
    ⛔ **Y la extracción es testigo de lo que el SINTETIZADOR re-tipeó, nunca de lo que la MÁQUINA
-   copió de ella (#454):** el bloque de salvedades de una `## Vista` lo estampa `harvest_views`
-   desde el JSON, así que ahí el testigo y el juzgado son el mismo archivo y el paso 2 la aprueba
-   **siempre** —medido: una cita que la fuente no dice, publicada con `lint` rc 0 y `contrast
-   --validar` rc 0—. Ahí el único testigo independiente es el `.txt`; si calla, sale **no
-   evaluable con su motivo** y con la marca `⚠verificar en el PDF`, nunca «pasa».
+   copió de ella (#454/#634):** toda la `## Vista` de una nota de paper (con sus `### Lente`, no
+   sólo el bloque de salvedades) la estampa `harvest_views` desde el JSON, así que ahí el testigo y
+   el juzgado son el mismo archivo y el paso 2 la aprueba **siempre** —medido: una cita que la
+   fuente no dice, publicada con `lint` rc 0 y `contrast --validar` rc 0—. Ahí la extracción **no
+   aprueba ni acusa** (ni cola divergente, ni prefijo de PDF reemplazado): sólo enruta, y el único
+   juez es el `.txt` de su fuente; si calla, sale **no evaluable con su motivo** y con la marca
+   `⚠verificar en el PDF`, nunca «pasa». Por eso en la vista `cita_inventada` es inalcanzable y lo
+   que el `.txt` acusa es backlog, nunca cierre (INV-171).
    ⛔ **La cita se verifica contra la EXTRACCIÓN, no contra el `.txt`** (#315/#317): es la
    transcripción hecha leyendo el PDF, y con el `.txt` de juez la señal era 2 de 17 y 0 de 35.
    Bloquea con **evidencia positiva** (#318/#321) —la frase bajo **otro** bibcode (atribución), o un

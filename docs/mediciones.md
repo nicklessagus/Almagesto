@@ -5141,3 +5141,16 @@ Contra los 239 papers con `pages` declaradas, el respaldo coincide en 168 (+3 a 
 en 16 y de los 52 que
 difieren, 42 son PDF preprint numerado desde 1 (el respaldo describe el documento en disco) y 10
 otros (suplementos de Nature/Science numerados aparte, portada sin número).
+
+## #656 — la extracción como testigo en la vista de paper; qué es un par (v1.415.54)
+
+Copia de la Tesis en `eafb6a4b` (PDFs sin bajar: `GIT_LFS_SKIP_SMUDGE`, así que los pares vencen
+«por fuente» igual en los dos estados), v1.415.50 contra v1.415.54. `contrast --validar` sobre
+16 303 citas: «sólo respaldadas por la extracción» **316 → 197**. Las 119 que salen son
+exactamente los `txt_acusa` de notas de paper, y su mensaje pasa de «la extracción dice» a «la nota
+dice». Los 8 `txt_acusa` de fichas y conceptos no cambian. `alteradas` 0, `copiadas` 2723 y
+`discrepan` 2851 quedan igual. En el lint ningún conteo cambia: 111 mensajes de `cita_txt_discrepa`
+pasan a «la nota dice»; los otros 8 los exime el lint por `.txt` OCR (#220).
+`INV-170`/`INV-171` enuncian conducta vigente y no cambian ningún veredicto. La consecuencia de
+INV-170 es la que se midió en #635 (pares de `papers/` 0 → 31 263, `--cierre` global rc 0 → 1) y
+el usuario la aceptó (decisión A, 2026-11-08).

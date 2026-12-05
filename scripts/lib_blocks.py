@@ -810,6 +810,8 @@ def pairs_of(body: str, own: str = "") -> list[Pair]:
     ⛔ #635 — `own` es el bibcode que la nota de paper ES (`cfg.note_own_bibcode`): dentro de su
     `## Vista` se SUMA a los del bloque (`cfg.with_own_bibcode`, #373/#394), nunca los reemplaza.
     Sin él la sección que `verify-citations` contrasta daba 0 pares. Desde una ruta, `note_pairs`.
+
+    @inv INV-170
     """
     dentro = in_view(body) if own else None
     salvedad = in_caveats(body) if own else None

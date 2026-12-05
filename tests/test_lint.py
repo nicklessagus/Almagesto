@@ -12240,6 +12240,23 @@ def test_635_la_nota_de_paper_con_VISTA_y_sin_verificar_debe_verificacion(toy_va
     assert any(s == bib for s, _m in lint.collect().por_clave("unverified").items)
 
 
+def test_AUD657_un_par_es_bloque_y_fuente_y_en_la_VISTA_la_fuente_es_la_nota(toy_vault):
+    # @inv INV-170
+    """AUD-657 — qué es un par (INV-170): (bloque, fuente), con la fuente escrita en el bloque o en
+    su caption y, en la `## Vista` de una nota de paper, además el bibcode que la nota ES. La
+    consecuencia que #635 midió y el usuario aceptó (decisión A, 2026-11-08): la vista sin verificar
+    frena `lint --cierre` de su sujeto. La misma oración fuera de la vista no es par."""
+    bib = "2019Own"
+    for seccion, deudores in (("## Notas", []), ("## Vista — Estrella Test", [bib])):
+        mk_note(cfg.PAPERS, bib, {"bibcode": bib, "tags": ["paper"], "stars": ["Estrella Test"]},
+                f"# p\n\n{seccion}\n\nEl período es de 34 días según la Tabla 2.\n")
+        res = lint.collect(cierre=True, slug="test_star")
+        cat = res.por_clave("unverified")
+        assert cat.severidad == lint.SEV_CIERRE
+        assert [s for s, *_ in res.en_alcance(cat)] == deudores, seccion
+    assert cat in res.bloquean()
+
+
 # ── #636 · `decisiones[].decision` es vocabulario cerrado ────────────────────────────────────────
 
 def test_636_decision_fuera_de_vocabulario_bloquea_y_nombra_slug_y_clave(toy_vault):

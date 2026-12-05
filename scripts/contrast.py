@@ -451,25 +451,30 @@ def validar(nota: pathlib.Path, *, mostrar: bool = True) -> dict:
                 continue
             firmala = cfg.reviewed_quote_entry(candidatos, cita) \
                 if ver in cfg.QUOTE_REVIEWABLE else ""
-            if ver in ("txt_degradado", "txt_acusa"):
+            testigo = cfg.extraction_witnessed(ver, det)
+            if testigo:
                 # #341 — aprobada por UN SOLO TESTIGO: la extracción de su fuente la dice y el
                 # `.txt` de esa misma fuente no. Se cuenta acá, antes del `continue`, porque el
                 # veredicto es correcto y aun así la población que lo lleva tiene que ser visible.
+                # #656 — la cita copiada de una `## Vista` no: ahí la extracción no es testigo.
                 out["solo_extraccion"] += 1
             if ver == "txt_acusa":
                 # #333 — y de esas, la que el OTRO lector contradice: no es un hallazgo bloqueante
                 # (el `.txt` es índice degradado, #205) y tampoco es silencio. #341 — y como la
                 # divergencia es decidible, sale con la MARCA armada: no hace falta mecanismo nuevo,
                 # `⚠verificar en el PDF` ya existe y tiene justo las propiedades que hacen falta.
+                # #656 — en la vista la cola es de LA NOTA, no de una extracción (#634).
+                quien = "la extracción" if testigo else "la nota"
                 out["discrepan"].append(
                     (b.first_line, f"{corte} — el `.txt` de {det['bib']} trae el mismo arranque y "
-                                   f"sigue distinto: dice {cfg.quote_fragment(det['cola_txt'], 70, lead=True)} donde la "
-                                   f"extracción dice {cfg.quote_fragment(det['cola_cita'], 70, lead=True)}. Son DOS lecturas "
-                                   f"del mismo PDF —`pdftotext` y un LLM— y la fuente es el PDF: "
-                                   f"andá a la página (#333){firmala}",
+                                   f"sigue distinto: dice {cfg.quote_fragment(det['cola_txt'], 70, lead=True)} donde "
+                                   f"{quien} dice {cfg.quote_fragment(det['cola_cita'], 70, lead=True)}. "
+                                   + ("Son DOS lecturas del mismo PDF —`pdftotext` y un LLM— y la "
+                                      if testigo else "La ")
+                                   + f"fuente es el PDF: andá a la página (#333){firmala}",
                      cfg.verificar_pdf_mark(
-                         f"el `.txt` de {det['bib']} sigue {cfg.quote_fragment(det['cola_txt'], lead=True, trail=True)} y la "
-                         f"extracción {cfg.quote_fragment(det['cola_cita'], lead=True)}")))
+                         f"el `.txt` de {det['bib']} sigue {cfg.quote_fragment(det['cola_txt'], lead=True, trail=True)} y "
+                         f"{quien} {cfg.quote_fragment(det['cola_cita'], lead=True)}")))
             if ver == "extraccion_vieja":
                 # #437 — la extracción describe un PDF reemplazado: su cola distinta es la redacción
                 # del preprint, no evidencia contra el documento en disco. Y el `.txt` nuevo calla,
@@ -874,8 +879,8 @@ def validar_todo(slug: str | None = None) -> int:
     ambito = f"las notas de `{slug}`" if slug else "toda la bóveda"
     cfg.print_seguro(f"\n> sobre {len(notas)} nota(s) de {ambito} · {citas} cita(s) «…» · "
                      f"{no_eval} no evaluable(s) (sin extracción en disco, o la extracción calla) · "
-                     f"{solo_ext} sólo respaldada(s) por la extracción, "
-                     f"{len(discrepan) - copiadas} de ellas con el `.txt` en contra · "
+                     f"{solo_ext} sólo respaldada(s) por la extracción · "
+                     f"{len(discrepan) - copiadas} con el `.txt` en contra · "
                      f"{copiadas} copiada(s) por la máquina de la extracción y sin testigo propio "
                      f"(#454/#634)"
                      + (f" · {resueltas} declarada(s) y resuelta(s): en el `log` (#386/#387) o "
@@ -927,8 +932,10 @@ def validar_todo(slug: str | None = None) -> int:
                          f"extracción y el `.txt` no dice: NO EVALUABLES con su motivo (D-43), con "
                          f"la marca arriba. No mueve el rc; se cierran en la página del PDF")
     if len(discrepan) > copiadas:
-        cfg.print_seguro(f"  ⚠ y en {len(discrepan) - copiadas} de ésas el OTRO lector del mismo PDF dice "
-                         f"otra cosa (arriba, con su cola y su marca lista para pegar). No mueve el "
+        # #656 — no «de ésas»: el `txt_acusa` de una cita copiada de una `## Vista` no está entre
+        # las respaldadas por la extracción (#634), así que no es un subconjunto de `solo_ext`
+        cfg.print_seguro(f"  ⚠ {len(discrepan) - copiadas} con el `.txt` de su fuente en contra "
+                         f"(arriba, con su cola y su marca lista para pegar). No mueve el "
                          f"rc —el `.txt` es índice degradado— y tampoco es silencio: andá a la "
                          f"página, y lo que no puedas cerrar queda MARCADO en la nota (#333/#341)")
     return alteradas

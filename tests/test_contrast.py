@@ -171,7 +171,7 @@ def test_validar_437_la_extraccion_de_un_PDF_REEMPLAZADO_marca_y_no_bloquea(toy_
     assert ct.main(["--validar", str(nota)]) == 0, "la lectura vieja no acusa sola"
     out = capsys.readouterr().out
     assert "PDF REEMPLAZADO" in out and cfg.VERIFICAR_PDF_MARK.split("(")[0].strip() in out, out
-    assert "1 de ellas con el `.txt` en contra" in out or "discrepan" in out.lower() or "⚠" in out
+    assert "1 con el `.txt` en contra" in out or "discrepan" in out.lower() or "⚠" in out
 
 
 def test_validar_437_el_txt_NUEVO_que_sigue_distinto_BLOQUEA(toy_vault, capsys):
@@ -903,8 +903,8 @@ def test_el_txt_que_CONTRADICE_al_unico_testigo_se_nombra(toy_vault, capsys):
     assert r["alteradas"] == [], "no es un hallazgo bloqueante: el `.txt` es índice degradado"
     ct.main(["--validar"])
     barrido = capsys.readouterr().out
-    assert "1 de ellas con el `.txt` en contra" in barrido
-    assert "el OTRO lector del mismo PDF dice otra cosa" in barrido
+    assert "1 con el `.txt` en contra" in barrido
+    assert "1 con el `.txt` de su fuente en contra" in barrido
 
 
 def test_la_divergencia_decidible_EMITE_la_marca_lista_para_pegar(toy_vault, capsys):
@@ -1065,6 +1065,72 @@ def test_634_toda_la_VISTA_de_una_nota_de_paper_no_tiene_testigo_en_su_extraccio
     assert not [m for s, m in rep.por_clave("cita_txt_degradado").items if s == "2013Voss"]
     assert len([m for s, m in rep.por_clave("cita_txt_discrepa").items
                 if s == "2013Voss" and "no es testigo" in m]) == 2
+
+
+def _vista_656(bib: str, cita: str):
+    nota = cfg.PAPERS / f"{bib}.md"
+    nota.parent.mkdir(parents=True, exist_ok=True)
+    nota.write_text(f"---\ntags: [paper]\nbibcode: {bib}\n---\n\n# {bib}\n\n## Vista — ICA ruidosa\n\n"
+                    f"- Aporte: «{cita}» (p. 2)\n", encoding="utf-8")
+    return nota
+
+
+ARRANQUE_656 = "In this paper we show that the proposed estimator converges to the true mixing matrix"
+
+
+def test_656_la_cita_COPIADA_que_el_txt_acusa_no_es_respaldo_de_la_extraccion(toy_vault):
+    # @inv INV-171
+    """⛔ #656 (AUD-656) — en la `## Vista` de una nota de paper la extracción no es testigo (#634):
+    el `txt_acusa` de una cita copiada es el `.txt` contra LA NOTA, con `en_extraccion: []`. Los dos
+    gates la contaban «sólo respaldada por la extracción» (#341) e imprimían «la extracción dice»
+    con la cola de la nota — acá sin ninguna extracción en disco: quien corrige desde el mensaje
+    busca el error donde no está."""
+    import lint as lt
+    _txt("ica_ruido", "2020Xcopy", f"Abstract\n{ARRANQUE_656} only when the noise is negligible "
+                                   "and white, which limits it.\n")
+    nota = _vista_656("2020Xcopy", f"{ARRANQUE_656} under mild assumptions on the sources.")
+    assert cfg.extraction_texts("2020Xcopy") == []
+    r = ct.validar(nota, mostrar=False)
+    assert r["solo_extraccion"] == 0, "la extracción no respaldó nada: no está en disco"
+    assert len(r["discrepan"]) == 1 and not r["alteradas"], r
+    _ln, motivo, marca = r["discrepan"][0]
+    assert "extracción" not in motivo + marca and "la nota dice" in motivo, motivo
+    msgs = [m for s, m in lt.collect().por_clave("cita_txt_discrepa").items if s == "2020Xcopy"]
+    assert len(msgs) == 1 and "extracción" not in msgs[0] and "la nota dice" in msgs[0], msgs
+
+
+def test_656_la_cita_RE_TIPEADA_que_el_txt_acusa_sigue_siendo_de_la_extraccion(toy_vault):
+    """#656 — la otra mitad no se toca: en una ficha la extracción SÍ es testigo (#315), así que su
+    `txt_acusa` son dos lecturas del mismo PDF y cuenta en la población de #341."""
+    cita = f"{ARRANQUE_656} under mild assumptions on the sources."
+    _txt("ica_ruido", "2013Voss", f"{ARRANQUE_656} only when the noise is negligible and white.")
+    _extraccion("ica_ruido", "2013Voss", ground_truth=[{"que": "x", "valor": cita, "linea": "p. 2"}])
+    r = ct.validar(_nota_323("ica-ruido", f"Dice «{cita}» [[2013Voss]]."), mostrar=False)
+    assert r["solo_extraccion"] == 1 and len(r["discrepan"]) == 1, r
+    assert "la extracción dice" in r["discrepan"][0][1]
+
+
+def test_AUD660_la_misma_cita_es_CIERRE_en_la_ficha_y_backlog_en_la_vista(toy_vault):
+    # @inv INV-171
+    """AUD-660 — la consecuencia de #634, enunciada: en la vista la extracción no acusa, así que la
+    misma cita, con el mismo `.txt` (no la trae) y la misma extracción (el arranque coincide y la
+    cola diverge, el patrón de #314), es `cita_inventada` en la ficha y `cita_no_verbatim` en la
+    vista. El `.txt`, único juez de la vista, nunca bloquea (#333/#205)."""
+    import lint as lt
+    from conftest import mk_note
+    base = "the separation matrix is identifiable only up to permutation and scaling of the rows"
+    cita = base + " and the extractor never wrote this tail"
+    _extraccion("test_star", "2019Own", ground_truth=[{"que": "x", "valor": base + " with another tail"}])
+    _txt("test_star", "2019Own", "un txt que no dice la frase")
+    mk_note(cfg.PAPERS, "2019Own", {"bibcode": "2019Own", "tags": ["paper"], "stars": ["Estrella Test"]},
+            f"# p\n\n## Abstract\n\nx\n\n## Vista — Estrella Test\n\nDice «{cita}» (p. 3).\n")
+    mk_note(cfg.STARS, "test_star", {"name": "Estrella Test", "slug": "test_star", "tags": ["star"]},
+            f"# Estrella Test\n\nEl paper dice «{cita}» [[2019Own]].\n")
+    res = lt.collect(cierre=True)
+    inv = res.por_clave("cita_inventada")
+    assert inv.severidad == lt.SEV_CIERRE and [s for s, _m in inv.items] == ["test_star"]
+    nv = res.por_clave("cita_no_verbatim")
+    assert nv.severidad == lt.SEV_BACKLOG and [s for s, _m in nv.items] == ["2019Own"]
 
 
 # ── #490 · pre-flight sobre el DIFF de la corrección ────────────────────────────────────────────

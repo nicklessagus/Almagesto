@@ -893,8 +893,8 @@ el `.txt`.
    glosa**; **una fila, una fuente**. **Las comillas son las del extractor: el script no pone
    ninguna (#330)**; lo que sale sin comillas NO es verbatim y no se entrecomilla.
    **La extracción es testigo de lo que el sintetizador re-tipeó, nunca de lo que la máquina copió
-   de ella (#454):** en el bloque de salvedades de una `## Vista` el único testigo independiente es
-   el `.txt`; si calla, sale **no evaluable** con la marca `⚠verificar en el PDF`.
+   de ella (#454/#634):** en toda `## Vista` de nota de paper no aprueba ni acusa: el único juez
+   es el `.txt`; si calla, sale **no evaluable** con la marca `⚠verificar en el PDF`.
    **La cita se verifica contra la extracción, no contra el `.txt`** (#315/#317) y bloquea sólo con
    **evidencia positiva** (#318/#321): la frase bajo **otro** bibcode, o prefijo largo con cola
    divergente; el **silencio** no. **Pero primero se prueba contra el `.txt` de su fuente, con una

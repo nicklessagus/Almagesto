@@ -4636,9 +4636,11 @@ def check_note_quotes(stem: str, f, fm: dict, text: str, sources_for, n_evaluada
                     # arranque y sigue distinto, en prosa y sobre un borde de palabra. Son dos
                     # lecturas del mismo PDF —`pdftotext` y un LLM— y la única certeza es la
                     # página. Backlog, nunca bloqueante: el `.txt` es índice degradado (#205).
+                    # #656 — en la `## Vista` la cola es de LA NOTA: la extracción no es testigo.
+                    _quien = "la extracción" if cfg.extraction_witnessed(_ver, _det) else "la nota"
                     cita_txt_discrepa.append(
                         (stem, f"L{_ln}: «{_corte}» — el `.txt` de {_det['bib']} dice "
-                               f"«…{_det['cola_txt'][:70]}» donde la extracción dice "
+                               f"«…{_det['cola_txt'][:70]}» donde {_quien} dice "
                                f"«…{_det['cola_cita'][:70]}». Confirmala en el PDF y, si no "
                                f"podés, marcala `{VERIFICAR_PDF_MARK}`{_amb}"))
                 elif _ver == "extraccion_vieja":

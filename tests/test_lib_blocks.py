@@ -2040,6 +2040,7 @@ def test_577_subsection_free_text_lee_el_PARRAFO_no_la_linea():
 
 
 def test_635_los_pares_de_la_VISTA_de_un_paper_suman_el_bibcode_propio():
+    # @inv INV-170
     """#635 — la `## Vista` de una nota de paper es lo que `verify-citations` contrasta, y ahí el
     paper citado es la NOTA, no un `[[bibcode]]`: sin el bibcode propio daba 0 pares. Se SUMA
     (`cfg.with_own_bibcode`, #373/#394), nunca reemplaza, y sólo dentro de la vista."""
@@ -2056,6 +2057,7 @@ def test_635_los_pares_de_la_VISTA_de_un_paper_suman_el_bibcode_propio():
 
 
 def test_640_lo_que_la_VISTA_estampa_y_no_afirma_no_es_un_par():
+    # @inv INV-170
     """#640 — los rótulos (`**Ejes:**`, las `SALVEDAD_MARCAS`) y el eje vacío (`_(sin datos)_`,
     #270) no afirman nada que una cita respalde; los jueces los juzgaban distinto y bloqueaban."""
     import lib_config as cfg
@@ -2069,6 +2071,7 @@ def test_640_lo_que_la_VISTA_estampa_y_no_afirma_no_es_un_par():
 
 
 def test_641_lo_que_predica_sobre_la_NOTA_no_es_un_par():
+    # @inv INV-170
     """#641 — la línea de estado (#398) y la salvedad ESTRUCTURADA (`⚙ verificada` o no evaluable,
     #213/D-43) hablan del artefacto: el PDF no las respalda y #91 bloqueaba sin salida. La salvedad
     en PROSA sigue siendo par (puede ser un hallazgo sobre la fuente), y la marca fuera del bloque

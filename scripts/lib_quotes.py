@@ -1514,7 +1514,9 @@ def quote_from_stamped_block(text: str, intro: str | None = None, *, in_view: bo
 
     ⚠ The caveat block is the only stamped one INSIDE a section the fan-out has to contrast
     (`## Vista`); `SECCIONES_ESTAMPADAS` are already out of it (#214), and that asymmetry is the
-    whole case."""
+    whole case.
+
+    @inv INV-171"""
     return in_view or any(
         str(intro or "").lstrip().startswith(m) or m in (text or "") for m in SALVEDAD_MARCAS_LEIDAS)
 
@@ -1559,7 +1561,9 @@ def quote_verdict(quote: str, cited, note_bibs, txt_texts: dict, *, ambiguo: boo
     `ambiguo` reproduces #316 (a quote with no adjacent `[[bibcode]]` was tested against every
     source of the block, so the finding is weaker and never blocks).
 
-    Returns `(veredicto, detalle)`."""
+    Returns `(veredicto, detalle)`.
+
+    @inv INV-171"""
     fuentes = {b: ts for b, ts in (txt_texts or {}).items() if ts}
     if any(quote_found(quote, t) for ts in fuentes.values() for t in ts):
         return "en_su_txt", {}
@@ -1631,6 +1635,18 @@ def quote_verdict(quote: str, cited, note_bibs, txt_texts: dict, *, ambiguo: boo
     if fuentes:
         return "no_verbatim", {}
     return "no_evaluable", {}
+
+
+def extraction_witnessed(verdict: str, det: dict) -> bool:
+    """Did the EXTRACTION back this quote? (#341 population, #656) ONE reading for both gates (#324).
+
+    `txt_degradado` / `txt_acusa` with a non-empty `en_extraccion`. A copied `## Vista` quote never:
+    there the extraction is no witness (#634), so its `txt_acusa` is the `.txt` against THE NOTE
+    (`en_extraccion: []`) — counting it «backed only by the extraction» and printing «the extraction
+    says» credited the extraction with the note's own text, even with no extraction on disk.
+
+    @inv INV-171"""
+    return verdict in ("txt_degradado", "txt_acusa") and bool((det or {}).get("en_extraccion"))
 
 
 #: #495 — every mark that declares «this extraction describes a document that is NO LONGER on
