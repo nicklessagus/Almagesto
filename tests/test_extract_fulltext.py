@@ -342,6 +342,20 @@ def test_scanned_header_dice_que_el_ocr_no_es_de_tesseract():
     assert "editor" in ef.scanned_header("x")
 
 
+@pytest.mark.parametrize("header", [ef.scanned_header, ef.ocr_header])
+def test_659_el_header_ocr_dice_indice_y_manda_a_citar_del_pdf(header, monkeypatch):
+    """#659 · AUD-296 (6.º portador de #544): el header que la cadena escribe en todo `.txt` OCR
+    decía «citable CON SALVEDAD … la cita textual vale para prosa» — lo primero que lee el juez de
+    verify en ese `.txt`, contra la doc que dice que ninguna capa de texto se cita. La marca de
+    arriba (`OCR_MARK`) no cambia: es lo único que lee `make_notes` (prefijo), así que los `.txt`
+    viejos siguen reconocidos como OCR."""
+    monkeypatch.setattr(ef, "tesseract_version", lambda: "tesseract 5")
+    h = header("motivo")
+    assert h.startswith(ef.OCR_MARK + ":")
+    assert "citable" not in h.lower() and "vale para prosa" not in h
+    assert "indice" in h and "se cita del PDF" in h       # ASCII, like the rest of the header
+
+
 # ── backfill: el .txt YA EXTRAÍDO cuya capa de texto era OCR del editor ───────
 # `is_garbled` sólo corría sobre texto recién extraído, así que un .txt escrito antes de que
 # ese chequeo existiera se queda con `fulltext_source: pdftotext` para siempre: el camino de

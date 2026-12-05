@@ -71,6 +71,7 @@ import argparse
 import datetime as dt
 import json
 import re
+import shlex
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -595,7 +596,7 @@ def resolve_conditions(note: Path, resoluciones: dict, fecha: str | None = None,
                 f"la dirección {ancla}{(':' + bib) if bib else ''} no está en la tabla de "
                 f"{note.name} — ¿se editó la nota después de verificar, o el `[[bibcode]]` no es el "
                 f"de esa fila? Re-anclá primero "
-                f"(`python scripts/reverify_subset.py {note}`)")
+                f"(`python scripts/reverify_subset.py {shlex.quote(str(note))}`)")
         # ⛔ El `acota` es lo que se resuelve, así que la ambigüedad del ancla sólo IMPORTA si más de
         # una fila lo es: el caso medido —una `acota` y una `contextualiza` bajo el mismo ancla— se
         # decide solo, y es el 100 % de los 5 irresolubles.
@@ -679,7 +680,7 @@ def reclassify_conditions(note: Path, specs: list, fecha: str | None = None,
         candidatas = lb.rows_addressed(filas, ancla, bib)
         if not candidatas:
             raise SidecarError(f"la dirección {spec} no está en la tabla de {note.name} — "
-                               f"re-anclá primero (`python scripts/reverify_subset.py {note}`)")
+                               f"re-anclá primero (`python scripts/reverify_subset.py {shlex.quote(str(note))}`)")
         ctx = [f for f in candidatas if lb.condition_kind(f.condition) == "contextualiza"]
         if len(ctx) > 1:
             raise SidecarError(f"el ancla {ancla} tiene {len(ctx)} filas `contextualiza`: "
@@ -870,7 +871,7 @@ def reanchor(note: Path, fecha: str | None = None, dry_run: bool = False,
     import reverify_subset
     r = reverify_subset.classify(note, text, 0.60, fixes=fixes)
     pares, sin_fila, huerfanas = r["pares"], r["sin_fila"], r["huerfanas"]
-    con = f" --fixes {fixes}" if fixes else ""
+    con = f" --fixes {shlex.quote(str(fixes))}" if fixes else ""
     if r["fixes_sin_par"]:
         raise SidecarError(
             "fix(es) de `--fixes` cuyo `nuevo` no coincide con ningún bloque de la nota: ese par no "
@@ -880,7 +881,7 @@ def reanchor(note: Path, fecha: str | None = None, dry_run: bool = False,
         raise SidecarError(
             f"{len(sin_fila)} par(es) del cuerpo sin fila que llevar —o con una que no se lleva: "
             f"exigía acción (#539) o un fix la reescribió (#646)—: eso es RE-VERIFICAR, no "
-            f"re-anclar (#257) — `python scripts/reverify_subset.py {note} --json <out>{con}` y el "
+            f"re-anclar (#257) — `python scripts/reverify_subset.py {shlex.quote(str(note))} --json <out>{con}` y el "
             f"fan-out sobre `re_verificar`; no se escribe nada:\n  "
             + "\n  ".join(f"{p.bibcode} · ancla {p.anchor}" for p in sin_fila))
     viejas = {(r.bibcode, r.anchor) for r in rows}

@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -695,7 +696,7 @@ def main() -> int:
     # moría con el `KeyError` de `star_by_slug`, que manda definir en `stars.yaml` un slug que
     # está bien definido en `themes.yaml`. Acá el remedio SÍ es un flag (a diferencia de
     # `fetch_ground_truth`), y el comando va completo: sin el bibcode no se copia y pega.
-    remedio = (f"Corré: `python scripts/extraction_prompt.py {args.slug} {args.bibcode}"
+    remedio = (f"Corré: `python scripts/extraction_prompt.py {args.slug} {shlex.quote(args.bibcode)}"
                f"{'' if args.theme else ' --theme'}`")
     if (motivo := cfg.subject_refusal(args.slug, "theme" if args.theme else "star",
                                       "no se generó ningún prompt", remedio)) is not None:

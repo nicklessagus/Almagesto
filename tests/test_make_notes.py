@@ -3,7 +3,9 @@
 El invariante más importante acá es el del header del script: idempotente, NUNCA pisa la
 extracción LLM salvo --force; la única excepción es el merge add-only de seeds.
 """
+import argparse
 import json
+import re
 import sys
 
 import pytest
@@ -732,10 +734,34 @@ def test_objetivo_mal_formado_degrada_sin_romper_ni_inventar(toy_vault, obj):
 
 
 def test_cli_sin_slug_ni_backfill_es_error_amigable(toy_vault, monkeypatch):
-    """El `ap.error` nombra los tres modos que corren sin slug — si se agrega un cuarto y no se
-    actualiza, el mensaje manda al usuario a adivinar."""
+    """El `ap.error` nombra los modos que corren sin slug — si se agrega uno y no se actualiza, el
+    mensaje manda al usuario a adivinar. #659 · AUD-668: `--restamp-sources-meta` corría sin slug y
+    el mensaje no lo nombraba. Se mide corriendo cada flag solo, no leyendo una lista."""
+    errores, parser = [], []
+    real = argparse.ArgumentParser.error
+
+    def error(self, msg):
+        errores.append(msg)
+        parser.append(self)
+        real(self, msg)
+    monkeypatch.setattr(argparse.ArgumentParser, "error", error)
     with pytest.raises(SystemExit):
         run_main(monkeypatch, [])
+    falta = errores[-1]
+    nombrados = set(re.findall(r"--[a-z][\w-]+", falta))
+    flags = {a.option_strings[0] for a in parser[-1]._actions
+             if isinstance(a, argparse._StoreTrueAction) and a.dest != "dry_run"}
+    corren_solos = set()
+    for flag in sorted(flags):
+        errores.clear()
+        try:
+            run_main(monkeypatch, [flag])
+        except SystemExit:
+            pass
+        if not (errores and errores[-1] == falta):
+            corren_solos.add(flag)
+    assert corren_solos == nombrados & flags
+    assert nombrados - flags == {"--rename-paper"}         # nargs=2: despacha antes del guard
 
 
 # ── #74: régimen de validez (sólo en conceptos) ─────────────────────────────────────────────

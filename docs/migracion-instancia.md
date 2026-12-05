@@ -875,6 +875,25 @@ su receta dice el comando y el tag.
 **Chequeo.** `python scripts/lint.py` → `## ⛔ Schema retirado … (0)` y el mismo rc que antes del
 merge.
 
+## 2ac · v1.415.22 (#629) — flags y scripts que salieron
+
+**Hábito.** Salieron cinco comandos; el viejo muere con `unrecognized arguments` (o el script no
+existe), así que no hay salida equivocada en silencio, pero tu receta deja de correr:
+
+| salió | reemplazo |
+|---|---|
+| `contrast.py --validar-todo` | `contrast.py --validar` sin valor: toda la bóveda, y registra la pasada (#386). Con un slug, el sujeto; con la ruta de una nota, esa nota con su listado por línea |
+| `--all` de `fetch_pdf.py`, `fetch_arxiv.py` y `make_notes.py` | ninguno: metía no-core sin decisión registrada. El paper que querés va a `extra_core` con su motivo (`triage.py`) |
+| `query_ads.py --no-chain` / `--no-glyph` | ninguno (0 usos). La política del chaining es `relevance.chain_autoaccept` |
+| `write_verif_sidecar.py --resoluciones <json>` | `--resolver <ancla>[:<bibcode>]=<dónde>`, repetible |
+| `measure_layout.py` (el script entero) | ninguno: nada lo importaba; `CANALETA_MIN` vive en `lib_quotes` |
+
+**Artefacto.** Nada que migrar. Las secciones de arriba que nombran `--validar-todo` ya dicen
+`--validar` (las reescribió #629): si venías de antes, lo que corrías era `--validar-todo`.
+
+**Chequeo.** `python scripts/contrast.py --validar` → el mismo rc y la misma salida que tu último
+`--validar-todo`.
+
 ## 3 · Cierre
 
 ```bash

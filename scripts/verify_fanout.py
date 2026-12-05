@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import shlex
 import sys
 from pathlib import Path
 
@@ -235,7 +236,7 @@ def _main_class(nota: Path, out: Path, muestra: int | None) -> int:
     cfg.print_seguro(f"{c['items']} de {c['contextualiza']} `contextualiza` → {out}/{CLASS_PROMPT}. "
                      f"Lanzá UN subagente con ese prompt; cada `acota` que devuelva es una "
                      f"PROPUESTA: ADJUDICALA CONTRA EL PDF antes de firmar (medido: 20 de 31 "
-                     f"correctas) y, si la firmás, `python scripts/write_verif_sidecar.py {nota} "
+                     f"correctas) y, si la firmás, `python scripts/write_verif_sidecar.py {shlex.quote(str(nota))} "
                      f"--reclasificar <ancla>:<bibcode>`, y después se resuelve (`--resolver`)")
     return 0
 
@@ -280,7 +281,8 @@ def main(argv=None) -> int:
         ap.error(f"`--fixes` no es un directorio: {args.fixes}")
     if args.clase:
         if args.fuentes or args.solo_nuevos or args.anclas:
-            ap.error("`--segunda-clase` no toma alcance de ronda (`--fuentes`/`--solo-nuevos`)")
+            ap.error("`--segunda-clase` no toma alcance de ronda "
+                     "(`--fuentes`/`--solo-nuevos`/`--anclas`)")
         return _main_class(nota, Path(args.out), args.muestra)
     try:
         m = write_round(nota, Path(args.out),

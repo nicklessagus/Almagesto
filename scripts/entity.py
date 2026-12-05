@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -739,7 +740,7 @@ def rename(viejo: str, nuevo: str, yes: bool) -> int:
                          f"el slug reescrito dentro de un bloque; nada de lo que afirman cambió, #480):")
         for f in reanclar:
             cfg.print_seguro(f"    python scripts/write_verif_sidecar.py "
-                             f"{f.relative_to(cfg.ROOT)} --reanclar")
+                             f"{shlex.quote(str(f.relative_to(cfg.ROOT)))} --reanclar")
     cfg.print_seguro(f"→ anotá el renombre en `log.md` (el lint lo pide) y cerrá con "
                      f"`python scripts/lint.py --cierre {nuevo}` (tiene que dar 0)")
     return 0

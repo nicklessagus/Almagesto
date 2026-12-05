@@ -4503,3 +4503,15 @@ def test_643_el_punto_de_una_abreviatura_no_cierra_la_clausula():
     assert cfg.deciding_clause("El PDF en disco es la copia del editor (Ann. Statist. 2020). Fin.",
                                "publicado") == "El PDF en disco es la copia del editor (Ann. Statist. 2020)."
 
+
+
+def test_659_el_comando_que_quita_la_caratula_cita_las_rutas(tmp_path, monkeypatch):
+    """#659 (suma de #657) — `strip_cover_command` interpolaba las rutas sin comillas: un PDF
+    local en `Mis papers/` (el carril `pdf:` de `ingest_theme`) daba un `mutool` que el shell parte
+    en dos. La salida por defecto sigue siendo el marcador `<salida.pdf>`, que se reemplaza."""
+    import shlex
+    monkeypatch.setattr(cfg, "pdf_page_count", lambda pdf: (12, ""))
+    src, out = tmp_path / "Mis papers" / "hal x.pdf", tmp_path / "Mis papers" / "hal x-sin.pdf"
+    assert shlex.split(cfg.strip_cover_command(src, out)) == [
+        "mutool", "merge", "-o", str(out), str(src), "2-12"]
+    assert cfg.strip_cover_command(src).startswith("mutool merge -o <salida.pdf> ")

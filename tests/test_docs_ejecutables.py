@@ -142,6 +142,8 @@ FLAGS_AJENOS = {
 #: viven en el tag de git `cfg.RETIRED_MIGRATORS_TAG`: la doc los nombra como historia o como receta
 #: de ese tag, nunca como comando de HEAD.
 _RETIRADO_624 = "#624 — migrador de un solo uso retirado de HEAD; vive en el tag de git v1.411.3."
+#: #629 — flags que sobraban; `docs/migracion-instancia.md` §2ac los nombra con su reemplazo (#659).
+_RETIRADO_629 = "#629 — salió de HEAD; la guía de migración (§2ac) dice qué lo reemplaza."
 FLAGS_RETIRADOS = {
     "--no-triage": "D-48 — se eliminó: permitía que un candidato ya descartado volviera a entrar "
                    "en silencio. La doc lo nombra para decir que no está.",
@@ -167,6 +169,9 @@ FLAGS_RETIRADOS = {
     "--migrate-verdict-chain": _RETIRADO_624,
     "--migrate-condition-destination": _RETIRADO_624,
     "--migrate": _RETIRADO_624,
+    "--validar-todo": _RETIRADO_629,
+    "--all": _RETIRADO_629,
+    "--no-glyph": _RETIRADO_629,
 }
 
 
@@ -817,3 +822,41 @@ def test_498_ningun_test_enumera_notas_con_el_glob_crudo():
             muertas.append(f"{rel}: ya no usa el glob crudo")
     assert not muertas, (f"exenciones MUERTAS en `_GLOB_CRUDO_EXENTO` (autorizan algo que nadie "
                          f"hace, y dejarían pasar al próximo que lo escriba): {muertas} → borralas")
+
+
+#: #659 — the interpolations of a printed command that come from a DATUM a bibcode, a note stem, a
+#: source key or a path carries: `2007A&A…` has an `&` and a path may have a space, so unquoted the
+#: shell cuts the command (#657 measured it in the instance). Slugs are config keys and stay out.
+_DATO_EN_COMANDO = re.compile(r"stem|bib|key|\bnota\b|\bnote\b|\b_k\b|\boff\b|\botro\b|\b_vd\b|"
+                              r"viejo|nuevo_b|fixes|relative_to")
+_INICIO_DE_COMANDO = re.compile(r"\w+\.py\b|`--[a-z]")
+
+
+def _comandos_sin_comillas(fuente: str) -> list:
+    """`[(línea, expresión)]` of every datum interpolated unquoted into a printed command: inside an
+    f-string, from a `<script>.py` (or a backticked `--flag`) to the closing backtick."""
+    import ast
+    out = []
+    for nodo in ast.walk(ast.parse(fuente)):
+        if not isinstance(nodo, ast.JoinedStr):
+            continue
+        texto = "".join(v.value if isinstance(v, ast.Constant) else f"\x00{i}\x00"
+                        for i, v in enumerate(nodo.values))
+        for m in _INICIO_DE_COMANDO.finditer(texto):
+            resto = texto[m.end():]
+            for i in re.findall(r"\x00(\d+)\x00", resto.split("`", 1)[0]):
+                expr = ast.unparse(nodo.values[int(i)].value)
+                if "shlex.quote" not in expr and _DATO_EN_COMANDO.search(expr):
+                    out.append((nodo.lineno, expr))
+    return sorted(set(out))
+
+
+def test_659_los_comandos_que_imprime_el_codigo_citan_lo_que_sale_de_un_dato():
+    """#659 (suma de #657): `lint.py` y otros diez módulos imprimían `--paper {stem}`,
+    `--rename-paper {a} {b}`, `replace_pdf.py {bib} …` sin comillas; con un bibcode de A&A el
+    comando pegado se corta en el `&` y el resto va al fondo. La regla es la de #657:
+    `shlex.quote`, que deja igual un argumento sin caracteres especiales."""
+    faltan = [f"{f.name}:{ln}: {{{expr}}}" for f in sorted((RAIZ / "scripts").glob("*.py"))
+              for ln, expr in _comandos_sin_comillas(f.read_text(encoding="utf-8"))]
+    assert faltan == [], ("comandos impresos con un dato sin `shlex.quote`:\n  "
+                          + "\n  ".join(faltan))

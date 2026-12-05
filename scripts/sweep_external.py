@@ -53,6 +53,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import shlex
 import subprocess
 import sys
 
@@ -246,7 +247,7 @@ def sweep_web() -> tuple[list, list]:
             viejo, nuevo = cambio
             out.append(f"{slug}/{citekey}: el snapshot cambió ({viejo} → {nuevo}) → revisá las "
                        f"citas que lo usan y re-snapshoteá con `python scripts/fetch_web.py "
-                       f"{slug} {citekey} <url> --force`")
+                       f"{slug} {shlex.quote(citekey)} <url> --force`")
     return out, fallidos
 
 
@@ -442,7 +443,7 @@ def main(argv=None) -> int:
         versiones, fallidos = discover_versions(solo=pedidos)
         for viejo_b, nuevo_b in versiones:
             cfg.print_seguro(f"  · versiones: {viejo_b} salió publicado como {nuevo_b} → "
-                             f"`python scripts/make_notes.py --rename-paper {viejo_b} {nuevo_b}`")
+                             f"`python scripts/make_notes.py --rename-paper {shlex.quote(viejo_b)} {shlex.quote(nuevo_b)}`")
         if fallidos:
             cfg.print_seguro(f"  ⛔ {len(fallidos)} sin poder mirar: {', '.join(fallidos[:5])}")
         sin_nota = sorted(pedidos - {f.stem for f in cfg.note_paths(cfg.PAPERS)})
@@ -520,7 +521,7 @@ def main(argv=None) -> int:
         for viejo, nuevo in versiones:
             # se PROPONE: el renombre reescribe wikilinks de toda la bóveda (D-19).
             cfg.print_seguro(f"  · versiones: {viejo} salió publicado como {nuevo} → "
-                             f"`python scripts/make_notes.py --rename-paper {viejo} {nuevo}`")
+                             f"`python scripts/make_notes.py --rename-paper {shlex.quote(viejo)} {shlex.quote(nuevo)}`")
             pendientes += 1
 
     try:

@@ -161,7 +161,9 @@ def test_fila_con_mas_celdas_que_el_encabezado_no_se_lee_corrida():
 
 @pytest.mark.parametrize("header", ["## Papers relevantes para el método",
                                     "## Conclusiones del autor",
-                                    "## Abstract de la tesis"])
+                                    "## Abstract de la tesis",
+                                    # #659 · AUD-650 — the #506 suffix rule: `-`/`_` continue the name
+                                    "## Papers-clave", "## Papers_clave"])
 def test_solo_prosa_no_se_come_una_seccion_propia_con_prefijo_estampado(header):
     """`solo_prosa` era una **copia con la regla vieja** de `section_start`: un `startswith` pelado,
     así que una sección PROPIA cuyo nombre empieza como una estampada se saltaba entera. El daño es

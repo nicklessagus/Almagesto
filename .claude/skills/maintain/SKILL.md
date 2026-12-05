@@ -276,10 +276,11 @@ martes cualquiera no frena nada útil; el gate es el cierre de la operación que
   —fila `legacy_triage` de `schema_retirado`, ver el bullet de arriba—) → consolidarlo en el registro
   versionado con el migrador del tag que dice la receta (#624; ante el mismo bibcode gana lo ya
   versionado). Después commitear `vault/config/registro/<slug>.yaml`: recién ahí el juicio viaja.
-- **Cabecera no estampable** (#69 — ficha/concepto sin la línea `> _Generado con Almagesto v…_`:
-  los estampadores de cabecera no-opean en silencio sobre ella, así que el puntero de búsqueda de
-  #64 nunca aterriza) → `python scripts/make_notes.py --restamp-headers` (barre todas, idempotente,
-  la versión sale del `generator` de cada nota). Después re-correr `make_notes` del sujeto para que
+- **Cabecera no estampable** (#69 — ficha, concepto o nota de paper (#631) sin la línea
+  `> _Generado con Almagesto v…_`: los estampadores de cabecera no-opean en silencio sobre ella,
+  así que el puntero de búsqueda de #64 nunca aterriza) →
+  `python scripts/make_notes.py --restamp-headers` (barre todas, idempotente, la versión sale del
+  `generator` de cada nota). Después re-correr `make_notes` del sujeto para que
   el puntero de búsqueda se estampe ahora que hay dónde.
 - **Papers sin `pdf_source`** (#57 — corpus ingestado antes de 1.10.0: no se sabe si el `.txt`
   salió del eprint o del publicado, y ese caveat es el que evita que `verify-citations` "corrija"

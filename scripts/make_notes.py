@@ -41,6 +41,7 @@ import argparse
 import datetime as _dt
 import json
 import re
+import shlex
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1016,7 +1017,8 @@ def restamp_keywords() -> int:
 
 
 def restamp_headers() -> int:
-    """Backfill #69: barre TODAS las fichas y conceptos y les estampa la cabecera si les falta.
+    """Backfill #69: barre TODAS las fichas, conceptos y notas de paper (#247) y les estampa la
+    cabecera si les falta.
     Para el corpus creado antes de que la cabecera existiera. Regenerar con --force sí escribiría la cabecera, pero PISA la
     síntesis LLM, que es el trabajo caro: por eso esto es cirugía y no regeneración."""
     notes = cfg.note_paths(cfg.STARS)
@@ -3010,7 +3012,7 @@ def _consolidar_duplicado(old, new, old_stem: str, new_bibcode: str) -> None:
         raise SystemExit(
             f"⛔ {old.name} tiene extracción LLM (`methods` o una vista fechada) y {new.name} no: consolidar "
             f"hacia {new.name} la perdería.\n"
-            f"   Salidas: renombrar al revés (`--rename-paper {new_bibcode} {old_stem}`), o mover "
+            f"   Salidas: renombrar al revés (`--rename-paper {shlex.quote(new_bibcode)} {shlex.quote(old_stem)}`), o mover "
             f"la prosa a mano y volver a correr.")
 
     versions = cfg.as_list(fm_new.get("versions"))      # #654: an alias string stays (INV-53)
@@ -3712,7 +3714,7 @@ def write_paper_notes(slug: str, force: bool, theme: bool = False) -> None:
             cfg.print_seguro(
                 f"  ⊘ {bib}: mismo trabajo que {otro} ({ident[0]}: {ident[1]}) — NO se crea una "
                 f"segunda nota. Si {bib} es la versión que corresponde, renombrá: "
-                f"`python scripts/make_notes.py --rename-paper {otro} {bib}`")
+                f"`python scripts/make_notes.py --rename-paper {shlex.quote(otro)} {shlex.quote(bib)}`")
             duplicados += 1
             continue
         # AUD-197 — `--force` significa «pisá la nota de ESTE sujeto», no «pisá cualquier nota».
@@ -3939,7 +3941,7 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
         cfg.print_seguro(
             f"  ⊘ {citekey}: mismo trabajo que {otro} ({ident[0]}: {ident[1]}) — NO se crea una "
             f"segunda nota (D-19). Si {otro} es su bibcode ADS: `triage.py <slug> "
-            f"--promote-source {citekey} --bibcode {otro}`")
+            f"--promote-source {shlex.quote(citekey)} --bibcode {shlex.quote(otro)}`")
         return False
     bibstem = venue or (urlparse(url).netloc if url else None)   # venue: dominio web por default
     if accessed is None and url and not pending:
@@ -4040,7 +4042,7 @@ def main() -> int:
     ap.add_argument("--rename-paper", nargs=2, metavar=("VIEJO", "NUEVO"),
                     help="renombra una nota de paper y sus artefactos, agrega el bibcode viejo a "
                          "`versions[]` y reescribe los wikilinks de la bóveda (ciclo "
-                         "preprint→publicado, D-19)")
+                         "preprint→publicado, D-19). No requiere slug.")
     ap.add_argument("slug", nargs="?",
                     help="slug de estrella/tema; en --web es la CLAVE de cita (AAAA+Autor). "
                          "Opcional con los backfills que abajo dicen «sin slug» / "
@@ -4069,13 +4071,15 @@ def main() -> int:
                          "de join, y llenarla publicaba huecos FALSOS. Idempotente, cirugía. "
                          "No requiere slug.")
     ap.add_argument("--restamp-headers", action="store_true", dest="restamp_headers",
-                    help="backfill #69: barre TODAS las fichas/conceptos y estampa la cabecera "
+                    help="backfill #69: barre TODAS las fichas, conceptos y notas de paper (#247) "
+                         "y estampa la cabecera "
                          "(aviso de capa LLM + línea del generador) a las que nacieron sin ella. "
                          "La versión sale del `generator` del frontmatter, no se inventa. No toca "
                          "la síntesis LLM; no requiere slug.")
     ap.add_argument("--restamp-sources-meta", action="store_true", dest="restamp_sources_meta",
                     help="#353: re-sincroniza title/first_author/year/doi/n_authors del stub off-ADS "
-                         "desde su item de `sources:` (la corrección de la config no llegaba a la nota)")
+                         "desde su item de `sources:` (la corrección de la config no llegaba a la "
+                         "nota). No requiere slug.")
     ap.add_argument("--restamp-lente", action="store_true", dest="restamp_lente",
                     help="#395: re-estampa `vistas[].lente` y backfillea las líneas de eje desde la "
                          "extracción versionada (la lente son los ejes que se PREGUNTARON, no los "
@@ -4085,7 +4089,7 @@ def main() -> int:
     ap.add_argument("--fill-abstracts", action="store_true", dest="fill_abstracts",
                     help="#413: completa el `## Abstract` con el placeholder desde el CATÁLOGO "
                          "(OpenAlex por `doi`, red). Para una nota `pending_source` es el único "
-                         "camino: sin PDF no hay extracción que lo complete")
+                         "camino: sin PDF no hay extracción que lo complete. No requiere slug.")
     ap.add_argument("--restamp-alcance", action="store_true", dest="restamp_alcance",
                     help="#312: re-estampa `alcance`/`unidad_cita` de las notas desde `sources[]` de "
                          "themes.yaml (la config es la autoridad). No requiere slug.")
@@ -4192,6 +4196,7 @@ def main() -> int:
                  "--restamp-index, --restamp-matrix, "
                  "--restamp-headers, --restamp-abstracts, --fill-abstracts, "
                  "--restamp-alcance, --restamp-lente, --clean-catalog-markup, "
+                 "--restamp-sources-meta, "
                  "--sync-mirror y --rename-paper)")
 
     if args.web:

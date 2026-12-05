@@ -80,15 +80,14 @@ fila de tabla con un valor, cada bullet o frase que asevera un hecho. Para cada 
 **Excepciones (no se verifican, pero se chequea la marca):**
 - **Las secciones que estampa la máquina** (AUD-205). Son metadata **derivada**, no afirmaciones
   de la bóveda: no hay nada que contrastar contra la fuente, y su `[[bibcode]]` no es una cita.
-  Verificarlas infla el fan-out con pares que siempre vuelven `soportada` (una fila de `## Papers`
-  dice que el paper existe) y, peor, ata **anclas** a bloques que el próximo `make_notes` reescribe
-  — la fila queda «vencida por edición» sin que nadie haya afirmado nada nuevo. La lista canónica es
-  `lib_config.SECCIONES_ESTAMPADAS`, y el código ya las excluye; esto lo dice acá, que es donde
-  alguien arma el fan-out a mano. **Leé la constante, no una copia** (la que había acá perdió
-  `## Indicadores…`, `## Datos públicos` y `## Matriz…`, AUD-401):
+  Verificarlas infla el fan-out con pares que siempre vuelven `soportada` y ata **anclas** a
+  bloques que el próximo `make_notes` reescribe. El código ya las excluye; esto es para quien arma
+  el fan-out a mano. **Leé la constante, no una copia** (AUD-401):
   `python -c "import sys;sys.path.insert(0,'scripts');import lib_config as c;print(*c.SECCIONES_ESTAMPADAS,sep='\n')"`.
-  ⚠ La `## Vista — <sujeto>` **NO** está en la lista, a propósito: es exactamente lo que hay que
-  contrastar contra la fuente.
+  ⚠ La `## Vista — <sujeto>` **NO** está en la lista: es lo que hay que contrastar. Adentro, sin
+  `[[bibcode]]` propio, no es par lo que no afirma nada del paper: rótulos (`**Ejes:**`, salvedades)
+  y `_(sin datos)_` (#640), la línea de estado de la vista sin leer y la salvedad estructurada
+  (`⚙ verificada`, `(no evaluable: …)`, #641); la de prosa sí. Lo decide `lib_blocks.pairs_of`.
 - **Valores de ground-truth (NEA) en fichas de estrella** → los parámetros planetarios (P/K/e/m·sin i,
   status, nº de planetas) del **frontmatter** y de la **tabla de inventario** vienen de **NEA**
   (`vault/raw/ground_truth/<slug>.json`), **no** de un paper. **NO se verifican contra el fulltext** — de su

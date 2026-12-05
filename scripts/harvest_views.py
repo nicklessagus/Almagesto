@@ -38,6 +38,7 @@ import datetime as _dt
 import difflib
 import re
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1214,7 +1215,7 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
                          f"(puede ser core de OTRO sujeto):")
         for bib, sujetos in refutados:
             cfg.print_seguro(f"  - {bib} → refuta: {', '.join(sujetos)}")
-            cfg.print_seguro(f"      python scripts/triage.py {slug} --drop-core {bib} "
+            cfg.print_seguro(f"      python scripts/triage.py {slug} --drop-core {shlex.quote(bib)} "
                              f"--reason \"la vista del paper no sostiene el reclamo de "
                              f"{', '.join(sujetos)}\"")
     return n

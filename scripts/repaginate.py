@@ -41,6 +41,7 @@ import datetime as _dt
 import json
 import re
 import pathlib
+import shlex
 import sys
 from pathlib import Path
 
@@ -687,7 +688,7 @@ def print_list() -> int:
         lente = f" · lente `{lens_of(f)}`" if lens_of(f) else ""
         cfg.print_seguro(f"  · {f.parent.name}/{f.stem}: {len(items_for(d))} item(s) `{marca}`{lente}"
                          + (f" · {len(pend)} pendiente(s) de una ronda previa" if pend else "")
-                         + f" → python scripts/repaginate.py {bib} --out build/repag/{f.stem}")
+                         + f" → python scripts/repaginate.py {shlex.quote(bib)} --out {shlex.quote(f'build/repag/{f.stem}')}")
     if not deuda:
         cfg.print_seguro("  (ninguna: no hay extracción con la deuda abierta)")
     return 0
@@ -741,8 +742,8 @@ def _apply_cli(args) -> int:
         for t, m in salv["fuera"]:
             cfg.print_seguro(f"    ⚠ «{t}…»: {m}")
     cfg.print_seguro("  ⛔ los bloques que cambiaron VENCEN sus pares (D-4): "
-                     f"`python scripts/reverify_subset.py vault/wiki/papers/"
-                     f"{cfg.note_stem(args.bibcode)}.md`")
+                     f"`python scripts/reverify_subset.py "
+                     f"{shlex.quote(f'vault/wiki/papers/{cfg.note_stem(args.bibcode)}.md')}`")
     return 0
 
 

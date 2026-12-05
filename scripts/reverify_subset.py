@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -229,8 +230,8 @@ def main() -> int:
               "  contra el que compara el lint — la fecha de verificación no se mueve (#395).")
         if not r["sin_fila"]:
             # #480 — con 0 a re-verificar, la escritura tiene comando; con alguno, primero el fan-out
-            con = f" --fixes {args.fixes}" if args.fixes else ""
-            print(f"  → sin pares a re-verificar: `python scripts/write_verif_sidecar.py {nota} "
+            con = f" --fixes {shlex.quote(str(args.fixes))}" if args.fixes else ""
+            print(f"  → sin pares a re-verificar: `python scripts/write_verif_sidecar.py {shlex.quote(str(nota))} "
                   f"--reanclar{con}` lleva las {len(r['asignado'])} filas con el ancla recalculada "
                   f"(#480; el par que un fix reescribió sólo lo ve con `--fixes`, #646)")
     return 0

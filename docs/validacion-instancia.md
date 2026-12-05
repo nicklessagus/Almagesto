@@ -1928,12 +1928,15 @@ frontmatter, `upsert_view` la conserva y agregar una clave nueva la absorbe.
 
 ## §#626 · v1.415.0 — un solo generador de YAML «para pegar» (absorbe #603 y #610)
 
-Sin migración. Todo snippet «pegar en …» sale de `cfg.paste_yaml`, que re-parsea lo que emite y
-**rehúsa** si no da el mismo valor; `yaml_scalar` de bloque ya no trunca un valor multilínea (#603);
-`theme_decision_proposals` imprime la entrada `- {…}` sola y nombra bajo qué clave va (#610: la
-línea `cola_tema: - {…}` no parseaba); `triage --accept-source` deja de imprimir `!r` de Python;
-`--promote-source` usa el snippet canónico con el `motivo` real y el `pdf_source`/`unidad_cita`/
-`alcance` del item.
+Sin migración. Todo snippet «pegar en …» con sus valores completos sale de `cfg.paste_yaml`, que
+re-parsea lo que emite y **rehúsa** si no da el mismo valor. La plantilla que va en línea dentro de
+un hallazgo, con huecos (`<…>`, `…`) que llena quien decide, no pasa por ahí —no hay valor que
+re-parsear—: la firma de `cita_revisada` (`lib_quotes.reviewed_quote_entry`), la de
+`segunda_mano_revisada` y las salidas `no_sintetizado`/`cola_tema` del lint (#659). `yaml_scalar`
+de bloque ya no trunca un valor multilínea (#603); `theme_decision_proposals` imprime la entrada
+`- {…}` sola y nombra bajo qué clave va (#610: la línea `cola_tema: - {…}` no parseaba);
+`triage --accept-source` deja de imprimir `!r` de Python; `--promote-source` usa el snippet
+canónico con el `motivo` real y el `pdf_source`/`unidad_cita`/`alcance` del item.
 
 **Validar:** `harvest_views.py <slug> --theme --dry-run` sobre un tema con propuestas #558: pegar
 cada `- {…}` bajo la clave que nombra en un frontmatter de prueba y `split_fm` lee el `motivo` igual

@@ -133,6 +133,15 @@ def is_garbled(text: str) -> tuple[bool, str]:
                   f"{run} runs de letras sueltas) — la capa de texto parece OCR del editor")
 
 
+#: #544/#659 — the caveat both OCR headers write. The `.txt` is an INDEX, never a citation source:
+#: it said «citable CON SALVEDAD … la cita textual vale para prosa» until #659. Only `OCR_MARK` is
+#: read back (a prefix, by `make_notes`), so the `.txt` written with the old wording stay OCR.
+_OCR_ROTULO = "indice con salvedad (se cita del PDF)"
+_OCR_SALVEDAD = ("# salvedad  : el OCR puede errar simbolos/ligaduras/notacion matematica; como\n"
+                 "#             toda capa de texto sirve para ubicar, no para citar: se cita\n"
+                 "#             del PDF (#544, ver verify-citations).\n")
+
+
 def scanned_header(why: str) -> str:
     """Header del .txt cuya CAPA DE TEXTO ya era OCR (escaneo del editor). Arranca con la misma
     marca que `ocr_header` a proposito: `make_notes` la lee para estampar `fulltext_source: ocr`,
@@ -140,11 +149,10 @@ def scanned_header(why: str) -> str:
     — el editor, no tesseract — asi que no se re-OCRea: el texto del PDF ya es el mejor que hay
     (para forzar el rescate con tesseract esta `--ocr`)."""
     return (
-        f"{OCR_MARK}: citable CON SALVEDAD\n"
+        f"{OCR_MARK}: {_OCR_ROTULO}\n"
         "# source    : ocr (capa de texto del PDF; OCR del editor, no tesseract)\n"
         f"# motivo    : {why}\n"
-        "# salvedad  : el OCR puede errar simbolos/ligaduras/notacion matematica; la cita\n"
-        "#             textual vale para prosa (ver verify-citations).\n"
+        f"{_OCR_SALVEDAD}"
         "# ---- contenido (capa de texto del PDF) ----\n\n"
     )
 
@@ -188,11 +196,10 @@ def ocr_header(why: str) -> str:
     """Header del .txt OCR: marca la provenance (`source: ocr`) y la salvedad de citabilidad,
     para que verify-citations (y cualquier lector) sepa que el texto puede errar en símbolos."""
     return (
-        f"{OCR_MARK}: citable CON SALVEDAD\n"
+        f"{OCR_MARK}: {_OCR_ROTULO}\n"
         f"# source    : ocr ({tesseract_version()}; pdftoppm {OCR_DPI} dpi)\n"
         f"# motivo    : {why}\n"
-        "# salvedad  : el OCR puede errar simbolos/ligaduras/notacion matematica; la cita\n"
-        "#             textual vale para prosa (ver verify-citations).\n"
+        f"{_OCR_SALVEDAD}"
         "# ---- contenido OCR ----\n\n"
     )
 

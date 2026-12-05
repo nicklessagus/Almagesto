@@ -11,6 +11,7 @@ import html
 import json
 import os
 import re
+import shlex
 import unicodedata
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.56"
+ALMAGESTO_VERSION = "1.415.57"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -283,15 +284,12 @@ def _es_estampada(linea: str) -> bool:
     las tiene. Es la trampa de #176, que se arregló dentro de `section_start` y no llegó acá.
 
     Un sufijo es puntuación, nunca más palabras: `## Papers (25 · 16 sintetizados)` sí,
-    `## Papers relevantes…` no.
+    `## Papers relevantes…` no. Y nunca `-`/`_` pegados (#506): `## Papers-clave` es otro nombre
+    (#659 — esta copia no lo aplicaba; ahora las dos llaman a `_header_suffix_ok`).
     """
     #  @inv INV-98
-    for h in SECCIONES_ESTAMPADAS:
-        if linea.startswith(h):
-            resto = linea[len(h):].strip()
-            if not resto or not resto[0].isalnum():
-                return True
-    return False
+    return any(linea.startswith(h) and _header_suffix_ok(linea[len(h):])
+               for h in SECCIONES_ESTAMPADAS)
 
 
 # ── INV-63 · el schema de cada tipo de nota, declarado UNA vez ────────────────────────────────────
@@ -1059,11 +1057,13 @@ def repository_cover(pdf=None, *, text: str | None = None) -> str | None:
     return m.group(0) if m else None
 
 
-def strip_cover_command(pdf, out="<salida.pdf>") -> str:
+def strip_cover_command(pdf, out=None) -> str:
     """The command that drops page 1 of `pdf` (#531) — printed, never run: the user installs the
-    result, and the `--reason` says the cover was removed."""
+    result, and the `--reason` says the cover was removed. The paths go quoted (#659): a local PDF
+    may live under a folder with spaces; without `out`, the `<salida.pdf>` placeholder."""
     n, _ = pdf_page_count(pdf)
-    return f"mutool merge -o {out} {pdf} 2-{n or 'N'}"
+    salida = shlex.quote(str(out)) if out else "<salida.pdf>"
+    return f"mutool merge -o {salida} {shlex.quote(str(pdf))} 2-{n or 'N'}"
 
 
 def pdf_page_count(pdf) -> tuple:
@@ -1730,6 +1730,16 @@ def _offsets_en_fence(text: str) -> set:
 _SLUG_CONT = ("-", "_")
 
 
+def _header_suffix_ok(cola: str) -> bool:
+    """INV-98 — may `cola` (the rest of the line after a header) follow it and still be that
+    header? Nothing, or punctuation (#176) that does not continue the name (#506). ONE rule for
+    `section_start` and `_es_estampada` (#659: the second copy had lost #506)."""
+    if cola[:1] in _SLUG_CONT:
+        return False
+    resto = cola.strip()
+    return not resto or not resto[0].isalnum()
+
+
 def section_start(text: str, header: str) -> int:
     """Index where the `header` section starts, anchored to a line break, or -1 if absent.
 
@@ -1763,12 +1773,8 @@ def section_start(text: str, header: str) -> int:
     for i in ([0] if text.startswith(header) else []) + _header_hits(text, header):
         if i in dentro:
             continue        # el encabezado vive dentro de un ```code fence```: es un EJEMPLO
-        cola = text[i + len(header):].split("\n", 1)[0]
-        if cola[:1] in _SLUG_CONT:
-            continue        # #506: `-`/`_` continue a subject name (`ica` vs `ica-ruido`)
-        resto = cola.strip()
-        if not resto or not resto[0].isalnum():
-            return i
+        if _header_suffix_ok(text[i + len(header):].split("\n", 1)[0]):
+            return i        # #506: `-`/`_` continue a subject name (`ica` vs `ica-ruido`)
     return -1
 
 
@@ -3696,7 +3702,9 @@ def yaml_scalar(v, *, flow: bool = False) -> str:
 def paste_yaml(key: str, entries: list, *, indent: str = "", flow: bool = False,
                comments: dict | None = None) -> str:
     """`key:` + a block sequence of maps, ready to PASTE (#626) — the one generator of every
-    «pegar en …» snippet. Each value goes through `yaml_scalar`; `flow=True` writes each entry as
+    «pegar en …» snippet that carries its values (an inline template with `<…>` holes, like the
+    reviewed-quote signature, has none to re-parse, #659). Each value goes through `yaml_scalar`;
+    `flow=True` writes each entry as
     `- {k: v, …}` on one line. `comments={k: text}` renders a `None` value as an empty key with a
     help comment (`pdf_source:   # …`, #479), which re-parses to `None`.
 
@@ -4979,9 +4987,9 @@ def disk_doc_conflict(text: str, fm: dict, stem: str) -> str | None:
     return (f"la prosa dice que el PDF en disco es el **{'/'.join(sorted(dicho))}** y los testigos "
             f"dicen **{disco}** ({porque}) — corregí la mitad equivocada: la salvedad conserva el "
             f"hecho verdadero («esta vista se leyó del …») y el campo se arregla con "
-            f"`replace_pdf.py {stem} --backfill --source <{'|'.join(PDF_SOURCE_OK)}> "
+            f"`replace_pdf.py {shlex.quote(stem)} --backfill --source <{'|'.join(PDF_SOURCE_OK)}> "
             f"--reason \"<motivo>\"` (AUD-447: sin los dos obligatorios argparse la rechaza) o "
-            f"`extract_fulltext.py <slug> --bibcode {stem}`. "
+            f"`extract_fulltext.py <slug> --bibcode {shlex.quote(stem)}`. "
             f"⛔ Y emitila ESTRUCTURADA (#452): `{{tipo: pdf_leido, documento: …}}` en las "
             f"`salvedades` de la extracción — en prosa este detector tiene que adivinar de quién "
             f"habla la oración, y ése es su modo de falla medido")

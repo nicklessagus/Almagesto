@@ -75,6 +75,7 @@ import argparse
 import glob
 import json
 import re
+import shlex
 import subprocess
 import unicodedata
 import sys
@@ -1474,7 +1475,7 @@ def check_identidad_duplicada(paper_fms: dict, ft_hash: dict, illegible_txt: lis
             identidad_dup.append(
                 (", ".join(stems), f"comparten {clave} `{valor}` → es el MISMO trabajo con dos "
                                    f"notas; dejá una canónica: `python scripts/make_notes.py "
-                                   f"--rename-paper {stems[0]} {stems[1]}`"))
+                                   f"--rename-paper {shlex.quote(stems[0])} {shlex.quote(stems[1])}`"))
     # #114 · segunda señal, y la que caza el caso REAL: dos notas cuyo `.txt` tiene los MISMOS BYTES
     # son el mismo trabajo — eso no es heurística, es certeza. Hace falta porque la metadata a veces
     # no los liga en absoluto (el publicado sin `arxiv_id`, el preprint con el DOI DataCite): NINGÚN
@@ -1501,7 +1502,7 @@ def check_identidad_duplicada(paper_fms: dict, ft_hash: dict, illegible_txt: lis
                 (", ".join(stems), f"su fulltext tiene los MISMOS bytes (`{h}`) → es el mismo "
                                    f"trabajo con dos notas, aunque su metadata no lo diga; "
                                    f"consolidá: `python scripts/make_notes.py --rename-paper "
-                                   f"{stems[0]} {stems[1]}`"))
+                                   f"{shlex.quote(stems[0])} {shlex.quote(stems[1])}`"))
     return identidad_dup, alias_con_nota, alias, ya_reportados, incompletos
 
 
@@ -1739,8 +1740,8 @@ def check_duplicate_without_id(paper_fms: dict, paper_abstracts: dict,
                 (", ".join(stems), "ninguna tiene `doi` ni `arxiv_id` y su `## Abstract` coincide "
                                    "palabra por palabra → ¿el MISMO trabajo en dos congresos, o dos "
                                    "etapas del mismo programa con resultados distintos? Decidilo "
-                                   f"vos: si es lo primero, consolidá (`--rename-paper {stems[0]} "
-                                   f"{stems[1]}` + `versions[]`) o sacá el registro sobrante "
+                                   f"vos: si es lo primero, consolidá (`--rename-paper {shlex.quote(stems[0])} "
+                                   f"{shlex.quote(stems[1])}` + `versions[]`) o sacá el registro sobrante "
                                    "(`triage.py <slug> --drop-core … --reason`); si es lo segundo, "
                                    "no hay nada que hacer"))
     return abstract_dup
@@ -2091,16 +2092,16 @@ def check_depaginated_extractions() -> tuple:
             out.append((f"{f.parent.name}/{f.stem}",
                         f"los localizadores son del documento ANTERIOR (PDF reemplazado el "
                         f"{marca.get('reemplazo') or '?'}: {marca.get('motivo') or 'sin motivo'})"
-                        f"{parcial} → `python scripts/repaginate.py {f.stem} --out "
-                        f"build/repag/{f.stem}` y releé esas páginas EN EL PDF (#494); la cita "
+                        f"{parcial} → `python scripts/repaginate.py {shlex.quote(f.stem)} --out "
+                        f"{shlex.quote(f'build/repag/{f.stem}')}` y releé esas páginas EN EL PDF (#494); la cita "
                         f"textual sigue valiendo (#436){sin_firma}"))
         elif cfg.as_map(data.get("_repaginado")) and (sueltos := _loose_debt(data)):
             # #535 — cerrada con una relectura que no enumeraba los localizadores sueltos (#534)
             out.append((f"{f.parent.name}/{f.stem}",
                         f"relectura CERRADA antes de #534 (`_repaginado` sin `alcance`): "
                         f"{len(sueltos)} localizador(es) suelto(s) nunca se releyeron y pueden "
-                        f"nombrar el documento ANTERIOR → `python scripts/repaginate.py {f.stem} "
-                        f"--out build/repag/{f.stem}` (emite sólo los sueltos)"))
+                        f"nombrar el documento ANTERIOR → `python scripts/repaginate.py {shlex.quote(f.stem)} "
+                        f"--out {shlex.quote(f'build/repag/{f.stem}')}` (emite sólo los sueltos)"))
     return out, poblacion
 
 
@@ -2159,7 +2160,7 @@ def check_reused_artifact_unchecked(paper_fms: dict) -> list:
             (_stem, f"reusado entre slugs ({', '.join(sorted(_slugs))}) con `pdf_source: eprint` y "
                     f"sin `versions[]`: el artefacto entró a otro sujeto sin que nadie chequeara si "
                     f"salió publicado (D-18/#216) → `python scripts/sweep_external.py --bibcodes "
-                    f"{_stem}`"))
+                    f"{shlex.quote(_stem)}`"))
     return reuso_sin_chequear
 
 
@@ -2612,7 +2613,7 @@ def check_sources_metadata() -> tuple:
                 (fuente_metadata_falsa if _bloquea else fuente_metadata_dudosa).append(
                     (_k, f"{_det} (tema `{_slug}`) → la firma `metadata_revisada` NO cubre este "
                          f"hallazgo: {_firma}. Re-firmala con "
-                         f"`python scripts/check_sources.py {_slug} --firmar {_k} --campo {_campo} "
+                         f"`python scripts/check_sources.py {_slug} --firmar {shlex.quote(_k)} --campo {_campo} "
                          f'--motivo "<por qué el catálogo se equivoca>"`, o corregí `sources:`'))
                 continue
             if _bloquea:
@@ -2621,7 +2622,7 @@ def check_sources_metadata() -> tuple:
                          f"`sources:` (o migrala a `extra_core` si tiene bibcode ADS) y re-corré {_cmd}; "
                          f"si el DOI es el equivocado, corregí el DOI; y si el equivocado es el "
                          f"CATÁLOGO (#463), firmalo: `python scripts/check_sources.py {_slug} "
-                         f'--firmar {_k} --campo {_campo} --motivo "<por qué>"`'))
+                         f'--firmar {shlex.quote(_k)} --campo {_campo} --motivo "<por qué>"`'))
             else:
                 fuente_metadata_dudosa.append(
                     (_k, f"[{_via}] {_v}: {_det} (tema `{_slug}`, {_rec.get('fecha')}) → abrí la fuente y "
@@ -3111,7 +3112,7 @@ def check_star_without_ground_truth(vistos_gt) -> list:
         if sf.stem not in vistos_gt:
             incomplete.append((sf.stem, "ficha sin `raw/ground_truth/<slug>.json` → el espejo #70 "
                                         "no la vigila: los campos de NEA quedan sin nadie que los "
-                                        f"compare (corré `fetch_ground_truth.py {sf.stem}`)"))
+                                        f"compare (corré `fetch_ground_truth.py {shlex.quote(sf.stem)}`)"))
     return incomplete
 
 
@@ -3326,7 +3327,7 @@ def check_outside_registry(paper_fms: dict, sujetos=None) -> tuple:
                 salida.append(f"pegá en su entrada de la config, con el motivo:\n{snippet}")
             if off:
                 salida.append(f"claves off-ADS: `python scripts/triage.py {slug} --accept-key "
-                              f"{' '.join(off)} --reason \"<motivo>\"`")
+                              f"{' '.join(map(shlex.quote, off))} --reason \"<motivo>\"`")
             filas.append((slug, f"{len(fuera)} paper(s) con vista de `{slug}` que entraron por "
                                 f"retro-link y no tienen decisión de curación: {', '.join(fuera)} → "
                                 f"(o `triage.py {slug} --drop-core … --reason`) "
@@ -3926,7 +3927,7 @@ def check_condition_destinations(anchor_notes) -> list:
                                       f"«{res[:60]}»` no nombra un destino del vocabulario, así que nada "
                                       f"lo cruza contra la nota → `python scripts/write_verif_sidecar"
                                       f".py <nota> --resolver "
-                                      f"{fila.anchor}:{fila.bibcode}=<{'|'.join(lb.CONDITION_DESTINATIONS)}>` (#576)"))
+                                      f"{fila.anchor}:{shlex.quote(fila.bibcode)}=<{'|'.join(lb.CONDITION_DESTINATIONS)}>` (#576)"))
                 elif ((tabla := DESTINATION_TABLES.get(destino))
                       and not regimen_rows_citing(texto, fila.bibcode, tabla)):
                     out.append((stem, f"[[{fila.bibcode}]] par {fila.n}: resuelta en `{destino}` y "
@@ -3949,7 +3950,7 @@ def check_open_bounds(anchor_notes) -> list:
             if lb.condition_kind(fila.condition) == "acota" and not lb.condition_resolved(fila.condition):
                 out.append((stem, f"[[{fila.bibcode}]] par {fila.n}: «{lb.condition_split(fila.condition)[1][:120]}» "
                                   f"→ resolvela y declarala: `python scripts/write_verif_sidecar.py <nota> "
-                                  f"--resolver {fila.anchor}:{fila.bibcode}=<{'|'.join(lb.CONDITION_DESTINATIONS)}>` (#651)"))
+                                  f"--resolver {fila.anchor}:{shlex.quote(fila.bibcode)}=<{'|'.join(lb.CONDITION_DESTINATIONS)}>` (#651)"))
     return out
 
 
@@ -5086,7 +5087,7 @@ def check_paper_bibtex(stem: str, fm: dict) -> tuple:
                         "`sin_bibtex`") + ": no se distingue «no tiene exportación "
                        "oficial» de «nadie preguntó», y es el campo que existe para que una cita "
                        f"impresa no se redacte de memoria → `python scripts/fetch_bibtex.py "
-                       f"--paper {stem}` (#467)"))
+                       f"--paper {shlex.quote(stem)}` (#467)"))
     # ⛔ #475 — el campo lleno y su hueco declarado son dos afirmaciones CONTRADICTORIAS sobre el
     # mismo campo, y ninguna de las dos categorías de arriba lo veía: «hueco declarado» exige
     # `bibtex` vacío y «no pegable» sólo mira el bloque, así que la nota salía en rc 0 contándose
@@ -5098,13 +5099,13 @@ def check_paper_bibtex(stem: str, fm: dict) -> tuple:
             (stem, f"tiene `bibtex` Y `sin_bibtex: {str(fm.get('sin_bibtex'))[:60]}`: el hueco declarado dice "
                    f"que no hay exportación oficial arriba de la que la nota publica, y un "
                    f"consumidor no puede saber cuál rige → `python scripts/fetch_bibtex.py "
-                   f"--paper {stem}` (re-pregunta y deja UNA de las dos, #475)"))
+                   f"--paper {shlex.quote(stem)}` (re-pregunta y deja UNA de las dos, #475)"))
     if _btx and not str(fm.get("bibtex_source") or "").strip():
         bibtex_sin_fuente.append(
             (stem, "tiene `bibtex` y no declara `bibtex_source`: una entrada sin "
                    "procedencia es un bloque escrito a mano, y una cita inventada sale "
                    "plausible → `python scripts/fetch_bibtex.py --paper "
-                   f"{stem} --force`, o borrá el campo (#397)"))
+                   f"{shlex.quote(stem)} --force`, o borrá el campo (#397)"))
     # #484 — `venue` es el único carril que pega una persona: sin la URL de donde se copió, la
     # entrada vuelve a ser «un bloque que escribió alguien», o sea la misma categoría de arriba.
     _src = str(fm.get("bibtex_source") or "").strip()
@@ -5159,7 +5160,7 @@ def check_paper_bibtex(stem: str, fm: dict) -> tuple:
                     bibtex_drift.append(
                         (stem, f"`{_c}`: la firma `metadata_revisada` NO cubre este hallazgo "
                                f"({_firma}) → re-firmala con `python scripts/fetch_bibtex.py "
-                               f"--paper {stem} --firmar --campo {_c} --motivo \"<por qué>\"` "
+                               f"--paper {shlex.quote(stem)} --firmar --campo {_c} --motivo \"<por qué>\"` "
                                f"(#483)"))
                     continue
             bibtex_drift.append(
@@ -5167,7 +5168,7 @@ def check_paper_bibtex(stem: str, fm: dict) -> tuple:
                        f"oficial dice «{_oficial[:60]}» — uno de los dos está mal, y el "
                        f"que viaja al informe es el BibTeX (#397)"
                        + (f"; si el equivocado es el CATÁLOGO, firmalo: `python scripts/"
-                          f"fetch_bibtex.py --paper {stem} --firmar --campo {_c} --motivo "
+                          f"fetch_bibtex.py --paper {shlex.quote(stem)} --firmar --campo {_c} --motivo "
                           f"\"<por qué>\"` (#483)" if _c in cfg.METADATA_CAMPOS else "")))
     # ⛔ #593 — el frontmatter sale del MISMO registro que el bloque `ads`, así que el cruce de
     # arriba no ve un error del catálogo. La segunda autoridad la estampa `fetch_bibtex`; acá se
@@ -5191,7 +5192,7 @@ def check_paper_bibtex(stem: str, fm: dict) -> tuple:
                        f"rige es juicio"
                        + (f" y la firma `metadata_revisada` NO cubre este hallazgo ({_firma})"
                           if _estado in ("vencida", "rota") else "")
-                       + f" → `python scripts/fetch_bibtex.py --paper {stem} --firmar --campo "
+                       + f" → `python scripts/fetch_bibtex.py --paper {shlex.quote(stem)} --firmar --campo "
                          f"pages --motivo \"<cuál rige y con qué evidencia>\"`"))
     # AUD-472 — la firma de la nota se lee aunque ningún drift la consulte (sin `bibtex`, o los
     # campos coinciden): la rota o la que no cubre nada sale nombrada, no ignorada.
@@ -5239,7 +5240,7 @@ def check_bibtex_no_pegable(stem: str, fm: dict) -> tuple:
             res.append((stem, f"{detalle} [`{clase}`]"))
         else:
             pend.append((stem, f"{detalle} [`{clase}`] → `python scripts/fetch_bibtex.py "
-                               f"--paper {stem}` (cuenta como pendiente sin `--force`, #471/#473)"))
+                               f"--paper {shlex.quote(stem)}` (cuenta como pendiente sin `--force`, #471/#473)"))
     return pend, res
 
 
@@ -5319,8 +5320,8 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
     if (_vd := str(fm.get("versions_disponible") or "").strip()):
         version_publicada.append(
             (stem, f"`versions_disponible: {_vd}`: el preprint salió publicado y nadie "
-                   f"renombró nada → `python scripts/make_notes.py --rename-paper {stem} "
-                   f"{_vd}` (o declaralo en `versions[]` si ya lo revisaste)"))
+                   f"renombró nada → `python scripts/make_notes.py --rename-paper {shlex.quote(stem)} "
+                   f"{shlex.quote(_vd)}` (o declaralo en `versions[]` si ya lo revisaste)"))
     elif str(fm.get("pdf_source") or "") == "eprint" and cfg.has_published_version(_bib):
         if cfg.preprint_allowed(_bib, aceptados):              # la misma regla que los fetchers
             preprint_aceptado.append((stem, f"{aceptados[_bib]}: se lee el preprint por decisión "
@@ -5330,9 +5331,9 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
                 (stem, "`pdf_source: eprint` con bibcode PUBLICADO: la nota se apoya en el "
                        "preprint teniendo versión publicada, así que una discrepancia numérica "
                        "contra un valor publicado es candidata a diferencia de VERSIÓN → "
-                       f"conseguí el PDF publicado (`python scripts/replace_pdf.py {_bib} "
+                       f"conseguí el PDF publicado (`python scripts/replace_pdf.py {shlex.quote(_bib)} "
                        "<ruta.pdf> --source publisher --reason \"…\"`) o declará que se lee el "
-                       f"preprint (`python scripts/triage.py <slug> --acepta-preprint {_bib} "
+                       f"preprint (`python scripts/triage.py <slug> --acepta-preprint {shlex.quote(_bib)} "
                        "--reason \"<motivo>\"`, #512)"))
     if fm.get("pending_source"):
         ptr = fm.get("doi") or fm.get("source_url") or "(sin puntero conocido)"
@@ -5771,7 +5772,7 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
                 reclamo_refutado.append(
                     (stem, f"la vista de **{v.get('sujeto')}** REFUTA el reclamo de "
                            f"**{suj}**, que sigue en el frontmatter: el roll-up lo va a "
-                           f"seguir listando → `triage.py <slug> --drop-core {stem} "
+                           f"seguir listando → `triage.py <slug> --drop-core {shlex.quote(stem)} "
                            f"--reason \"…\"`, o quitá el reclamo a mano si el paper "
                            f"pertenece a otro sujeto"))
             else:
@@ -6206,7 +6207,7 @@ def check_gt_without_star() -> tuple:
     travels and is measured wherever the vault is."""
     gts = sorted(cfg.GROUND_TRUTH.glob("*.json")) if cfg.GROUND_TRUTH.exists() else []
     return ([(gt.stem, f"`raw/ground_truth/{gt.stem}.json` no tiene su `stars/{gt.stem}.md` → "
-                       f"recreá la ficha (`python scripts/make_notes.py {gt.stem}`) o borrá el "
+                       f"recreá la ficha (`python scripts/make_notes.py {shlex.quote(gt.stem)}`) o borrá el "
                        f"ground-truth colgado")
              for gt in gts if not (cfg.STARS / f"{gt.stem}.md").exists()], len(gts))
 
@@ -7222,7 +7223,7 @@ def check_repository_cover(covers: list) -> list:
     found on its single read (the scale anchor forbids a second one)."""
     return [(stem, f"`{rel}` empieza con la carátula de un repositorio («{m}»): los localizadores "
                    f"«p. N» leídos de ese PDF están corridos en 1 — quitale la página 1 al PDF e "
-                   f"instalalo con `replace_pdf.py {stem} <pdf> --source <…> --reason \"carátula de "
+                   f"instalalo con `replace_pdf.py {shlex.quote(stem)} <pdf> --source <…> --reason \"carátula de "
                    f"repositorio quitada\"`, y re-paginá "
                    f"(`repaginate.py`, #494)")
             for stem, rel, m in covers]

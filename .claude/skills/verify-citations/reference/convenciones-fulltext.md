@@ -82,7 +82,10 @@ o con fuentes sin ToUnicode que
 `pdftotext` no pudo leer; lo estampa `extract_fulltext.py`). Sigue siendo determinista y sirve
 para ubicar, pero el OCR puede errar **símbolos, ligaduras y notación matemática**, y como toda
 capa de texto no se cita (#544): se cita del **PDF**; ante una discrepancia de símbolos/números,
-abrí el PDF en vez de declararla `no-soportada`/`contradice`.
+abrí el PDF en vez de declararla `no-soportada`/`contradice`. ⚠ Un `.txt` escrito antes de
+v1.415.57 abre con `…por OCR: citable CON SALVEDAD` y dice que «la cita textual vale para prosa»:
+es la misma marca (se reconoce por el prefijo) con la redacción vieja, que `raw/` no reescribe
+(#659). Vale lo de arriba: se cita del PDF.
 
 ⚠ **Excepción preprint — el `.txt` puede ser OTRA VERSIÓN del paper (#57).** Si la nota trae
 `pdf_source: eprint` (y, cuando se conoce, `eprint_version: v1`), el texto salió de **arXiv**, no

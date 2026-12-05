@@ -5189,3 +5189,19 @@ el test las cruza en las dos direcciones. **AUD-658:** el mapa de INV-164 cruzab
 `acota_abierta`). Las cinco que ya tenían invariante en la prosa (D-2) se mapean ahí, y
 `acota_abierta` amplía INV-79. Los huecos de AUD-662/659/576 amplían invariantes vigentes (INV-155,
 INV-86, INV-161, INV-137), con el test que ya los medía: ningún ID nuevo.
+
+## #659 — la doc y la ayuda dicen lo que hace el código (v1.415.57)
+
+Copia de la Tesis en `4589e7b4` (scripts v1.415.55) contra v1.415.57. **AUD-296:** 20 `.txt` de la
+bóveda llevan el header OCR viejo («citable CON SALVEDAD … la cita textual vale para prosa»); nada
+lo lee salvo la marca de la primera línea, por prefijo (`make_notes`, `backfill_scanned_mark`, el
+reintento por OCR), así que siguen reconocidos como OCR y no se reescriben (`raw/`). Los nuevos
+salen con «indice con salvedad (se cita del PDF)»; la referencia de verify lo dice. **AUD-650:**
+0 encabezados `## <estampada>-…`/`## <estampada>_…` en la bóveda: la regla compartida no mueve
+ningún conteo. **Comandos con `&`:** el test nuevo recorre las f-strings de `scripts/` y listó 54
+interpolaciones de un dato (bibcode, stem, clave, ruta) sin `shlex.quote` en 13 módulos —30 en
+`lint.py`, no ~7—; `strip_cover_command` tampoco citaba las rutas. En la Tesis, el reporte del lint
+traía 73 comandos con un bibcode de A&A pelado (36 `replace_pdf.py`, 36 `--acepta-preprint`, 1
+`repaginate.py`): ahora salen entre comillas y son las únicas 37 líneas que cambian. `lint.py` rc 0
+y las 165 categorías idénticas en los dos lados; `contrast.py --validar` rc 0. Los slugs quedan sin
+citar (claves de config, sin `&` por convención).

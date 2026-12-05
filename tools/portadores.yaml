@@ -4475,3 +4475,40 @@ portadores:
     funcion: lint.collect
     patron: 'SEV_CIERRE|SEV_BLOQUEANTE'
     consumidores: []
+  - issue: 659
+    regla: >-
+      Lo que puede seguir a un encabezado en su línea y que siga siendo ESE encabezado (INV-98):
+      nada, o puntuación (#176) que no continúe el nombre (#506: `-`/`_` pegados). Una sola regla
+      para `section_start` y `_es_estampada`: la segunda copia había perdido #506 y `## Papers-clave`
+      contaba como estampada (`solo_prosa` borraba sus citas, AUD-650).
+    funcion: lib_config._header_suffix_ok
+    patron: 'SECCIONES_ESTAMPADAS'
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "Re-exporta la tupla como alias (lo nombran sus tests) y la cita en docstrings; decide estampadas con `cfg.solo_prosa`/`cfg.is_stamped_section`, que pasan por `_es_estampada`."
+      - modulo: scripts/lib_blocks.py
+        estado: fuera-de-alcance
+        motivo: "La nombra en el docstring de `split_blocks`; el alcance lo decide `cfg.stamped_scope` → `is_stamped_section`."
+      - modulo: scripts/lib_quotes.py
+        estado: fuera-de-alcance
+        motivo: "Sólo la cita en comentarios y docstrings (la doctrina de mención, #214); no matchea encabezados."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "La nombra en el docstring de las ayudas de lectura; no matchea encabezados contra ella."
+  - issue: 659
+    regla: >-
+      El `.txt` OCR es índice, no fuente de cita (#544): se cita del PDF. El header que la cadena
+      escribe en todo `.txt` OCR decía «citable CON SALVEDAD … la cita textual vale para prosa»
+      (AUD-296, sexto portador). La salvedad vive una vez y la escriben los dos headers; la marca
+      (`OCR_MARK`) se lee por prefijo, así que los `.txt` ya escritos —`raw/`, inmutable— siguen
+      reconocidos como OCR con la redacción vieja.
+    funcion: extract_fulltext._OCR_SALVEDAD
+    patron: 'OCR_MARK'
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Define `FULLTEXT_OCR_MARK` (la primera línea, sin la salvedad); no escribe headers."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "Lee la marca por prefijo para estampar `fulltext_source: ocr`; no escribe ni lee la salvedad."

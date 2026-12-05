@@ -57,6 +57,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import sys
 import textwrap
 from dataclasses import dataclass, field
@@ -704,8 +705,8 @@ def main(argv=None) -> int:
     if args.write:
         print(f"✓ escrito {args.nota}")
         # #646 — what a fix rewrote is re-judged whatever its row said; the round needs the dir
-        print(f"  → re-verificá lo tocado: python scripts/verify_fanout.py {args.nota} --out <dir> "
-              f"--solo-nuevos --fixes {args.fixes}")
+        print(f"  → re-verificá lo tocado: python scripts/verify_fanout.py {shlex.quote(str(args.nota))} --out <dir> "
+              f"--solo-nuevos --fixes {shlex.quote(str(args.fixes))}")
     else:
         print("(dry-run — agregá --write para escribir)")
     return 0

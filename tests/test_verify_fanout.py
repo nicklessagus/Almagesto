@@ -218,6 +218,17 @@ def test_580_la_CLI_de_segunda_clase(tmp_path):
             vf.main([str(nota), "--out", str(tmp_path / "x"), *malo])
 
 
+@pytest.mark.parametrize("alcance", [["--fuentes", "2020A"], ["--solo-nuevos"], ["--anclas", "abc"]])
+def test_659_el_rehuso_de_segunda_clase_nombra_el_alcance_que_vino(tmp_path, capsys, alcance):
+    """#659 · AUD-667 — `--anclas` entró al grupo de alcance (#597) y el mensaje que enumera los
+    alcances que `--segunda-clase` no toma seguía sin nombrarlo: rehusaba justo el que se pasó."""
+    nota = _con_hermano(tmp_path, ["contextualiza: sólo F", "—", "—"])
+    with pytest.raises(SystemExit):
+        vf.main([str(nota), "--out", str(tmp_path / "x"), "--segunda-clase", *alcance])
+    error = capsys.readouterr().err.split("error:", 1)[1]      # the usage line names every flag
+    assert alcance[0] in error
+
+
 def test_580_una_muestra_MAYOR_que_el_total_no_recorta_ni_rompe(tmp_path):
     """#580 — `--muestra N` con N ≥ las `contextualiza` muestra todas: `sample` con N > total
     levantaría `ValueError`, y con N == total reordenaría sin necesidad."""

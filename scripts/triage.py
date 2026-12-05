@@ -66,6 +66,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import re
+import shlex
 import urllib.parse
 import json
 import sys
@@ -659,7 +660,7 @@ def promote_source(slug: str, key: str, bibcode: str) -> int:
                  f"editar `themes.yaml` (sacá el item y agregá el `extra_core`)")
     if new_note.exists():
         sys.exit(f"ya existe `papers/{new_note.name}`: son dos notas del mismo trabajo — consolidá con "
-                 f"`python scripts/make_notes.py --rename-paper {key} {bibcode}`")
+                 f"`python scripts/make_notes.py --rename-paper {shlex.quote(key)} {shlex.quote(bibcode)}`")
     antes = cfg.split_fm(old_note.read_text(encoding="utf-8")) or {}
     curados = {k: antes.get(k) for k in CURATED_KEYS if k in antes}
 
