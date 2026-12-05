@@ -821,31 +821,35 @@ def write(note: Path, fanout_dir, fecha: str | None = None, dry_run: bool = Fals
     # ⛔ #617 — la fecha del bloque dice cuándo se verificó LA NOTA: una ronda que dejó filas sin
     # juzgar (arrastradas de la anterior) la CONSERVA y se declara al lado, como el re-anclaje
     # (#499). Se decide por conjunto, no por conteo: dos rondas sobre los mismos pares suman más
-    # juzgadas que filas y siguen siendo parciales.
+    # juzgadas que filas y siguen siendo parciales. AUD-653 — el conjunto es el de los pares del
+    # CUERPO, no el de las filas: un par agregado después de la última ronda no tiene fila.
     ronda = fecha or dt.date.today().isoformat()
     previa = cfg.verification_date(text)[1]
+    pares = lb.note_pairs(note, text)
     parcial = previas and bool(previa) and any(
-        (r.bibcode, r.anchor) not in juzgadas for r in rows)
+        (p.bibcode, p.anchor) not in juzgadas for p in pares)
     if parcial:
         emit(note, text, rows, previa, dry_run=dry_run, arrastre=f"ronda parcial {ronda}")
     else:
         emit(note, text, rows, ronda, dry_run=dry_run)
     c = lb.verif_counts(rows)
-    return {"filas": len(rows), "pares_cuerpo": len(lb.note_pairs(note, text)), "juzgadas": juzgados,
+    return {"filas": len(rows), "pares_cuerpo": len(pares), "juzgadas": juzgados,
             "arrastradas": max(0, len(rows) - juzgados), "rondas": len(dirs), "parcial": parcial,
             "descartadas": descartadas, "cond_fuera": cond_fuera, "pag_fuera": pag_fuera,
             "encadenadas": c["cadenas"], "hermano": cfg.verif_sidecar(note).name}
 
 
-def reanchor(note: Path, fecha: str | None = None, dry_run: bool = False) -> dict:
+def reanchor(note: Path, fecha: str | None = None, dry_run: bool = False,
+             fixes: Path | None = None) -> dict:
     """Re-anchor the sibling WITHOUT a round (#480): every row carried, anchor recalculated.
 
     Same matching as a scoped round (`match_rows_to_pairs`, #407: exact anchor first, then extract
     coverage, never across `bibcode`) and the same writer (`build_rows` with an empty fan-out), so
     it is byte for byte what `--from <empty dir>` did — with a name, and with two refusals that
-    trick had not: a pair with NO row to carry is a pair to RE-VERIFY (the other half of
-    `reverify_subset`'s partition, and re-anchoring it would publish an anchor over a verdict that
-    does not exist), and a note without a sibling has nothing to re-anchor. The block's date is
+    trick had not: a pair to RE-VERIFY (`reverify_subset.classify`, the one partition: no row to
+    carry, a row that demanded action #539, or —given `fixes`, the dir `apply_fixes` applied— a
+    pair a fix rewrote #646, AUD-665) and a note without a sibling, which has nothing to
+    re-anchor. The block's date is
     PRESERVED unless `fecha` says otherwise: nothing was verified (#395). Orphan rows —the claim is
     no longer in the body— are dropped and DECLARED.
 
@@ -863,13 +867,20 @@ def reanchor(note: Path, fecha: str | None = None, dry_run: bool = False) -> dic
     if not d:
         raise SidecarError(f"{note.name}: el bloque no declara fecha en su encabezado y no se pasó "
                            f"`--fecha`: re-fechar es una decisión, no un default")
-    pares = lb.note_pairs(note, text)
-    asignado, sin_fila, huerfanas = lb.match_rows_to_pairs(pares, rows)
-    sin_fila += [p for p, (fila, _s) in asignado.items() if lb.carry_needs_reverify(p, fila)]  # #539
+    import reverify_subset
+    r = reverify_subset.classify(note, text, 0.60, fixes=fixes)
+    pares, sin_fila, huerfanas = r["pares"], r["sin_fila"], r["huerfanas"]
+    con = f" --fixes {fixes}" if fixes else ""
+    if r["fixes_sin_par"]:
+        raise SidecarError(
+            "fix(es) de `--fixes` cuyo `nuevo` no coincide con ningún bloque de la nota: ese par no "
+            "se pudo marcar como tocado (#646); no se escribe nada: "
+            + ", ".join(f"{b} #{n}" for b, n in r["fixes_sin_par"]))
     if sin_fila:
         raise SidecarError(
-            f"{len(sin_fila)} par(es) del cuerpo sin fila que llevar: eso es RE-VERIFICAR, no "
-            f"re-anclar (#257) — `python scripts/reverify_subset.py {note} --json <out>` y el "
+            f"{len(sin_fila)} par(es) del cuerpo sin fila que llevar —o con una que no se lleva: "
+            f"exigía acción (#539) o un fix la reescribió (#646)—: eso es RE-VERIFICAR, no "
+            f"re-anclar (#257) — `python scripts/reverify_subset.py {note} --json <out>{con}` y el "
             f"fan-out sobre `re_verificar`; no se escribe nada:\n  "
             + "\n  ".join(f"{p.bibcode} · ancla {p.anchor}" for p in sin_fila))
     viejas = {(r.bibcode, r.anchor) for r in rows}
@@ -892,8 +903,11 @@ def _main_reanclar(args) -> int:
     if not nota.exists() or cfg.is_verif_sidecar(nota):
         cfg.print_seguro(f"⛔ {nota} no es una nota")
         return 2
+    if args.fixes and not args.fixes.is_dir():
+        cfg.print_seguro(f"⛔ `--fixes` no es un directorio: {args.fixes}")
+        return 2
     try:
-        r = reanchor(nota, fecha=args.fecha, dry_run=args.dry_run)
+        r = reanchor(nota, fecha=args.fecha, dry_run=args.dry_run, fixes=args.fixes)
     except SidecarError as exc:
         cfg.print_seguro(f"⛔ {exc}")
         return 1
@@ -1045,10 +1059,16 @@ def main(argv=None) -> int:
                     help="con --restamp-section: barre toda la bóveda (notas con hermano)")
     ap.add_argument("--reanclar", action="store_true",
                     help="#480: sin ronda — lleva todas las filas con el ancla recalculada, "
-                         "conserva la fecha del bloque y REHÚSA si algún par hay que re-verificar. "
+                         "conserva la fecha del bloque y REHÚSA si algún par hay que re-verificar "
+                         "(la partición de `reverify_subset`; el par que reescribió un fix, sólo "
+                         "con `--fixes`, #646). "
                          "#499: DECLARA el arrastre con el sufijo `· re-anclado <hoy>` en el "
                          "encabezado del bloque (aun con 0 filas re-ancladas), y el lint compara "
                          "la prosa contra esa fecha")
+    ap.add_argument("--fixes", type=Path, metavar="DIR", default=None,
+                    help="con --reanclar: el directorio que `apply_fixes --write` aplicó — el par "
+                         "que un fix reescribió va a re-verificar y `--reanclar` rehúsa, como en "
+                         "`reverify_subset --fixes` (#646, AUD-665)")
     ap.add_argument("--refutar-extraccion", dest="refutar", metavar="ANCLA[:BIBCODE]",
                     help="#526: el `contradice`/`no-soportada` de ese par nació en la EXTRACCIÓN — "
                          "anota `_refutado` (add-only) en cada extracción del bibcode que contiene "
@@ -1059,7 +1079,9 @@ def main(argv=None) -> int:
                     help="con --refutar-extraccion: por qué (obligatorio)")
     ap.add_argument("--fecha", default=None,
                     help="fecha del bloque. Default: hoy sólo con `--from` (una ronda de "
-                         "fan-out); con `--reanclar`, `--restamp-section`, `--resolver` y "
+                         "fan-out); si esa ronda deja pares del cuerpo sin juzgar es PARCIAL y "
+                         "`--fecha` (u hoy) fecha sólo el sufijo `· ronda parcial` (#617, AUD-664). "
+                         "Con `--reanclar`, `--restamp-section`, `--resolver` y "
                          "`--reclasificar`, la que el bloque ya "
                          "tiene (nada se verificó, #395) — pasarla re-fecha el bloque. Con "
                          "`--refutar-extraccion` rehúsa (AUD-535)")
@@ -1080,6 +1102,7 @@ def main(argv=None) -> int:
         ap.error(f"{' y '.join(modos)} son modos distintos: uno por corrida (#616)")
     for flag, puesto, modo in (("--todo", args.todo, args.restamp),
                                ("--descartar-anclas-muertas", args.descartar, args.fanout),
+                               ("--fixes", args.fixes, args.reanclar),
                                ("--texto", args.texto, args.refutar),
                                ("--reason", args.reason, args.refutar)):
         if puesto and not modo:

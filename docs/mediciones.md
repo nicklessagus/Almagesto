@@ -5094,3 +5094,16 @@ Dos borradores más anchos fabricaron MAL y se descartaron: el `)` y el `en` ace
 tomaban el número del ítem siguiente (`p. 293 («A»), p. 303 («B»)`) y el de la oración siguiente
 (`«A» En p. 3 (261): «B»`); y la re-cita sin la restricción a su celda le prestaba a la cita el
 número de la columna siguiente (un título de sección entre comillas, subcadena de la cita).
+
+## #653 — nada se declara verificado sin re-chequear: fix que parte un bloque, `--reanclar` tras un fix, ronda parcial con par nuevo (v1.415.51)
+
+Copia de la Tesis en `8f30d752` (v1.415.50), con los directorios de fixes de su `build/` (sólo
+lectura). **Fix que parte un bloque (AUD-652):** 58 de 4877 fixes de reemplazo (869 JSON) llevan
+`nuevo` lista, en 29 directorios; `touched_pairs` los salteaba sin nombrarlos. `reverify_subset
+--fixes` sobre los 27 pares (directorio, nota) cuyo `nuevo` sigue en una nota: re-anclables 12 254 =,
+a re-verificar 0 =, «sin par» 47 → 51 — las cuatro partidas cuyo bloque ya cambió después ahora se
+nombran en vez de perderse; ningún par se mueve porque esas notas ya se re-verificaron. **`--reanclar`
+(AUD-665):** pasa a partir con `reverify_subset.classify`; sin `--fixes`, `--reanclar --dry-run`
+sobre las 233 notas con hermano da el mismo resultado nota por nota antes y después (233 ok, 0
+re-ancladas). **Ronda parcial (AUD-653):** 0 de 233 notas tienen hoy un par sin fila, así que el
+camino está latente en la instancia; lo cubre el repro de la auditoría como test.

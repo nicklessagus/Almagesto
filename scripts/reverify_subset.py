@@ -45,9 +45,11 @@ def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
     the claim the correction was about, whatever verdict its row had. A `_fusionados` fix speaks for
     several correctors, so every pair of its blocks counts — and so does a fix whose `bibcode` is no
     source of the block: a hand corrector keyed by the note's slug, or the bibcode a `retira` took
-    out. Inserted blocks are new pairs (already without a row) and a move keeps the bytes, so
+    out. A `nuevo` given as a list splits the block (#408): every block it leaves counts (AUD-652).
+    Inserted blocks are new pairs (already without a row) and a move keeps the bytes, so
     neither is listed. A fix that matches no pair is
-    returned, not dropped: a silent miss would re-anchor exactly the claim this exists to re-judge."""
+    returned, not dropped: a silent miss would re-anchor exactly the claim this exists to re-judge.
+    @inv INV-82"""
     import apply_fixes
     fixes, _rech = apply_fixes.load_fixes(fix_dir)
     # the originals a hand-merged fix replaced were skipped by `apply`: same rule, same key
@@ -56,10 +58,11 @@ def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
     for bib, n, old, new, _ret, after, verb in fixes:
         if bib != apply_fixes.MERGED and apply_fixes.claim_key(old, after, verb) in fusion:
             continue
-        if verb != "replace" or not isinstance(new, str) or not new.strip():
+        nuevos = [lb.normalize_ws(e) for e in (new if isinstance(new, list) else [new])
+                  if isinstance(e, str) and e.strip()]
+        if verb != "replace" or not nuevos:
             continue
-        nuevo = lb.normalize_ws(new)
-        bloques = {p for p in pares if lb.normalize_ws(p.block.text) in nuevo}
+        bloques = {p for p in pares if any(lb.normalize_ws(p.block.text) in e for e in nuevos)}
         hits = {p for p in bloques if bib == apply_fixes.MERGED or p.bibcode == bib}
         # a `bibcode` that is no source of the block (a hand-written corrector keyed by the note's
         # slug, the one a `retira` took out) does not say WHICH pair it fixed: all of them, like `_fusionados`
@@ -226,8 +229,10 @@ def main() -> int:
               "  contra el que compara el lint — la fecha de verificación no se mueve (#395).")
         if not r["sin_fila"]:
             # #480 — con 0 a re-verificar, la escritura tiene comando; con alguno, primero el fan-out
+            con = f" --fixes {args.fixes}" if args.fixes else ""
             print(f"  → sin pares a re-verificar: `python scripts/write_verif_sidecar.py {nota} "
-                  f"--reanclar` lleva las {len(r['asignado'])} filas con el ancla recalculada (#480)")
+                  f"--reanclar{con}` lleva las {len(r['asignado'])} filas con el ancla recalculada "
+                  f"(#480; el par que un fix reescribió sólo lo ve con `--fixes`, #646)")
     return 0
 
 

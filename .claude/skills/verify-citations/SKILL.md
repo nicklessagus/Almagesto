@@ -416,22 +416,22 @@ una vez**. Es la misma regla que el modo revalidación de `reference/modos-a-ped
 pedido (*«verificadores nuevos y ciegos a los veredictos anteriores»*, *«SIN pasarle la tabla
 vigente»*), subida acá a la ronda **obligatoria**.
 
-- **El insumo canónico es el JSON del subconjunto**, y sólo una de sus claves:
+- **La ronda la genera el script** (el comando que imprime `apply_fixes --write`):
   ```bash
-  python scripts/reverify_subset.py <nota> --json build/<slug>/reverif.json --fixes <dir>
+  python scripts/verify_fanout.py <nota> --out build/<slug>/verif/r2 --solo-nuevos --fixes <dir>
   ```
-  se le pasa al verificador **`re_verificar[<bibcode>][].texto`** —el texto vigente— y **nada más de
-  ese JSON**. `re_anclaje` lleva `ancla_vieja` y `veredicto`: eso es **la historia**, y es
-  exactamente lo que no se le manda. `--fixes` es el directorio que aplicó `apply_fixes`: el par
-  que un fix reescribió se re-verifica aunque fuera `soportada` (#646).
+  con el texto vigente de cada par de `re_verificar` (el subconjunto de `reverify_subset.py`) y
+  **nada más**: `re_anclaje` lleva `ancla_vieja` y `veredicto`, **la historia**, que no se manda.
+  `--fixes` es el dir que aplicó `apply_fixes`: el par que un fix reescribió va aunque fuera
+  `soportada` (#646).
 - **Y esa historia la CONSUME el escritor, no vos (#366/#407):** `write_verif_sidecar` empareja
   cada par del cuerpo con su fila previa (ancla exacta, después cobertura del extracto, nunca
   cruzando `bibcode`) y encadena el veredicto (`contradice→corregida`). Sin eso, un `contradice`
   resuelto corrigiendo la afirmación cambia el ancla por definición, el viejo queda huérfano y el
   bloque publica **0 contradicen** sobre una nota que afirmó lo contrario de su fuente — medido: 1
   en 10 rondas, 62 huérfanos. **Con 0 a re-verificar no hay ronda: el comando es
-  `write_verif_sidecar.py <nota> --reanclar` (#480)** — conserva la fecha del bloque (nada se
-  verificó, #395) y **rehúsa** si algún par no tiene fila que llevar.
+  `write_verif_sidecar.py <nota> --reanclar --fixes <dir>` (#480)** — conserva la fecha (nada se
+  verificó, #395) y **rehúsa** si algún par va a re-verificar.
 - **Dirigir la pregunta, no la respuesta.** Si hace falta orientar la atención, se orienta al lugar
   donde mirar, nunca al veredicto esperado. Legítimo: *«prestá atención a qué método atribuye la
   fuente a cada valor de la Tabla 2»*. Prohibido: *«la nota dice que son estimados de calibración,
@@ -702,7 +702,8 @@ causó — pasale el sujeto que tocaste.
 
 **La fecha del encabezado sigue siendo portante**, pero ya **no** es el mecanismo principal (#56):
 las anclas la reemplazan con granularidad de par. Queda como **red** para notas con bloque y sin
-tabla parseable, y porque el lint la usa para el chequeo stale por git. Al re-verificar, re-fechar.
+tabla parseable, y porque el lint la usa para el chequeo stale por git. La ronda parcial la
+conserva y se declara `· ronda parcial` (#617).
 Si la nota acumuló **varios** bloques (pasadas sucesivas sobre secciones distintas), la vigencia la
 marca la fecha **más reciente**.
 

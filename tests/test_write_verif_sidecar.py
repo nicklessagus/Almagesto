@@ -1145,6 +1145,24 @@ def test_617_la_ronda_PARCIAL_conserva_la_fecha_y_se_declara_al_lado(toy_vault):
     assert "ronda parcial" not in texto and cfg.reanchor_date(texto) is None
 
 
+def test_653_el_par_NUEVO_que_la_ronda_no_juzgo_la_hace_PARCIAL(toy_vault):
+    # @inv INV-82
+    """AUD-653 — #617 compared the judged set against the ROWS, and a body pair added after the
+    last round has no row: a round that skipped it re-dated the block as a full verification over
+    a pair nobody ever judged. The set is the body's pairs."""
+    nota = _escena(toy_vault)
+    ws.write(nota, _fanout(toy_vault, nota, {}, ronda="r1"), fecha="2026-03-01")
+    mk_note(cfg.PAPERS, "2018New", {"tags": ["paper"], "bibcode": "2018New"})
+    nota.write_text(nota.read_text(encoding="utf-8").replace(
+        "## Verificación de citas", "Una afirmación agregada después [[2018New]].\n\n"
+        "## Verificación de citas", 1), encoding="utf-8")
+    r = ws.write(nota, _acotar(_fanout(toy_vault, nota, {}, ronda="r2"), "2018New"),
+                 fecha="2026-03-05")
+    texto = nota.read_text(encoding="utf-8")
+    assert r["parcial"] and cfg.verification_date(texto) == (True, "2026-03-01")
+    assert "(2026-03-01 · ronda parcial 2026-03-05)" in texto
+
+
 def test_re_anclar_el_MISMO_dia_de_la_verificacion_NO_estampa_el_sufijo(toy_vault):
     # @inv INV-82
     """AUD-467 (F-13): `· re-anclado AAAA-MM-DD` declara un arrastre POSTERIOR a la verificación.

@@ -270,3 +270,56 @@ def test_646_el_fix_con_bibcode_que_no_es_fuente_toca_todo_el_bloque(tmp_path, b
                                     **({"retira": retira} if retira else {})}]}), encoding="utf-8")
     r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60, fixes=fixes)
     assert [p.bibcode for p in r["sin_fila"]] == ["2021bbb...2..2B"] and r["fixes_sin_par"] == []
+
+
+def _fixes(tmp_path, nuevo, viejo=_CLAUSULA[0] + " [[2021bbb...2..2B]].") -> Path:
+    """The corrector's directory with one replacement fix from 2021bbb on block 2."""
+    d = tmp_path / "fixes"
+    d.mkdir()
+    (d / "2021bbb...2..2B.json").write_text(json.dumps(
+        {"bibcode": "2021bbb...2..2B", "fixes": [{"n": 2, "viejo": viejo, "nuevo": nuevo}]}),
+        encoding="utf-8")
+    return d
+
+
+def test_653_el_fix_que_PARTE_el_bloque_toca_cada_bloque_que_deja(tmp_path):
+    # @inv INV-82
+    """AUD-652 — a `nuevo` given as a list splits the block (#408). `touched_pairs` skipped it (not
+    a string), so the first half —still covered by the old extract— was re-anchored with the old
+    verdict and nothing named the fix: the silent miss its docstring says cannot happen."""
+    import apply_fixes as af
+    import verify_fanout as vf
+    b = "2021bbb...2..2B"
+    nota = _en_disco(tmp_path)
+    fixes = _fixes(tmp_path, [f"{_CLAUSULA[1]} [[{b}]].",
+                              f"Tampoco aplica análisis de componentes principales [[{b}]]."])
+    assert af.apply(nota, fixes, write=True).split == [(b, 2, 2)]
+    texto = nota.read_text(encoding="utf-8")
+    assert len(rs.classify(nota, texto, 0.60)["asignado"]) == 2, "control: sin --fixes se re-ancla"
+    r = rs.classify(nota, texto, 0.60, fixes=fixes)
+    assert sorted(p.block.text.split()[0] for p in r["sin_fila"]) == ["Ninguna", "Tampoco"]
+    assert r["fixes_sin_par"] == [] and [p.bibcode for p in r["asignado"]] == ["2020aaa...1..1A"]
+    assert vf.write_round(nota, tmp_path / "r2", solo_nuevos=True, fixes=fixes)["pares"] == 2
+
+
+def test_653_reanclar_con_fixes_REHUSA_el_par_que_un_fix_reescribio(tmp_path, capsys):
+    # @inv INV-82
+    """AUD-665 — the help of `--reanclar` promises to refuse when a pair has to be re-verified, and
+    since #646 a pair a fix rewrote does. `reanchor` now partitions with `reverify_subset.classify`
+    (one criterion, not two copies): with `--fixes` it refuses and writes nothing."""
+    import write_verif_sidecar as ws
+    import lib_config as cfg
+    # without the pre-#344 summary line the writer would refuse to drop as lost prose
+    nota = _en_disco(tmp_path, "\n".join(ln for ln in _corregida("soportada").split("\n")
+                                         if not ln.startswith("2 pares;")))
+    fixes = _fixes(tmp_path, _CLAUSULA[1] + " [[2021bbb...2..2B]].")
+    hermano =cfg.verif_sidecar(nota).read_text(encoding="utf-8")
+    with pytest.raises(ws.SidecarError, match="2021bbb"):
+        ws.reanchor(nota, fecha="2020-01-01", fixes=fixes)
+    assert ws.main([str(nota), "--reanclar", "--fixes", str(fixes)]) == 1
+    assert "--fixes" in capsys.readouterr().out, "the refusal points back with the same directory"
+    assert cfg.verif_sidecar(nota).read_text(encoding="utf-8") == hermano, "nothing written"
+    with pytest.raises(SystemExit):
+        ws.main([str(nota), "--restamp-section", "--fixes", str(fixes)])   # #616: only with --reanclar
+    assert ws.reanchor(nota, fecha="2020-01-01", dry_run=True)["reancladas"] == 1, \
+        "control: without the directory the coverage still carries it"

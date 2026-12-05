@@ -284,14 +284,14 @@ vencen igual y no son lo mismo:
 `verify-citations` (#258).** Lo que se lanza al fan-out es `verify-citations` sobre el subconjunto,
 así que rige su forma de prompt — se manda el par (la afirmación tal como está hoy y su fuente), no
 la historia de qué marcó la ronda anterior ni qué se corrigió, con la excepción del par marcado
-`inferencia`. Del JSON de arriba, al verificador le va **`re_verificar[<bibcode>][].texto`** y nada
-más: `re_anclaje` es la historia. El detalle, con la medición que lo motiva, en el paso *Resolver lo
+`inferencia`. La ronda la genera `verify_fanout.py <nota> --out <r> --solo-nuevos --fixes <dir>`,
+con `re_verificar` y nada más: `re_anclaje` es la historia. El detalle: el paso *Resolver lo
 que falla* de `.claude/skills/verify-citations/SKILL.md`.
 
 El re-anclaje es una **propuesta**: dice que la afirmación sigue siendo reconociblemente la misma,
 **no** que la corrección haya sido fiel. Quien lo acepta lo declara con
-`write_verif_sidecar.py <nota> --reanclar` (#480, con `re_verificar` vacío), que estampa el sufijo
-`· re-anclado AAAA-MM-DD` en el encabezado (#499) — no una línea a mano.
+`write_verif_sidecar.py <nota> --reanclar --fixes <dir>` (#480, `re_verificar` vacío), que estampa
+el sufijo `· re-anclado AAAA-MM-DD` en el encabezado (#499) — no una línea a mano.
 
 ### 5. Cerrar
 

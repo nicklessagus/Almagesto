@@ -4145,8 +4145,8 @@ portadores:
         estado: fuera-de-alcance
         motivo: "Define `carry_needs_reverify`, que decide por la FILA; qué par reescribió un fix lo sabe sólo el directorio de fixes, que entra por `classify`."
       - modulo: scripts/write_verif_sidecar.py
-        estado: fuera-de-alcance
-        motivo: "Escribe la ronda: los pares tocados ya vienen juzgados en su JSON si la ronda se armó con `--fixes`. Techo declarado en INV-82: `--reanclar` sin ronda no conoce el directorio."
+        estado: usa
+        motivo: "`reanchor` parte con `classify` y, con `--reanclar --fixes <dir>`, rehúsa el par que un fix reescribió (#653, AUD-665). `--from` escribe la ronda: los pares tocados vienen juzgados en su JSON si se armó con `--solo-nuevos --fixes`."
 
 
   - issue: 647
@@ -4248,3 +4248,50 @@ portadores:
       - modulo: scripts/write_verif_sidecar.py
         estado: usa
         motivo: "Decide si una condición ya está resuelta al escribir y al `--resolver`."
+  - issue: 653
+    regla: >-
+      Nada queda re-anclado como verificado sin re-chequear (INV-82/D-5): el fix que PARTE un
+      bloque (`nuevo` lista, #408) toca cada bloque que deja, igual que el que lo reescribe (#646);
+      y si su `bibcode` no es fuente del bloque, toca todos sus pares (como `_fusionados`).
+    funcion: reverify_subset.touched_pairs
+    patron: 'load_fixes\(|isinstance\(new, str\)'
+    consumidores:
+      - modulo: scripts/apply_fixes.py
+        estado: fuera-de-alcance
+        motivo: "Define `load_fixes` y aplica los verbos (el `nuevo` lista lo parte, #408); no decide qué par quedó tocado: eso lo lee `touched_pairs` del mismo directorio."
+  - issue: 653
+    regla: >-
+      Una sola partición decide «re-anclar o re-verificar» (`reverify_subset.classify`): `--reanclar`
+      la usa en vez de una copia, así que con `--fixes <dir>` rehúsa el par que un fix reescribió,
+      como promete su ayuda (AUD-665).
+    funcion: reverify_subset.classify
+    patron: 'match_rows_to_pairs\(|carry_needs_reverify\('
+    consumidores:
+      - modulo: scripts/verify_fanout.py
+        estado: usa
+        motivo: "`--solo-nuevos [--fixes]` arma la ronda con `classify(...)[\"sin_fila\"]`."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "`reanchor` rehúsa con `classify(..., fixes)`. `build_rows` sigue emparejando por su cuenta para ARRASTRAR lo que una ronda no juzgó (#407), con `carry_needs_reverify`: la ronda armada con `--solo-nuevos --fixes` ya trae juzgados los pares tocados."
+      - modulo: scripts/lib_blocks.py
+        estado: fuera-de-alcance
+        motivo: "Define `match_rows_to_pairs` y `carry_needs_reverify`, que deciden por la fila; qué par reescribió un fix lo sabe sólo el directorio, que entra por `classify`."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "`check_verif_row_pairs` empareja con `umbral=0` sólo para nombrar el par vencido (#641): toda fila con el ancla movida sale vencida; no lleva veredictos ni propone re-anclar."
+  - issue: 653
+    regla: >-
+      La ronda que deja algún par del CUERPO sin juzgar es parcial (#617) —también el par nuevo sin
+      fila (AUD-653)—: conserva la fecha de verificación y se declara `· ronda parcial AAAA-MM-DD`.
+    funcion: write_verif_sidecar.write
+    patron: 'verification_date\(|ronda parcial'
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Parsea la fecha y el sufijo (`verification_date`, `reanchor_suffix`); no decide si una ronda fue parcial."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "Compara la prosa contra la mayor de las dos fechas declaradas; lee lo que `write` estampó."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "La línea `> _Estado —_` publica la fecha y el sufijo con su rótulo; no los decide."

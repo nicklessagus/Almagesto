@@ -393,7 +393,7 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   verificar), así que la comparación por fecha dejaba encendida para siempre justo la corrección
   DERIVADA de la verificación (#282/#257), que se re-ancla y no se re-pregunta (salvo la fila que
   exigía acción —`no-soportada`/`contradice` vigente o `acota` sin resolver—, que va a
-  re-verificar, #539). Hoy `--reanclar`
+  re-verificar, #539, y con `--reanclar --fixes <dir>` el par que un fix reescribió, #646). Hoy `--reanclar`
   **declara** el arrastre en el encabezado (`## Verificación de citas (2026-09-20 · re-anclado
   2026-09-22)`) y el detector compara contra esa fecha; el mensaje nombra las dos. Medido en
   `Almagesto-Tesis` (2026-09-22): **9 de 14** notas de entidad, 1499 pares, `--reanclar` moviendo

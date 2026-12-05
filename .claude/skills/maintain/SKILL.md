@@ -33,7 +33,7 @@ Progreso del refresh de <entidad>:
 - [ ] 2b inventario por eje actualizado con lo nuevo (fila nueva / eje nuevo)
 - [ ] 3  síntesis actualizada con SÓLO lo nuevo (+ disputes / régimen si es concepto)
 - [ ] 3b auto-revisión de autosuficiencia sobre la nota COMPLETA
-- [ ] 4  `contrast.py <slug> --validar` (#323) → verify-citations sobre la prosa cambiada (re-fechar el bloque) → lint 0 → log → commit
+- [ ] 4  `contrast.py <slug> --validar` (#323) → verify-citations sobre la prosa cambiada (ronda parcial: conserva la fecha, #617) → lint 0 → log → commit
 ```
 
 1. Re-correr el **orquestador** (idempotente — sólo agrega lo nuevo, no re-baja ni pisa; el orden
@@ -298,7 +298,8 @@ martes cualquiera no frena nada útil; el gate es el cierre de la operación que
   sacarlo del vault (frontera dura).
 - **Verificación stale** (#56 — la nota se editó **después** de la fecha de su bloque
   `## Verificación de citas`: típico de una ampliación por `append-knowledge` o un refresh de A) →
-  correr `verify-citations` **sobre lo agregado** y re-fechar el bloque. La prosa nueva vive bajo un
+  correr `verify-citations` **sobre lo agregado**: esa ronda es parcial, conserva la fecha y declara
+  `· ronda parcial AAAA-MM-DD` (#617), contra la que el lint compara. La prosa nueva vive bajo un
   encabezado que se lee como vigente: la nota no afirma falso, afirma **de menos** sobre lo que
   chequeó. Si el hallazgo es "bloque sin fecha en el encabezado", re-fechalo
   (`## Verificación de citas (AAAA-MM-DD)`): sin fecha el chequeo no puede saber si sigue vigente.

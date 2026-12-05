@@ -378,15 +378,23 @@ python scripts/apply_fixes.py <nota> <dir-de-fixes> [--write]
                                     #   #568: `"nuevo": null` + `retira` (todos sus bibcodes) BORRA el bloque
                                     #   #578: `"despues_de"` + `"nuevo": [filas|bloques]` INSERTA;
                                     #   `"mover"` + `"despues_de"` MUEVE el bloque byte a byte
-python scripts/reverify_subset.py <nota> [--json build/<slug>/reverif.json]
+python scripts/verify_fanout.py <nota> --out build/<slug>/verif/r2 --solo-nuevos --fixes <dir-de-fixes>
+                                    # #646: la ronda de lo tocado (el comando que imprime
+                                    #   `apply_fixes --write`): los pares sin fila y los que un fix
+                                    #   reescribió, aunque su fila fuera `soportada`
+python scripts/reverify_subset.py <nota> [--json build/<slug>/reverif.json] [--fixes <dir-de-fixes>]
                                     # #257/#282: qué pares se re-anclan y cuáles se re-verifican
-                                    #   tras una corrección; propone y NO escribe la nota
+                                    #   tras una corrección; propone y NO escribe la nota. Sin
+                                    #   `--fixes` no sabe qué reescribió un fix (#646)
 python scripts/write_verif_sidecar.py <nota> --from build/<slug>/verif/r1 [--from …/r2]
                                     # #403: el ÚNICO paso que escribe: el hermano `.verif.md` y la
                                     #   cabecera de la nota, tras correr la barrera. `--from` es
-                                    #   repetible (#428); `--reanclar` (#480) es el cierre SIN ronda:
-                                    #   lleva las filas con el ancla recalculada, conserva la fecha y
-                                    #   declara `· re-anclado <hoy>` en el encabezado (#499);
+                                    #   repetible (#428); `--reanclar [--fixes <dir>]` (#480) es el
+                                    #   cierre SIN ronda: lleva las filas con el ancla recalculada,
+                                    #   conserva la fecha y declara `· re-anclado <hoy>` (#499); rehúsa
+                                    #   si algún par va a re-verificar (con `--fixes`, el que un fix
+                                    #   reescribió, #646). La ronda que deja pares sin juzgar es
+                                    #   PARCIAL: conserva la fecha y declara `· ronda parcial` (#617);
                                     #   `--resolver`/`--restamp-section` (#427/#430), ver el skill
 ```
 
@@ -2385,7 +2393,7 @@ que siguen rigen **operaciones de bóveda** y por eso se quedan:
      verificación** (se re-ancla, no se re-pregunta — salvo la fila que exigía acción,
      `no-soportada`/`contradice` vigente o `acota` sin resolver, que va a re-verificar, #539; y el par
      que un fix **reescribió**, con cualquier veredicto, si se pasa `--fixes <dir>`, #646). Lo emite `python scripts/reverify_subset.py
-     <nota>` (#257): re-anclables / a re-verificar / filas huérfanas. ⛔ **Propone y no escribe**;
+     <nota> --fixes <dir>` (#257): re-anclables / a re-verificar / filas huérfanas. ⛔ **Propone y no escribe**;
      empareja por **cobertura del extracto** (#226) y **nunca cruza `bibcode`** — llevar un
      veredicto de una fuente a otra sería fabricar la atribución que este framework más persigue.
 
