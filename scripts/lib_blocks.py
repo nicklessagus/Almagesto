@@ -46,6 +46,7 @@ from dataclasses import replace, dataclass, field
 from pathlib import Path
 
 import lib_config as cfg
+from lib_quotes import STRUCTURAL_WORDS
 
 # Encabezado del bloque de auditoría. Se excluye de la partición: sus filas llevan `[[bibcode]]`
 # pero son el REGISTRO de la verificación, no afirmaciones. Si entraran, el bloque se hashearía a
@@ -708,7 +709,7 @@ def quote_owner(text: str, quote: str, bibs: list) -> str | None:
     inherited-scope case D-4 exists for)."""
     if len(bibs) <= 1:
         return bibs[0] if bibs else None
-    pos = text.find(quote)
+    pos = cfg.quote_position(text, quote)   # #655: found as a QUOTE, like its locator
     if pos < 0:
         return None
     ini_f = text.rfind("\n", 0, pos) + 1
@@ -1980,13 +1981,11 @@ def _claim_tokens(text: str, hasta: int | None = None) -> set:
 #: theorem…): none is what a claim asserts. ⛔ #606 — ONE definition for the whole claim (window and tail), and it names the place
 #: with a word: «ejemplo»/«example» («por ejemplo 0,3»), a bare `(0.3)` and a bare year are DATA
 #: (a value, an epoch) — eating them re-anchored a `soportada` nobody judged. Ante la duda, dato.
-#: Not shared with `lib_quotes.STRUCTURAL_RE` (#598): that one asks whether a `linea` names a
-#: structural place (pages excluded); this one blanks every number that is only a place.
+#: Its question differs from `lib_quotes.STRUCTURAL_RE` (#598: does a `linea` name a structural
+#: place, pages excluded; this one blanks every number that is only a place, pages included), but
+#: ⛔ the WORDS are one list, `STRUCTURAL_WORDS` (#655).
 _LOCALIZADOR_RE = re.compile(
-    r"(?:\bpp?\.|§|\b(?i:secc?|sect|section|secci[óo]n|figs?|figure|figura|eqs?|equation|ecs?|"
-    r"ecuaci[óo]n|tab|table|tabla|app?|appendix|ap[ée]ndice|chapter|cap|cap[íi]tulo|theorem|teorema|"
-    r"lemma|lema|proposition|proposici[óo]n|corollary|corolario|remark|definition|definici[óo]n|"
-    r"algorithm|algoritmo)s?\.?)\s*\(?[A-Z]?\d+(?:[.,]\d+)*\)?"
+    r"(?:\bpp?\.|§|\b(?i:" + STRUCTURAL_WORDS + r")s?\.?)\s*\(?[A-Z]?\d+(?:[.,]\d+)*\)?"
     r"(?:\s*[-–]\s*\d+(?:[.,]\d+)*)?")
 
 

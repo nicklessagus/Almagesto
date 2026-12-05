@@ -12130,6 +12130,25 @@ def test_598_localizador_solo_pagina_cuando_la_extraccion_ubica_esa_pagina():
         assert hits(exento) == [], exento
 
 
+def test_655_una_sola_lista_de_palabras_estructurales():
+    # @inv INV-141
+    """⛔ #655 (AUD-661) — `STRUCTURAL_RE` (#598) y `_LOCALIZADOR_RE` (#606) tenían dos listas:
+    `(p. 4, Algorithm 1) [[b]]` salía «sólo página» y el `linea` «Definition 2, p. 4» no entraba al
+    índice. Una lista (`lib_quotes.STRUCTURAL_WORDS`), y las dos regex la importan."""
+    import lib_quotes as lq
+    for rx in (lq.STRUCTURAL_RE, lb._LOCALIZADOR_RE):
+        assert lq.STRUCTURAL_WORDS in rx.pattern
+    for loc in ("Algorithm 1", "Definition 2", "Corollary 1", "Remark 4", "Proposition 3",
+                "Theorem 2", "Sections 3.1", "Tables 2", "Cap. 4", "Ap. 2"):
+        assert lq.STRUCTURAL_RE.search(loc) and lb._LOCALIZADOR_RE.search(loc), loc
+    idx = {"2020X": {"4": {"Fig. 2, p. 4"}}}
+    for loc in ("Algorithm 1", "Definition 2"):
+        assert lint.check_page_only_locator("n", f"El valor es 3 «x» (p. 4, {loc}) [[2020X]].\n",
+                                            0, idx) == [], loc
+    assert lq.structural_index([{"bibcode": "b", "ground_truth": [{"linea": "Definition 2, p. 4"}]}]) \
+        == {"b": {"4": {"Definition 2, p. 4"}}}
+
+
 def test_624_cada_fila_de_RETIRED_SCHEMAS_bloquea_con_su_poblacion_y_su_salida(toy_vault):
     """#624/INV-13/INV-40 — los diez detectores de schema retirado son UNA tabla y una función: cada
     fila conserva su predicado, sus variantes no binarias (la forma inválida de `old_disputes`, el
@@ -12263,6 +12282,29 @@ def test_647_referencia_transcripta_con_la_pagina_de_la_lista_propia():
     assert [h[1].split(":")[0] for h in hits] == ["L5"] and "626–634" in hits[0][1]
     sin_rango = lint.check_reference_own_page("2099Nada", {}, cuerpo, 0)
     assert len(sin_rango) == 2 and all("no evaluable" in h[1] for h in sin_rango)
+
+
+def test_655_sin_pages_el_rango_propio_es_el_IMPRESO_no_el_indice(toy_vault, monkeypatch):
+    # @inv INV-155
+    """⛔ #655 (AUD-654) — sin `pages` en Crossref ni en el `bibtex`, el respaldo era `(1, nº de
+    páginas del PDF)`: numeración de ÍNDICE contra la `p. N` IMPRESA de la referencia. Acusaba una
+    `p. 7` real y callaba la `p. 636` propia de un paper impreso 627–638. El conteo del PDF se
+    traslada con la numeración que el `.txt` imprime (`printed_page_offset`); sin ella, no hay
+    rango y el candidato sale no evaluable."""
+    monkeypatch.setattr(cfg, "pdf_slug", lambda stem, *a, **k: "tema")
+    monkeypatch.setattr(cfg, "pdf_page_count", lambda pdf: (12, None))
+    cuerpo = ("# x\n\n## Vista — tema\n\n"
+              "- Cita: Smith, «Fast separation of sources», Proc. ICASSP 1999, p. 7\n"
+              "- Cita: Jones, «Another separation method», IEEE Trans. vol. 5, p. 636\n")
+    sin_txt = lint.check_reference_own_page("2001X", {}, cuerpo, 0)
+    assert len(sin_txt) == 2 and all("no evaluable" in h[1] for h in sin_txt), sin_txt
+    d = cfg.FULLTEXT / "tema"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "2001Y.txt").write_text("\f".join(f"IEEE proofs\n\nprosa de relleno\n\n{626 + i}"
+                                          for i in range(1, 13)) + "\f", encoding="utf-8")
+    assert lint.own_page_range("2001Y", {}) == (627, 638)
+    [hit] = lint.check_reference_own_page("2001Y", {}, cuerpo, 0)
+    assert hit[1].startswith("L6:") and "(627–638)" in hit[1], hit
 
 
 def test_648_la_vista_que_compara_con_el_corpus_se_reporta():

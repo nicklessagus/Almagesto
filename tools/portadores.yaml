@@ -563,7 +563,7 @@ portadores:
           disco sólo en ese instante) y avisa —no rehúsa— si pierde páginas.
       - modulo: scripts/lint.py
         estado: usa
-        motivo: "`own_page_range` (#647) usa el conteo del PDF como último respaldo del rango de páginas propio; `None` deja el candidato no evaluable."
+        motivo: "`own_page_range` (#647) usa el conteo del PDF como último respaldo del rango de páginas propio, trasladado a la numeración impresa (#655); `None` deja el candidato no evaluable."
   - issue: 436
     regla: >-
       Escribir un ESCALAR del frontmatter es una sola función: reemplazar el bloque de la clave
@@ -2150,6 +2150,9 @@ portadores:
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: "Reescribe el token tal cual lo leyó `PAGE_LOC_RE` —que ya respeta el prefijo— y no compara ni expande rangos, que es lo que esta regla obliga a hacer con `page_span`."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "`own_page_range` (#655) compara una `p. N` sin prefijo contra un rango de enteros y, con una numeración con prefijo (`L43`, `printed_page_offset`), no arma rango: no pliega, sale no evaluable."
 
   - issue: 497
     regla: >-
@@ -4352,3 +4355,61 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "La línea `> _Estado —_` publica la fecha y el sufijo con su rótulo; no los decide."
+  - issue: 655
+    regla: >-
+      Una cita se ubica como CITA —una «…» cuyo contenido ES la cita—, con una sola función para
+      el gate y los escritores (`quote_position`): pelada, la cola de una cita anterior tomaba su
+      posición; con `«`+cita, la cabeza. `repaginate` buscaba pelado y el gate no, así que leían
+      números distintos y `apply` rehusaba el ítem que el gate atribuye (AUD-651).
+    funcion: lib_quotes.quote_position
+    patron: 'quote_position\(|\.find\((cita|quote|ancla)\b'
+    consumidores:
+      - modulo: scripts/repaginate.py
+        estado: usa
+        motivo: "`items`, `loose_chains`, `_loc_token` y `_replace_locator` (secuencial, con `desde`) ubican la cita con ella."
+      - modulo: scripts/lib_blocks.py
+        estado: usa
+        motivo: "`quote_owner` mide la adyacencia del `[[bibcode]]` desde el mismo lugar que el localizador (#325)."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "`restamp_view_locators` ancla en el `valor` de una fila de `ground_truth` (sólo esas filas le llegan desde `repaginate`), no en una «…»."
+  - issue: 655
+    regla: >-
+      Las palabras que nombran un lugar ESTRUCTURAL de la fuente son una sola lista
+      (`STRUCTURAL_WORDS`): `STRUCTURAL_RE` (#598, ¿el `linea` nombra un lugar?) y
+      `_LOCALIZADOR_RE` (#606, ¿el número es sólo un lugar?) la importan. Con dos listas,
+      `(p. 4, Algorithm 1)` salía «sólo página» (AUD-661).
+    funcion: lib_quotes.STRUCTURAL_WORDS
+    patron: 'STRUCTURAL_RE|STRUCTURAL_WORDS|_LOCALIZADOR_RE'
+    consumidores:
+      - modulo: scripts/lib_blocks.py
+        estado: usa
+        motivo: >-
+          `_LOCALIZADOR_RE` se arma con ella (mismo patrón que antes: la lista nueva es la que ya
+          tenía). `_LOCATOR_RE` (#350, «qué número no es una cantidad afirmada») lleva otra lista,
+          sin unificar: suma refs/vols/nos/pasos, que no son lugares de la fuente, y unificarla
+          cambia `quantities` sin medir.
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "`check_page_only_locator` lee `STRUCTURAL_RE`, que se arma con la lista: la regla le llega sin código propio."
+      - modulo: scripts/contrast.py
+        estado: fuera-de-alcance
+        motivo: "`--cita` lee `STRUCTURAL_RE` y `structural_index`: la regla le llega sin código propio."
+  - issue: 655
+    regla: >-
+      El rango de páginas propio de un paper es el IMPRESO: Crossref, `bibtex`, o el conteo del PDF
+      trasladado por la numeración que imprime su `.txt` (`printed_page_offset`); sin numeración
+      derivable (o con prefijo, `L43`) no hay rango y el candidato sale no evaluable. Como
+      `(1, nº de páginas)` comparaba la `p. N` impresa contra el índice (AUD-654).
+    funcion: lint.own_page_range
+    patron: 'own_page_range|pdf_page_count\('
+    consumidores:
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "La salvedad `pdf_paginas` compara un CONTEO con otro conteo, no una página impresa."
+      - modulo: scripts/replace_pdf.py
+        estado: fuera-de-alcance
+        motivo: "Compara conteos (saliente/entrante, ADS `page_count`) y firma `? → n`: ninguna página impresa."
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Define `pdf_page_count`; `strip_cover_command` arma un rango de ÍNDICE para `mutool`, que es lo que pide."

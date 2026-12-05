@@ -635,10 +635,11 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   no aparece en su `.txt`. Falso positivo declarado: «fuentes» de BSS (señales, no papers).
 - **Referencia con la página de la lista propia** (#647, `ref_pagina_propia`, backlog): en una
   `## Vista`, `«Título», venue (vol./no./Proc./año), p. N` —página suelta, sin rango— con N
-  dentro de las páginas del propio paper (Crossref → `bibtex` → páginas del PDF) es la página donde
-  la fuente imprime su bibliografía, no la del trabajo citado. `verify-citations` no la ve: la
-  fuente «dice» esa página. Se corrige copiando las `pp.` de la lista, o ninguna. Sin rango, el
-  candidato sale **no evaluable**. Techo: la referencia sin título entre «…» no se ve.
+  dentro de las páginas impresas del propio paper (Crossref → `bibtex` → conteo del PDF trasladado
+  por la numeración que imprime su `.txt`, #655) es la página donde la fuente imprime su
+  bibliografía, no la del trabajo citado. `verify-citations` no la ve: la fuente «dice» esa página.
+  Se corrige copiando las `pp.` de la lista, o ninguna. Sin rango —ni numeración impresa
+  derivable—, el candidato sale **no evaluable**. Techo: la referencia sin título entre «…» no se ve.
 - **Condición sin clasificar** (#221, `cond_sin_clasificar`, backlog): una fila del bloque de
   verificación con `Condición` poblada que no empieza por `acota:` ni por `contextualiza:`
   (`lib_blocks.condition_kind`). El fan-out la puebla en casi todos los pares, así que sin el

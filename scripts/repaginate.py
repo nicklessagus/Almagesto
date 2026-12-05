@@ -238,7 +238,7 @@ def loose_chains(texto: str) -> list:
     dentro = [(m.start(), m.end()) for m in _QUOTE_SPAN_RE.finditer(texto)]
     propios = set()
     for cita in cfg.quotes_in(texto):
-        pos = texto.find(cita)
+        pos = cfg.quote_position(texto, cita)
         for a, _b in cfg.adjacent_locators(texto, pos, pos + len(cita))[:1]:
             propios.update(numbering_chain(texto, a))
     chains, usados = [], set()
@@ -276,7 +276,7 @@ def items(data: dict) -> list:
         for n, cita in enumerate(cfg.quotes_in(texto), 1):
             loc = cfg.page_locators_after(texto, cita)
             if loc:
-                pos = texto.find(cita)
+                pos = cfg.quote_position(texto, cita)   # #655: the gate's lookup, not a bare find
                 spans = cfg.adjacent_locators(texto, pos, pos + len(cita))
                 out.append({"id": f"{ruta}#{n}", "ruta": ruta, "que": "", "valor": "",
                             "cita": cita, "linea": _loc_token(texto, cita),
@@ -294,7 +294,7 @@ def items(data: dict) -> list:
 
 def _loc_token(texto: str, cita: str) -> str:
     """The locator EXACTLY as it is written after this quote — the string `--apply` has to replace."""
-    pos = texto.find(cita)
+    pos = cfg.quote_position(texto, cita)
     spans = cfg.adjacent_locators(texto, pos, pos + len(cita))
     return texto[spans[0][0]:spans[0][1]] if spans else ""
 
@@ -471,7 +471,7 @@ def _replace_locator(texto: str, ocurrencia: int, viejo: str, etiquetas: list) -
     same rule that protects a correction in `restamp_salvedades` (#453)."""
     desde = 0
     for n, cita in enumerate(cfg.quotes_in(texto), 1):
-        pos = texto.find(cita, desde)
+        pos = cfg.quote_position(texto, cita, desde)
         if pos < 0:
             return None
         desde = pos + len(cita)

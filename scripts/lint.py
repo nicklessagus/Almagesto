@@ -4857,8 +4857,14 @@ _REF_NOT_VENUE_RE = re.compile(r"\b(?:Tab|Fig|Sec|Eq|Ec)|\bet al\b|&|\bpp?\.", r
 
 
 def own_page_range(stem: str, fm: dict) -> tuple | None:
-    """`(first, last)` of the paper's OWN pages (#647): Crossref's `pages`, then the `bibtex`'s, then
-    the PDF's page count (index numbering). `None` when none of the three says."""
+    """`(first, last)` of the paper's OWN printed pages (#647): Crossref's `pages`, then the
+    `bibtex`'s, then the PDF's page count shifted by the numbering its `.txt` prints. `None` when
+    none of the three says.
+
+    ⛔ #655 (AUD-654) — the reference's `p. N` is PRINTED, so the PDF count (INDEX numbering) only
+    counts once `printed_page_offset` translates it: as `(1, n)` it flagged a real `p. 7` and missed
+    the `p. 636` of a paper printed 627–638. No derivable numbering, or a prefixed one (`L43`, which
+    a bare `p. N` cannot name), gives no range: not evaluable (D-43)."""
     for pages in (cfg.as_map(fm.get("bibtex_segunda_autoridad")).get("pages"),
                   cfg.bibtex_fields(fm.get("bibtex") or "").get("pages")):
         m = re.fullmatch(r"\s*(\d+)\s*[-–—]+\s*(\d+)\s*", str(pages or ""))
@@ -4866,7 +4872,8 @@ def own_page_range(stem: str, fm: dict) -> tuple | None:
             return int(m[1]), int(m[2])
     slug = cfg.pdf_slug(stem)
     n = cfg.pdf_page_count(cfg.PDFS / slug / f"{stem}.pdf")[0] if slug else None
-    return (1, n) if n else None
+    off = lq.fulltext_pagination(stem)["offset"] if n else None
+    return (1 + off[1], n + off[1]) if off and not off[0] else None
 
 
 def check_reference_own_page(stem: str, fm: dict, body_full: str, offset: int) -> list:
@@ -4893,7 +4900,7 @@ def check_reference_own_page(stem: str, fm: dict, body_full: str, offset: int) -
                               + (f"dentro de las páginas del propio paper ({rango[0]}–{rango[1]}): es "
                                  f"la página de su lista de referencias, no la del trabajo citado"
                                  if rango else "— no evaluable: sin rango de páginas propio "
-                                 "(Crossref, `bibtex` ni PDF)")
+                                 "(Crossref, `bibtex` ni numeración impresa del PDF)")
                               + f" — «{ref}» · copiá las `pp.` que imprime la lista, o ninguna"))
     return out
 

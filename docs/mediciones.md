@@ -5120,3 +5120,24 @@ de la auditoría 2026-12-04). AUD-675: con el assert de que los casos de `test_6
 mutante `conclusions_owed → False` muere (antes sobrevivía) y `→ True` sigue muriendo; `mutar.py
 --dirigida harvest_views` mata todas. El barrido de portadores sumó `versions[]` de
 `--rename-paper` (los dos caminos podaban el alias escrito como string, que `alias_bibcodes` lee).
+
+## #655 — una regla de localizador: escritor y gate ubican la cita igual (v1.415.53)
+
+Copia de la Tesis en `eafb6a4b`, v1.415.50 contra v1.415.53. **AUD-651** (`quote_position`: la
+cita se ubica como «…» cuyo contenido ES la cita, en el gate, en `repaginate` y en `quote_owner`):
+`repaginate.items` sobre 962 extracciones (36 949 ítems), **idéntico**; por cita, dueño y
+localizadores sobre 26 276 citas (largas y cortas) de `vault/wiki/`: **6 cambian, las 6 bien** —tres
+citas cortas de notas de paper que tomaban la posición de una larga que las contiene
+(`«magnetic activity»` gana su `(p. 4, Fig. 5)`; `«we observed»` y `«closely follows»` pierden la
+`p. 13`/`p. 33` de la larga) y tres menciones del `log` (exento). La cabeza de una cita anterior
+también engañaba al `«`+cita del gate: `None` donde la cita tiene su `(p. 7)`. `contrast --validar`:
+salida idéntica, rc 0. **AUD-661** (`STRUCTURAL_WORDS`, una lista; `_LOCALIZADOR_RE` sale con el
+mismo patrón): `localizador_solo_pagina` **334 → 336** —entran dos `(p. 147)` sobre 2018PhDT cuya
+extracción dice `cap. 5, p. 147` (`capítulo` ya contaba, la abreviatura no)— y una pista suma
+`Algorithm 1`; ninguna sale. El resto del lint, igual. **AUD-654** (`own_page_range`: el conteo del
+PDF trasladado por `printed_page_offset`; sin numeración impresa, no evaluable): 0 candidatos en
+HEAD; en `4a727d61` los 5 reales de #647, iguales (los 5 por Crossref: el respaldo nunca juzgó).
+Contra los 239 papers con `pages` declaradas, el respaldo coincide en 168 (+3 a ±2), no deriva rango
+en 16 y de los 52 que
+difieren, 42 son PDF preprint numerado desde 1 (el respaldo describe el documento en disco) y 10
+otros (suplementos de Nature/Science numerados aparte, portada sin número).

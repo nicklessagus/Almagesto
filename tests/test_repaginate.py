@@ -599,6 +599,31 @@ def test_504_el_escritor_no_reescribe_el_localizador_de_la_afirmacion_vecina(toy
     assert rp._replace_locator(previo, 1, "p. 5", ["8"]) == f"la p. 8 dice que «{c}», y sigue"
 
 
+def test_655_escritor_y_gate_ubican_la_cita_con_la_MISMA_funcion(toy_vault):
+    # @inv INV-155
+    """⛔ #655 (AUD-651) — `repaginate` buscaba la cita con `find(cita)` pelado y el gate como CITA
+    (`«`+cita): una cita que es la cola de otra anterior tomaba el localizador ajeno, el suyo
+    quedaba como «suelto» y `apply` rehusaba el ítem para siempre. La que es la CABEZA de otra
+    anterior engañaba también al `«`+cita del gate. Los dos usan `quote_position`."""
+    larga = "Indeed the LS periodogram does not take the measurement errors into account at all"
+    for t, cita in (
+            (f"«{larga}» (p. 3); más adelante repite: «does not take the measurement errors into "
+             f"account at all» (p. 7).", "does not take the measurement errors into account at all"),
+            (f"«{larga}» (p. 3); y abrevia: «Indeed the LS periodogram does not take the» (p. 7).",
+             "Indeed the LS periodogram does not take the")):
+        assert cfg.page_locators_after(t, cita) == [("7", "7")]
+        its = rp.items({"aporte": t})
+        [it2] = [i for i in its if i["id"] == "aporte#2"]
+        assert it2["linea"] == "p. 7" and it2["numeraciones"] == ["7"]
+        assert not [i for i in its if "@" in i["id"]], "el localizador de la cita no queda suelto"
+        assert rp._replace_locator(t, 2, it2["linea"], ["8"]).endswith("(p. 8).")
+    # …y el DUEÑO de la cita (`quote_owner`, #325) se mide desde el mismo lugar que su localizador
+    import lib_blocks as lb
+    cola = "does not take the measurement errors into account at all"
+    t = f"Uno dice «{larga}» [[2001A]] y otro repite «{cola}» [[2002B]]."
+    assert lb.quote_owner(t, cola, ["2001A", "2002B"]) == "2002B"
+
+
 def test_AUD420_apply_SIN_PDF_en_disco_rehusa_y_no_cierra_la_deuda(toy_vault, tmp_path):
     """⛔ AUD-420 — sin PDF en disco el cotejo de `pdf_sha` comparaba `"" == ""` y cerraba la deuda
     de una relectura que no pudo ocurrir (la relectura es del PDF, #205/#494)."""

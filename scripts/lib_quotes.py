@@ -1030,6 +1030,20 @@ def adjacent_locators(texto: str, ini: int, fin: int, ventana: int = 80) -> list
 _PAGE_OF_AFTER_RE = re.compile(r"\s*,\s*page\s+(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?\s+of\s+\d", re.I)
 
 
+def quote_position(texto: str, cita: str, desde: int = 0) -> int:
+    """Where the quote `cita` (as `quotes_in` reads it) starts in `texto`, from `desde`; -1 if absent.
+
+    ⛔ #655 — the ONE lookup of the gate (`page_locators_after`, and `lib_blocks.quote_owner` for
+    its bibcode) and the writer (`repaginate`): the quote is found as a QUOTE, a «…» whose content IS `cita`. Bare (#637), a quote that is the tail
+    of an earlier one took that one's position; with `«`+cita, one that is its head did. The writer
+    searched bare while the gate did not, so they read different numbers and `apply` refused the
+    item the gate attributes (AUD-651). Text that is not a «…» quote is found as written."""
+    for m in _QUOTE_RE.finditer(texto, desde):
+        if m.group(1).strip() == cita:
+            return m.start(1) + len(m.group(1)) - len(m.group(1).lstrip())
+    return texto.find(cita, desde)
+
+
 def page_locators_after(texto: str, cita: str, ventana: int = 80) -> list | None:
     """`[(from, to), …]` — the page locators ADJACENT to a quote, or `None`.
 
@@ -1050,10 +1064,7 @@ def page_locators_after(texto: str, cita: str, ventana: int = 80) -> list | None
     either one, so `[índice del PDF]` is a courtesy to the reader and no longer a branch.
     """
     texto = str(texto or "")
-    # #637 — la cita como CITA primero: buscada pelada, una cita que es cola de otra anterior
-    # («the LS periodogram does not take…» y luego «does not take…») tomaba la posición ajena
-    pos = texto.find("«" + cita)
-    pos = pos + 1 if pos >= 0 else texto.find(cita)
+    pos = quote_position(texto, cita)
     if pos < 0:
         return None
     out = []
@@ -1783,12 +1794,18 @@ def reviewed_quote_entry(refs, cita: str) -> str:
             f"(#516)")
 
 
+#: ⛔ #655 — the words that name a STRUCTURAL place of a source, ONE list: `STRUCTURAL_RE` (#598,
+#: «does this `linea` name a place?») and `lib_blocks._LOCALIZADOR_RE` (#606, «is this number only a
+#: place?») import it. Two lists made `(p. 4, Algorithm 1)` «page only» in the lint (AUD-661).
+STRUCTURAL_WORDS = (
+    r"secc?|sect|section|secci[óo]n|figs?|figure|figura|eqs?|equation|ecs?|ecuaci[óo]n|tab|table|"
+    r"tabla|app?|appendix|ap[ée]ndice|chapter|cap|cap[íi]tulo|theorem|teorema|lemma|lema|"
+    r"proposition|proposici[óo]n|corollary|corolario|remark|definition|definici[óo]n|algorithm|"
+    r"algoritmo")
+
 #: #598 — a STRUCTURAL locator (section, figure, table, equation, appendix, theorem…): what
 #: #103/#500 put first, with the page only as a hint.
-STRUCTURAL_RE = re.compile(
-    r"§\s*[A-Z]?\d|\b(?i:secc?|sect|section|secci[óo]n|figs?|figure|figura|eqs?|equation|ecs?|"
-    r"ecuaci[óo]n|tab|table|tabla|app|appendix|ap[ée]ndice|chapter|cap[íi]tulo|theorem|teorema|"
-    r"lemma|lema)\.?\s*\(?[A-Z]?\d")
+STRUCTURAL_RE = re.compile(r"§\s*[A-Z]?\d|\b(?i:" + STRUCTURAL_WORDS + r")s?\.?\s*\(?[A-Z]?\d")
 
 
 _SEGMENT_SEP = re.compile(r"\s*[;·]\s*")
