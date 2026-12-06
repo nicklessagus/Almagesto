@@ -4505,8 +4505,8 @@ portadores:
   - issue: 658
     regla: >-
       La severidad de cada categoría se declara una vez, en `lint.collect`, y toda lista publicada de
-      las dos que frenan la nombra POR CLAVE: `SEV_CIERRE` en el help de `--cierre`, `CLAUDE.md`,
-      `docs/lint.md` (con su número), y las dos en el mapa categoría → invariante del contrato (INV-164). Los portadores
+      las dos que frenan la nombra POR CLAVE: `SEV_CIERRE` en el help de `--cierre` y
+      `docs/lint.md` (con su número; `CLAUDE.md` apunta ahí, #671), y las dos en el mapa categoría → invariante del contrato (INV-164). Los portadores
       fuera de `scripts/`/`tools/` son prosa y los cruzan `tests/test_conteos_publicados.py` y
       `tests/test_contrato_cobertura.py`; en el código no hay otro.
     funcion: lint.collect

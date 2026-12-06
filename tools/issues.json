@@ -3334,11 +3334,21 @@
   {
    "number": 669,
    "title": "L11: se borran los detectores de schema retirado (el estado actual es el único)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 670,
    "title": "L10: salen los tres lectores tolerantes residuales (busqueda:, bench.json, topics:)",
+   "state": "CLOSED"
+  },
+  {
+   "number": 671,
+   "title": "L3: CLAUDE.md sin duplicados ni mecánica de código",
+   "state": "OPEN"
+  },
+  {
+   "number": 672,
+   "title": "L4: la mecánica de cada script sale de CLAUDE.md a su casa",
    "state": "OPEN"
   }
  ]

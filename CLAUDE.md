@@ -19,13 +19,11 @@ El usuario cura las fuentes (`vault/raw/`) y hace preguntas.
 
 > **La cabecera de una ficha/concepto lleva una línea `> _Estado — …_`** con **tres fechas** que
 > avanzan por separado (D-12): **búsqueda** (última corrida + universo acumulado + escotillas),
-> **síntesis** (se **declara**, `cfg.save_sintesis` / `triage.py --sintesis`: `git` fecha el archivo,
-> no la reescritura) y **verificación** (fecha del bloque, con la salvedad fija *"vigencia por par: la
-> dicen las anclas"*). **El arrastre del re-anclaje se declara al lado (#499)**: `· re-anclado
-> AAAA-MM-DD` en el encabezado del bloque, `, re-anclado AAAA-MM-DD` en esta línea — `--reanclar`
-> conserva la fecha (#395), la ronda parcial también (`· ronda parcial`, #617), y el lint compara
-> contra la mayor. Con una sola fecha,
-> refrescar hacía parecer re-verificado lo que nadie volvió a chequear (INV-82).
+> **síntesis** (se **declara**, `triage.py --sintesis`: `git` fecha el archivo, no la reescritura) y
+> **verificación** (fecha del bloque, con la salvedad fija *"vigencia por par: la dicen las
+> anclas"*). **El re-anclaje y la ronda parcial se declaran al lado y conservan la fecha (#499,
+> #617).** Con una sola fecha, refrescar hacía parecer re-verificado lo que nadie volvió a chequear
+> (INV-82).
 
 > **Al iniciar sesión, leé `vault/STATUS.md` (estado + próximos pasos) y `vault/wiki/log.md` (historial
 > reciente) para orientarte.** *(En el repo **template** esos dos son la **semilla**; el handoff del
@@ -147,9 +145,7 @@ contaminación**, sacala de `vault/wiki/` y marcalo en el `log`.
 **Punteros a otros repos (prosa no, frontmatter estructural sí):** lo prohibido es el puntero
 downstream **en prosa / como motivación** ("para qué sirve en <repo consumidor>"). Los **campos
 estructurales** de `stars/` —`data_local`, `methods_applied.ours`— **sí** pueden apuntar afuera: son
-contrato máquina-legible. **Migrando una instancia heredada**: borrar de notas de método/queries los
-comentarios "para qué sirve en <downstream>" y la parte decisión-downstream de las disputas;
-`data_local`, `methods_applied.ours` y `log.md` se quedan.
+contrato máquina-legible.
 
 ## Arquitectura (analogía de compilador)
 
@@ -158,9 +154,7 @@ comentarios "para qué sirve en <downstream>" y la parte decisión-downstream de
   fan-out, **versionadas** — no se regeneran sin volver a leer el PDF) y `ground_truth/<slug>.json`.
 - **el LLM** = compilador.
 - **`vault/wiki/`** = ejecutable. `.md` que escribís vos: `stars/` (entidades), `papers/` (resúmenes de
-  fuente), `concepts/{methods,hypotheses}/` (⚠ las áreas son **abiertas**: ésas son las dos que el
-  framework distingue de verdad, cualquier otra que declares es **archivado** — ningún chequeo se
-  ramifica por el área, #246), `queries/`, `matrices/`,
+  fuente), `concepts/{methods,hypotheses}/` (áreas abiertas, #246), `queries/`, `matrices/`,
   `index.md` (catálogo) y `log.md` (registro append-only).
 - **lint** = tests. **queries** = runtime.
 - **este `CLAUDE.md`** = schema (cómo te comportás).
@@ -414,10 +408,6 @@ cierra haciendo la vista o declarándola `no_vista: [{sujeto, motivo}]` —vale 
 que cuentan la nota (#268), estado `sin vista (declarado)`—. **Motivo obligatorio y por sujeto**.
 Cuenta como reclamo: `stars` y `thesis_links` siempre; `methods` **sólo si es un tema declarado**.
 
-**Sacar `pending_source` no puede romper el frontmatter (#244):** el borrado de una clave es **una
-sola función** (un `startswith` deja huérfanas las líneas de continuación); se re-parsea y **no se
-escribe** si dejó de parsear (#222).
-
 #### Identidad: el `doi`/`arxiv_id`, no el bibcode (D-19)
 
 El preprint y el publicado son bibcodes distintos del **mismo** paper: dos notas ahí son doble
@@ -453,18 +443,13 @@ citado.
 #### Los dos artefactos y sus dos `*_source`
 
 `pdf` es **lo que se lee** (extracción y verificación) y `fulltext` el **índice de búsqueda** del
-corpus (`grep`) (#205). Los estampan por **verdad de disco** —`fulltext` `extract_fulltext`
-(`stamp_fulltext`), `pdf` su gemelo `stamp_pdf` desde `fetch_pdf` y `--restamp-pdf-links` (#304)—,
-con `null` si no hay archivo.
+corpus (`grep`) (#205). Se estampan por **verdad de disco**, con `null` si no hay archivo (#304).
 
 **Los dos `*_source` no se comportan igual cuando el archivo desaparece (#230).**
 `fulltext_source` se limpia con el archivo (backlog el par `fulltext: null` + valor). **`pdf_source`
 sobrevive**: es la **procedencia de la lectura que ocurrió**; el par `pdf: null` + `pdf_source`
-**no es hallazgo**. ⛔ **El REEMPLAZO del PDF sí (#383):** `stamp_pdf` guarda `pdf_sha`, y si el
-archivo cambió deja `pdf_source`/`eprint_version` en `null`; editor + `eprint_version` bloquea.
-**Lo que `replace_pdf` firma no lo revierte `build/` (#446):** precedencia de `pdf_source` = marca
-de arXiv → **`pdf_reemplazo`** (si su `pdf_sha` es el del disco) → `sources:` → `build/`. Y
-`extract_fulltext --bibcode` re-estampa **sólo** las notas cuyo `.txt` tocó.
+**no es hallazgo**. ⛔ **El REEMPLAZO del PDF sí (#383):** si el archivo cambió (`pdf_sha`),
+`pdf_source`/`eprint_version` quedan en `null`; editor + `eprint_version` bloquea.
 
 Cuando un paper vive bajo **varios slugs** el campo es **estable**: se mantiene salvo que llegue una
 copia de **mejor calidad** (`pdftotext`/`web` > `ocr`); un puntero que **ya no resuelve** sí se
@@ -472,16 +457,14 @@ repunta (#217/#304).
 
 ⛔ **Los dos son vocabulario CERRADO y el lint los BLOQUEA (#296)** —`pdf_source: eprint|ads|
 publisher|web`, `fulltext_source: pdftotext|ocr|web`, con `null`/ausente = **desconocido**—: el
-campo **decide lecturas** y un valor fuera de vocabulario cae por el `else` en silencio. ⚠ Ese `else`
-**ya no exime** del chequeo de cita textual (#275/#363). Salida: el
+campo **decide lecturas** y un valor fuera de vocabulario cae por el `else` en silencio. Salida: el
 valor a `null` y la prosa **movida** a `pending_motivo` o `salvedades`.
 
 **`fulltext_source` vs `pdf_source` (#57):** el primero dice **cómo se extrajo** el texto, el segundo
 **de qué documento salió** — `eprint` (arXiv: puede ser un **v1 pre-referato**, con `eprint_version`
 cuando se conoce), `ads` (escaneo alojado por ADS), `publisher`, `web` (snapshot), o `null` =
-**desconocido** (que **no** es "publicado"). Manda la verdad de disco: la marca de arXiv es visible
-en el `.txt` y se detecta re-corriendo `extract_fulltext` sin re-bajar (misma re-corrida = backfill
-de la marca de garble). Con `eprint`, una discrepancia numérica contra un valor publicado es
+**desconocido** (que **no** es "publicado"). Manda la verdad de disco (la marca de arXiv del `.txt`).
+Con `eprint`, una discrepancia numérica contra un valor publicado es
 candidata a **diferencia de versión** y NO se "corrige" la nota hacia el preprint.
 **Con versión publicada el preprint no se adopta sin decisión (#512):** la cadena prueba el
 editor y lo no conseguido queda en `missing_pdf.json` (`publicado-no-conseguido`); el eprint entra
@@ -492,7 +475,7 @@ sólo con `acepta_preprint: [{bibcode, motivo, fecha}]` junto a `extra_core` (`t
 
 Son las del catálogo (ADS ya las devuelve). La lente matchea sobre **título + abstract + keywords**,
 así que sin ellas re-clasificar desde la nota daría un diff inventado; son lo que hace posible el
-**diff de lente offline** (D-49) sin `build/`. Backfill: `make_notes.py --restamp-keywords`.
+**diff de lente offline** (D-49) sin `build/`.
 
 #### `role` — qué TIPO de aporte es el paper (#73)
 
@@ -525,16 +508,13 @@ resuelve, no promedia. Vocabulario **cerrado** y bloqueante.
 
 **La nota de paper lleva el aviso de capa LLM (#247)**, que nombra las tres capas: lo
 **auditable** (`## Abstract` verbatim + frontmatter de catálogo), la **traducción** (ayuda de
-lectura, **nunca fuente de la que citar**) y la **síntesis lenteada** (la vista). Backfill:
-`--restamp-headers`.
+lectura, **nunca fuente de la que citar**) y la **síntesis lenteada** (la vista).
 
 ⛔ **`## Abstract` va en TODA nota de paper, verbatim (#124)** —capa auditable; `classify_offline` la
 lee (D-49)—. Una vista construida desde ahí se declara `fuente: abstract` (#207). **Se llena desde
 el catálogo, no sólo desde el PDF (#413):** `make_notes.py --fill-abstracts` (OpenAlex por `doi`),
-único camino para un `pending_source`. Reemplaza **el placeholder, nunca el encabezado** (#417), y
-respeta **`sin_abstract_motivo`** (un capítulo sin abstract). La sección la escriben los dos raíles
-al crear —`_(no disponible)_` si no hay copia— y el cosechador la completa sin pisar un verbatim
-(#124/#277). Backfill: `make_notes.py --restamp-abstracts`; el lint la **bloquea**.
+único camino para un `pending_source`, y respeta **`sin_abstract_motivo`** (un capítulo sin
+abstract); el lint la **bloquea**.
 
 **Y la nota lleva tres ayudas de lectura (#124): `## Traducción del abstract`, `## Conclusiones` y
 `## Traducción de las conclusiones`** —las conclusiones son lo que el paper afirma **sin lente**, lo
@@ -557,9 +537,7 @@ fuente de la que citar.**
 #### Notas off-ADS y fuentes largas
 
 **El item de `sources:` —y el de `extra_core` (#479)— declara `pdf_source` (#415)**: sin fetcher
-ni marca de arXiv el campo quedaba `null` para siempre. Precedencia: marca de arXiv → **lo
-declarado** → `build/`. Vocabulario cerrado (#296): el valor fuera de lista se avisa y **no se
-escribe**; el lint lista el `null` por carril.
+ni marca de arXiv el campo quedaba `null` para siempre.
 
 En notas **off-ADS** el schema suma `source_url` (URL de la fuente web; `null` si es PDF local),
 `accessed` (la cita "Retrieved <fecha>") y, si la fuente no se pudo conseguir, `pending_source:
@@ -813,10 +791,7 @@ verificable:
 null`) no tiene PDF **por diseño**: ahí el `.txt` **es la captura** (defuddle, URL + fecha, citada
 con `accessed`). Se lee, se cita por **línea**, y su fila de verificación lleva `txt:<sha10>`.
 
-De los chequeos de calidad del `.txt` quedan `is_legible` (dispara el OCR) e `is_garbled` (la prosa
-garbleada degrada el índice); `cfg.CANALETA_MIN` es el contrato para grepear un `.txt` entrelazado.
-
-**Esos chequeos miden el texto, así que ninguno ve el dato que vive en una imagen (#195).** El
+**Los chequeos de calidad del `.txt` miden el texto, así que ninguno ve el dato que vive en una imagen (#195).** El
 prompt (`extraction_prompt._media_note`) trata los casos:
 
 - **tabla extraída como texto** → se cita por línea, declarando **cómo se verificó la fila**;
@@ -830,15 +805,8 @@ prompt (`extraction_prompt._media_note`) trata los casos:
 Por eso la columna de la vista se llama **`Localizador`** y no `Línea`: lleva `L1234`, `p. 271` o
 `Fig. 3, p. 7` según de dónde salga el dato (la clave del JSON sigue siendo `linea`).
 
-**La prosa que va a una celda se escapa: `\|` fuera de la matemática, `\vert` adentro (#240); y el
-`$` suelto de cualquier prosa que va a una nota, también (`escape_dollars`, #457)** — el span `$…$`
-bien formado **no se toca**. Un `|` crudo parte la fila y la vuelve invisible. Lo hace `escape_cell`
-en el cosechador, el único punto de escritura.
-
-**Los DOS hashes del paso 6**: el **ancla** hashea el bloque de la **ficha** (se dispara si editás
-la nota) y el **hash de fuente**, el archivo **leído** (desde #205, el PDF). Las filas viejas con
-`txt:` siguen válidas y se re-verifican al vencer; la fila anclada al PDF no se vence al re-extraer
-el `.txt`.
+**La prosa que va a una celda se escapa (`\|`, `\vert` dentro de `$…$`, #240), y el `$` suelto
+también (#457):** un `|` crudo parte la fila y la vuelve invisible.
 
 **La cascada, paso a paso:**
 
@@ -857,8 +825,7 @@ el `.txt`.
 
 2. **Vos (LLM)** leés el **PDF** y poblás la extracción **de las notas de paper** (`methods`,
    `thesis_links`, `role`, P/K/indicadores). La ficha se escribe **después** del contraste (2b).
-   ⚠ **Mirá `pdf_source` antes de copiar un número** (con `eprint`, contradecir al ground-truth es
-   candidato a **diferencia de versión**). **Cada valor (#103)** va con su **localizador** (sección,
+   **Cada valor (#103)** va con su **localizador** (sección,
    figura, tabla o ecuación primero; la página como pista, en la numeración que sea, #500), **el
    régimen** en que la fuente lo afirma y —si la fuente lo atribuye a otro trabajo— la marca
    **segunda mano** con la cita a X. **El cruce que la síntesis levanta se acredita nombrando al
@@ -884,20 +851,8 @@ el `.txt`.
    **La fila de `--filas` sale con el valor adentro y no se re-tipea (#322):** vos escribís **la
    glosa**; **una fila, una fuente**. **Las comillas son las del extractor: el script no pone
    ninguna (#330)**; lo que sale sin comillas NO es verbatim y no se entrecomilla.
-   **La extracción es testigo de lo que el sintetizador re-tipeó, nunca de lo que la máquina copió
-   de ella (#454/#634):** en toda `## Vista` de nota de paper no aprueba ni acusa: el único juez
-   es el `.txt`; si calla, sale **no evaluable** con la marca `⚠verificar en el PDF`.
-   **La cita se verifica contra la extracción, no contra el `.txt`** (#315/#317) y bloquea sólo con
-   **evidencia positiva** (#318/#321): la frase bajo **otro** bibcode, o prefijo largo con cola
-   divergente; el **silencio** no. **Pero primero se prueba contra el `.txt` de su fuente, con una
-   implementación (`lib_quotes.quote_verdict`, #324).**
-   **El `.txt` también puede acusar, en un dominio acotado (#333):** prefijo largo presente y cola
-   distinta, en prosa, desde un **borde de palabra**, sin `$…$` ni celda. **El empalme de columnas
-   no acusa si la cita reanuda (#364/#388).** **No bloquea**: la salida es la **marca `⚠verificar en
-   el PDF`**, que `contrast --validar` deja **lista para pegar** y no aplica (#341).
-   **La extracción de un PDF reemplazado no acusa sola (#437):** se mide contra el `.txt` nuevo.
-   **Alcanza `## Vista` sumando el bibcode de la nota a los adyacentes (#373); el lint usa esa regla
-   y esa función (#394), y el bibcode propio suma, nunca reemplaza** (`cfg.with_own_bibcode`).
+   **Lo que `contrast --validar` no decide sale no evaluable con la marca `⚠verificar en el PDF`,
+   lista para pegar (#341).**
    **Ese cruce es paso de cierre de toda operación que sintetice, antes del verify (#323):**
    `python scripts/contrast.py [<slug>] --validar` (sin slug, toda la bóveda; exit ≠ 0, declara
    población y no evaluables) — un `grep` de segundos antes que N subagentes. **Sin slug es además
@@ -922,9 +877,7 @@ En orden, con su consecuencia:
    anclas** (D-4/D-20), obliga a re-verificar (#203) y ese ciclo no converge solo (#282).
 
 **El invariante (INV-146):** toda vista declara **los ejes vigentes al leerla** (`vistas[].lente`; con
-`enfasis`, los de ESA lente, #372). **La lente preguntada la escribe el prompt (#395)**, no el
-cosechador, y no se deriva de las claves de `ejes` (ésas son lo **contestado**, #270). Migrador:
-`make_notes.py --restamp-lente`. Cambiar los ejes de un tema produce un **diff computable**, nunca
+`enfasis`, los de ESA lente, #372). Cambiar los ejes de un tema produce un **diff computable**, nunca
 una re-interpretación silenciosa: la vista vieja sigue válida, cambia su **cobertura**.
 
 2c. **Síntesis a la nota viva**, apoyada en el inventario: la ficha (frontmatter propio, prosa,
@@ -973,8 +926,7 @@ lo regenerable, el registro guarda lo que no lo es.** Secciones:
   **anula** explícito, con el motivo viejo en `previa` (D-52). `ingest_theme` **avisa** si un item de
   `sources:` lleva una clave ya descartada.
 
-La compuerta de triage **no se apaga por flag** (D-48: `--no-triage` se eliminó; su política es
-`chain_autoaccept`). Efectos: `make_notes` estampa en la cabecera **una línea** con fecha,
+La compuerta de triage **no se apaga por flag**: su política es `chain_autoaccept` (D-48). Efectos: `make_notes` estampa en la cabecera **una línea** con fecha,
 universo→core, pendientes y la ruta al registro; el lint deja de dar **falso limpio** sin `build/`
 (*triage pendiente* y *corpus truncado* caen al registro, con fecha).
 
@@ -1059,8 +1011,7 @@ contradice`— y la `condición` bajo la que la fuente lo afirma, más **cita te
 PDF** (obligatoria; sin cita ⇒ no-soportada: tiene que tocar el **contenido distintivo**).
 `no-soportada` = la fuente **calla**; `contradice` = **afirma lo contrario** → corrección o
 **disputa** (#71). Cada falla se **resuelve** (bajar la afirmación, reasignar la cita, marcar
-`inferencia`, o taguearla). ⚠ Los ejes de **grado** (`parcial`, columna `Score`) se eliminaron y no
-vuelven.
+`inferencia`, o taguearla).
 
 **La condición se clasifica, con vocabulario cerrado: `acota` | `contextualiza` (#221).** Test:
 ***¿la afirmación queda falsa si se saca la condición?*** → **`acota`** (se resuelve sí o sí, en uno de
@@ -1085,39 +1036,16 @@ desincronizada de su tabla es R-1. **Una sola función resuelve dónde vive**
 enumerador), pero sus `[[bibcode]]` cuentan para los wikilinks rotos y los reescribe todo renombre;
 es la **séptima capa** de `entity.py` (`CAPAS`).
 
-**El bloque `## Verificación de citas`** — una fila por par, en el hermano:
-`| # | Afirmación (extracto) | Fuente | Veredicto | Evidencia | Ancla | Hash fuente | Condición | Localizador |` (#594: eje aparte, vacío = no evaluado)
-- **Sin fila no hay dónde colgar el ancla**: no colapsar las soportadas en prosa.
-- **Sólo `Afirmación (extracto)` se trunca (#226)**; `Evidencia` lleva su localizador **al final y
-  completo** (#122). **El corte no cae dentro de `$…$`, `` ` `` ni `[[ ]]`** (#274b/#257c:
-  `lib_blocks.truncate_claim`). **La celda lleva prosa, nunca un `repr()`** (#274a).
-- ⛔ **`Hash fuente` declara CONTRA QUÉ ARCHIVO se verificó: `txt:<sha10>` o `pdf:<sha10>` (#117).**
-  En filas nuevas: `pdf:`. Sin prefijo el lint **bloquea**.
-  Excepción (#223): la fila `no verificable por extracción` **no declara archivo**.
-- **Documento largo leído del `.txt`: los dos localizadores (#200)**; desde #205 no se produce en
-  filas nuevas.
-- ⛔ **Un veredicto que exige acción NO queda registrado y sin resolver (#91):** `no-soportada` /
-  `contradice` **pelados bloquean**.
-- **Con dos rondas, la segunda anota, no pisa (#232):** `contradice→corregida`; con más rondas la
-  celda encadena (#274c). **El veredicto vigente es el último eslabón, y la resolución va después
-  de él (#450):** `soportada→contradice` es una contradicción **abierta**. Partición, `(N resueltas)`
-  y re-anclaje (#366) van por el vigente; lo que eso oculta se declara (`revertidas`). ⚠ La anotación
-  es **texto libre** (#316).
-- **La cabecera la genera el mismo código que lee la tabla** (`lib_blocks.verif_summary`, INV-81):
-  los **cuatro** veredictos y, tras un **`—`**, `con_condicion`. Las **tres sub-secciones** van
-  **aunque digan «ninguna»**. Su línea se lee **normalizada** y el fragmento, por la **plantilla que
-  lo escribe** (#430); red **por SECCIÓN**. Migrador `--restamp-section`.
-
-**Los dos hashes (el ancla, D-4/D-20)**: el **ancla** hashea el **bloque markdown normalizado** que
-contiene la cita —reflowear no la mueve, cambiar un número sí; un blockquote hard-wrapped es UN
-bloque (#224); una fila sin `[[bibcode]]` propio hereda el del caption— y el **hash de fuente**, el
-archivo **leído**. Los calcula `lib_blocks.py`: **no se escriben a ojo**. **El bloque escrito se
-re-parsea antes de publicarse (#284):** `lib_blocks.render_verif_table` escapa cada celda y
-**rehúsa** un bloque cuya lectura no reproduce lo escrito.
+**El bloque `## Verificación de citas`** — una fila por par, en el hermano; lo escribe
+`write_verif_sidecar.py` (columnas y celdas, en el skill). **Sin fila no hay dónde colgar el
+ancla**: no colapsar las soportadas en prosa. ⛔ `no-soportada` / `contradice` **pelados bloquean**
+(#91); con dos rondas, la segunda **anota, no pisa** (#232). **Los dos hashes (D-4/D-20):** el
+**ancla** hashea el bloque markdown normalizado **de la nota** que contiene la cita; el **hash de
+fuente**, el archivo **leído** (`pdf:`/`txt:`, #117). Los calcula `lib_blocks`: **no se escriben a
+ojo**.
 
 **Salvedades de fuente:** `.txt` con `source: ocr` → índice (erra símbolos; se cita del PDF,
-#544). `pdf_source: eprint` → la discrepancia numérica es candidata a **diferencia de versión**
-(#57). Si una afirmación no aparece en el `.txt` (ecuación, tabla, escaneo): abrir el PDF; `no
+#544). Si una afirmación no aparece en el `.txt` (ecuación, tabla, escaneo): abrir el PDF; `no
 verificable por extracción` es sólo para la fuente sin PDF ni `.txt` (#223/#595). El verify es
 **juicio de LLM**: su tasa de error la mide `bench_verify.py` (fuera del vault).
 
@@ -1192,8 +1120,7 @@ lint **pide la marca** `⚠desactualizado` pegada al valor: no se borra, se hace
 **El conteo de citas que mueve la puerta 2 (#106 / INV-104).** Es la única metadata que **cambia
 sola**. La regla es **"todo cambio de veredicto es visible y fechado"**: **`lib_config.puerta2_cruces`**
 (offline, lint) compara el umbral vigente con el del registro —*"editaste el umbral"*— y
-**`sweep_external.sweep_citas`** re-consulta los conteos —*"el mundo se movió"*—. Ninguno aplica. El
-umbral se persiste con `query_ads.lens_used(meta)` y se compara con `in`, no por truthiness
+**`sweep_external.sweep_citas`** re-consulta los conteos —*"el mundo se movió"*—. Ninguno aplica
 (`fundacional_min_citas: 0` es una decisión).
 
 **Lo que no se pudo verificar queda MARCADO en la ficha (#225): `<afirmación> ⚠verificar en el PDF
@@ -1204,8 +1131,7 @@ excusa para no verificar: si la fuente está en disco, se abre.
 
 **El `log.md` no afirma citas textuales (#391)** —ninguna capa de verificación lo audita—: la cita
 va **a su nota**; si una entrada necesita mostrarla, va en un **blockquote** (mención, no afirmación,
-#387). La exención es **estructural** (`Block.kind`) y la decide UNA función
-(`lib_quotes.log_quote_exempt`, #386, INV-141). Vale **sólo en `log.md`**. La vieja marca
+#387). La exención es **estructural** (#386) y vale **sólo en `log.md`**. La vieja marca
 `⚠ corregido` en el `log` ya no exime nada: es prosa (`make_notes --fix-key` imprime la nota de
 corrección lista para pegar, #355).
 
@@ -1251,29 +1177,19 @@ reglas del gate que hay que saber antes de correrlo.
 
 **Tres severidades** — bloqueante (exit ≠ 0), WARN (se revisa a mano) y backlog (deuda declarada;
 se trabaja con `maintain`). No existe "informativo" (AUD-207): lo declarado-y-resuelto se reporta
-**aparte**, nunca mezclado con la deuda real. Dos reglas del reporte:
+**aparte**, nunca mezclado con la deuda real. **⛔ No evaluado cuenta para el exit** (D-43): un
+chequeo que no pudo correr (`objective.yaml` ilegible, sin `git`) suprime su categoría normal — un
+`(0)` que nadie midió se lee como veredicto.
 
-- **⛔ No evaluado cuenta para el exit** (D-43): un chequeo que no pudo correr (`objective.yaml`
-  ilegible, sin `git`) suprime su categoría normal — un `(0)` que nadie midió se lee como veredicto.
-  Misma doctrina en `query_ads`: rehúsa clasificar con una lente ilegible.
-- **Cada categoría declara su población** (INV-40): `> sobre 412 notas de vault/wiki/`.
-
-**Bloqueantes** (0 para cerrar; la lista viva es `SEV_BLOQUEANTE` de `scripts/lint.py`, AUD-237, y
-el detalle con sus migradores está en `docs/lint.md` § *Bloqueantes*; el mapa por clave, en
-`docs/contrato.md` §3.L): wikilinks rotos, frontmatter inválido, fuentes retractadas (y citadas sin
-`⛔retractada`), huérfanas (`index.md` y matriz, estampados, NO cuentan como link entrante, #249), contradicciones con ground-truth, vocabularios
-cerrados violados, veredictos sin resolver, identidad duplicada, `inferencia` sin premisas, paper sin
-`## Abstract` o sin destino, par nota↔`.verif.md` roto, driver `merge=ours` registrado (#390) y
-`bibtex` sin `bibtex_source` (#397) o a la vez con `sin_bibtex` (#475). Si agregás una, va a esa
-lista.
+**Bloqueantes:** 0 para cerrar; la lista viva es `SEV_BLOQUEANTE` (`scripts/lint.py`), con su
+catálogo en `docs/lint.md` § *Bloqueantes*. ⚠ `index.md` y la matriz, estampados, **no** cuentan
+como link entrante de una huérfana (#249).
 
 **La fuga de implementación** (regla #0) es **WARN**: heurística de alta señal, cada hit se revisa
 a mano. No mira las `SECCIONES_ESTAMPADAS` (#214), y la exención no alcanza a `## Vista — <sujeto>`.
 
 **El cierre toma el SUJETO: `python scripts/lint.py --cierre <slug>` (R-1, #121).** Sin flag, las
-seis `SEV_CIERRE` —`stale_pairs` (D-4/D-20), `unverified`, `verif_cabecera`, `cita_inventada`
-(#318), `par_tema_sin_decidir` (#558), `acota_abierta` (#651)— son **backlog** (el «stale», por las
-anclas de los bloques, #445); con `--cierre` **bloquean** — un par sin verificar es no haber terminado (D-5). Con el slug, el alcance son
+categorías `SEV_CIERRE` (la lista, en `docs/lint.md`) son **backlog**; con `--cierre` **bloquean** — un par sin verificar es no haber terminado (D-5). Con el slug, el alcance son
 las notas del sujeto (ficha/concepto + papers, con los retro-linkeados); ⚠ **el reporte no se
 acota** (la deuda ajena se lista, marcada *«no frena»*) y **el alcance acota sólo la severidad de
 cierre**. Slug inexistente → rehúsa (exit 2). Sin argumento, pasada de cierre global. Los skills de

@@ -88,14 +88,14 @@ def test_las_listas_de_SEV_CIERRE_publicadas_nombran_exactamente_las_del_codigo(
     """AUD-491 — reopened three times: `--cierre` grew a category and the help, `CLAUDE.md`,
     `docs/lint.md` and the Appendix A of `docs/operacion.md` (deleted, #664) each kept their own list
     («seis» naming five, «cinco» naming five). Each carrier must hold ONE list, naming by key exactly
-    `SEV_CIERRE` and saying how many."""
+    `SEV_CIERRE` and saying how many. `CLAUDE.md` no longer lists them: it points to `docs/lint.md` (#671)."""
     cats = lint.collect().categorias
     todas = {c.clave for c in cats}
     cierre = {c.clave for c in cats if c.severidad == lint.SEV_CIERRE}
     with pytest.raises(SystemExit):
         lint.main(["--help"])
     fuentes = {"help de `lint.py --cierre`": capsys.readouterr().out}
-    for rel in ("CLAUDE.md", "docs/lint.md"):
+    for rel in ("docs/lint.md",):
         fuentes[rel] = (RAIZ / rel).read_text(encoding="utf-8")
     malos = []
     for donde, texto in fuentes.items():

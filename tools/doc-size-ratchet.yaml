@@ -44,8 +44,8 @@
 #     parseadas, o una entrada sin `- fecha:` se anida en la anterior y la firma se pierde en
 #     silencio (pasó con #345: 44 `ancla:`, 43 entradas).
 medido_en: "2026-12-06"
-techo_lineas: 1320
-techo_bytes: 99283
+techo_lineas: 1236
+techo_bytes: 91946
 
 pendiente:            # aviso, no rojo: N subas firmadas dentro de una ventana móvil
   ventana_dias: 14
@@ -887,5 +887,5 @@ crecimientos:
       La frase «el dato en otro lugar es un hallazgo: el localizador está mal», reemplazada por el
       caso. El resto no puede salir: es la salida de los dos casos en el contrato de consumo; el
       detalle (por qué no se marca el frontmatter, qué barre el lint) va al Apéndice A.
-    techo_lineas: 1320    # bajado en #669 (borrado del schema retirado)
-    techo_bytes: 99283
+    techo_lineas: 1236    # bajado en #671 (duplicados y mecánica de código)
+    techo_bytes: 91946
