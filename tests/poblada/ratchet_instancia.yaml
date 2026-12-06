@@ -49,17 +49,13 @@ categorias:
                         # 1.11.0 (ese schema no traía el campo). Se cierra con
                         # `python scripts/make_notes.py --sync-mirror` + 1 residuo a mano
                         # (hd40307 P_rot_days, ver plan §5 paso 8).
-  schema_retirado:
-    titulo: "Schema retirado"
+  bad_disputes:
+    titulo: "disputes mal formadas"
     severidad: bloqueante
-    techo: 3             # medido: 2026-08-23 — las dos categorías que esta fusiona (#624):
-                          # `disputes en el schema viejo` 2 (au_mic + hd40307, planets[].disputes[]
-                          # pre-#71) + `Juicio de triage en build` 1 (build/eps_eridani/triage.json,
-                          # pre-1.9.0). ⚠ Cambió de DEFINICIÓN en #624: ahora suma las once filas de
-                          # `RETIRED_SCHEMAS`, y las otras no se midieron sobre esta instancia (el
-                          # loader de HEAD ya no la lee: `extra_core` sin la forma de D-58) — re-medir
-                          # al próximo deploy. La salida es re-ingestar, o los migradores del tag de
-                          # git `v1.411.3`.
+    techo: 2             # medido: 2026-08-23 — `planets[].disputes[]` pre-#71 en au_mic + hd40307
+                          # (hasta #669 los contaba `schema_retirado`, junto con 1
+                          # `build/eps_eridani/triage.json` cuyo detector se borró). Se cierra
+                          # subiendo cada disputa a `disputes[]` a nivel nota.
 
   # ── WARN (no bloquean el exit code; higiene/typo a revisar a mano) ─────────────────────────────
   areas_no_declaradas:

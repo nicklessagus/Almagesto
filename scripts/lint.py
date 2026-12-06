@@ -565,12 +565,7 @@ _SEP_ROW = cfg.SEP_ROW_RE               # `|---|---|`: estructura, no contenido 
 INVENTARIO_HEADER = "## Inventario por eje"
 
 
-# #188 · las dos marcas del cuerpo de una nota de paper. `## Extracción (LLM)` es el schema VIEJO
-# (una sola sección, sin scope) y `## Vista — <sujeto>` el nuevo (una por lente). El guion se acepta
-# en sus tres formas: la escribe `make_notes` con el largo, pero una nota editada a mano con `-`
-# tendría la vista hecha y el detector la reportaría como ausente — un falso positivo sobre trabajo
-# real, que es la peor moneda de un gate bloqueante.
-EXTRACCION_VIEJA_RE = cfg.EXTRACCION_VIEJA_RE      # ONE definition (AUD-278)
+# #188 · la marca del cuerpo de una nota de paper: `## Vista — <sujeto>`, una por lente.
 VISTA_RE = cfg.VISTA_RE
 #: #239 · la sub-sección de una lente dentro de una vista.
 _LENTE_RE = re.compile(r"^###\s+Lente\s*[—–-]\s*(.+?)\s*$", re.M)
@@ -728,10 +723,9 @@ _SIN_MARCA = object()
 # ESTRELLA, así que ni siquiera tenía dónde colgar. El schema nuevo sube `disputes` a nivel nota y
 # hace explícitas las posiciones; la posición `{source: ground_truth}` es lo que distingue "hay
 # autoridad" de "la bóveda genuinamente no sabe", que es la diferencia que el consumidor necesita ver.
-# El schema viejo NO se lee: mantener las dos formas sería complejidad permanente en el lector para
-# una compatibilidad que nadie necesita (decisión del usuario, 2026-08-22 — la bóveda que existe se
-# re-ingesta, o se migra con el template en el tag de git — `schema_retirado`, #624). Lo que sí se hace es
-# **detectarlo y bloquear**: una disputa vieja que el lector ignora en silencio es peor que un error.
+# El lector lee UNA forma (INV-13). Una disputa anidada en el planeta —que un agente todavía puede
+# escribir— la nombra `planet_disputes` dentro de `bad_disputes`: ignorarla en silencio es peor que
+# un error.
 # Vocabulario de `posiciones[].source` en una disputa. D-2 / INV-77: con una sola entrada las dos
 # posiciones de una disputa nea↔simbad decían lo mismo, así que el desacuerdo ENTRE AUTORIDADES no
 # era expresable — y desde D-1 es un caso real: NEA y SIMBAD pueden traer `spectral_type` distinto,
@@ -744,7 +738,7 @@ def note_disputes(fm: dict) -> list:
     """Disputas de una nota como `(field, posiciones)`. **Un solo schema**: leer también el viejo
     sería cargar el lint con dos semánticas para siempre, y el schema viejo no sabe expresar la
     mitad de los casos. Lo que sí hace falta es que la presencia del viejo **grite** en vez de
-    volverse invisible — eso lo reporta `legacy_disputes` como bloqueante, con el comando.
+    volverse invisible — eso lo reporta `planet_disputes` como bloqueante (`bad_disputes`).
 
     Devuelve `(field, posiciones, motivos_de_forma, note)`. Dos detalles que costaron un bug cada uno:
     `field` se lee con `or ""` y **no** con el default de `.get` —la clave presente y **nula**
@@ -788,11 +782,6 @@ LIST_FIELDS = {"tags": False, "aliases": False, "stars": False, "facets": False,
                "segunda_mano_verificada": True,
                "cola_tema": True, "no_sintetizado": True}                     # #623 · D-58
 
-#: The scalar of these is a RETIRED schema (#553): `schema_retirado` reports it with its exit, so
-#: `normalize_lists` leaves it in place instead of reporting it twice and erasing it (#623).
-SCALAR_RETIRED = ("no_sintetizado",)
-
-
 def normalize_lists(fm: dict) -> list:
     """Deja una LISTA en cada campo que el schema declara lista y devuelve los motivos de las formas
     inválidas. Normalizar **una vez, al parsear** es lo que evita que cada lector tenga que
@@ -810,8 +799,6 @@ def normalize_lists(fm: dict) -> list:
         if v is None or v == "" or v == []:
             continue
         if not isinstance(v, list):
-            if campo in SCALAR_RETIRED:
-                continue
             motivos.append(f"`{campo}` no es una lista (es {type(v).__name__}) → los chequeos por "
                            f"elemento de esta nota no corren")
             fm[campo] = []
@@ -826,31 +813,19 @@ def normalize_lists(fm: dict) -> list:
     return motivos
 
 
-def legacy_disputes(fm: dict) -> tuple[int, list]:
-    """`(n_disputas, motivos_forma)` del schema PRE-1.19.0 (`planets[].disputes[]`). Sin este
-    chequeo, al sacar la tolerancia de lectura esas disputas quedarían **mudas**: el lint no las
-    vería y la bóveda seguiría en verde afirmando que no hay desacuerdos tagueados.
+def planet_disputes(fm: dict) -> list:
+    """`disputes` nested inside a `planets[]` entry, as the `bad_disputes` motive (#71).
 
-    Sólo una LISTA es la forma real del schema viejo (una entrada por disputa): se cuenta con
-    `len()`. Cualquier otra forma —`disputes: 5` (escalar: `len()` revienta con `TypeError` y
-    volteaba el lint entero) o `disputes: "abcdefg"` (string: `len()` no revienta pero cuenta 7
-    disputas, UNA POR CARÁCTER)— no es N disputas, es `disputes` corrupto: se reporta como motivo
-    de forma inválida en vez de inflar (o voltear) el conteo."""
-    n, motivos = 0, []
-    for pl in (fm.get("planets") or []):
-    #  @inv INV-13
-        if not isinstance(pl, dict):
-            continue
-        d = pl.get("disputes")
-        if d is None:
-            continue
-        if isinstance(d, list):
-            n += len(d)
-        else:
-            letra = pl.get("letter", "?")
-            motivos.append(f"planeta `{letra}`: `disputes` no es una lista (es {type(d).__name__}) "
-                           f"→ schema viejo con forma inválida, no se puede leer ni migrar")
-    return n, motivos
+    The reader only reads note-level `disputes[]`: a nested one would be MUTE — the lint would not
+    see it and the vault would stay green claiming no tagged disagreements. Any shape counts (a
+    list, a scalar, a string): the key is in the wrong place, so nothing about it is read.
+
+    @inv INV-13, INV-64"""
+    letras = [str(pl.get("letter", "?")) for pl in (fm.get("planets") or [])
+              if isinstance(pl, dict) and pl.get("disputes") is not None]
+    return [f"`disputes` dentro de `planets[]` (planeta {', '.join(letras)}): las disputas van a "
+            f"nivel nota, `disputes[]` con posiciones explícitas — ahí adentro el lint no las lee"
+            ] if letras else []
 
 
 # Los dos vocabularios cerrados que este lint valida como bloqueantes. Se LEEN de `lib_config`, no se
@@ -2824,7 +2799,7 @@ def check_decisions_shape(slug: str, reg: dict) -> list:
 
 
 def check_decision_vocabulary() -> list:
-    """`bad_decision_value` — a `decisiones[].decision` outside `cfg.DECISIONES` (#636, BLOQUEANTE).
+    """`vocabulario_cerrado` — a `decisiones[].decision` outside `cfg.DECISIONES` (#636, BLOQUEANTE).
 
     Readers compare against `descartado`, so a typo silently reverts the curation. Unreadable
     registros and non-map entries have their own categories and are skipped here.  @inv INV-46"""
@@ -2836,7 +2811,7 @@ def check_decision_vocabulary() -> list:
             continue
         for clave, v in dec.items():
             if isinstance(v, dict) and v.get("decision") not in cfg.DECISIONES:
-                out.append((slug, f"decisión `{clave}`: `decision: {v.get('decision')}` fuera del "
+                out.append((slug, f"[decision · registros] decisión `{clave}`: `decision: {v.get('decision')}` fuera del "
                                   f"vocabulario ({' | '.join(cfg.DECISIONES)}) → los lectores la "
                                   f"ignoran en silencio; corregí el valor a mano en el registro"))
     return out
@@ -3002,10 +2977,10 @@ def check_build_snapshots() -> tuple:
 
 
 def check_registro_sweep(stars_slugs, vistos) -> tuple:
-    """The seven checks of the VERSIONED registro, one subject at a time (#396).
+    """The six checks of the VERSIONED registro, one subject at a time (#396).
 
-    Returns `(registro_ilegible, schema_retirado, cadena_incompleta, bad_decisions, lente_desync,
-    triage_pending, truncated_corpora)`. Extracted from `lint.collect`: seven verdicts shared one
+    Returns `(registro_ilegible, cadena_incompleta, bad_decisions, lente_desync, triage_pending,
+    truncated_corpora)`. Extracted from `lint.collect`: six verdicts shared one
     loop and the one call to `cfg.load_registro`, so the loop stays here as the driver and each
     verdict is its own module function — which is what lets `mutar --dirigida` isolate them.
 
@@ -3014,7 +2989,6 @@ def check_registro_sweep(stars_slugs, vistos) -> tuple:
     `vistos`, the subjects whose living truth `check_build_snapshots` already reported.
     """
     registro_ilegible: list = []
-    schema_retirado: list = []
     cadena_incompleta: list = []
     bad_decisions: list = []
     lente_desync: list = []
@@ -3034,7 +3008,6 @@ def check_registro_sweep(stars_slugs, vistos) -> tuple:
         if (ilegible := check_registro_unreadable(slug)):
             registro_ilegible += ilegible
             continue
-        schema_retirado += retired_schema("registro", slug, reg=reg)
         cadena_incompleta += check_chain_incomplete(slug, stars_slugs)
         bad_decisions += check_decisions_shape(slug, reg)
         lente_desync += check_lens_desync(slug)
@@ -3044,8 +3017,8 @@ def check_registro_sweep(stars_slugs, vistos) -> tuple:
         _tp, _tc = check_registro_fallback(slug, reg)
         triage_pending += _tp
         truncated_corpora += _tc
-    return (registro_ilegible, schema_retirado, cadena_incompleta, bad_decisions, lente_desync,
-            triage_pending, truncated_corpora)
+    return (registro_ilegible, cadena_incompleta, bad_decisions, lente_desync, triage_pending,
+            truncated_corpora)
 
 
 def alias_index_cache():
@@ -3152,9 +3125,9 @@ def check_unsynthesized(extracted, cited_in_entity) -> list:
         if stem in cited_in_entity:
             continue
         if marca is not _SIN_MARCA:
-            # #553 — la forma es `[{sujeto, motivo}]`; el escalar lo bloquea `schema_retirado`
-            # y no se reporta dos veces. Una lista vacía o con una entrada sin motivo es la marca
-            # pelada: cerraba el hallazgo en silencio, que es lo que «motivo obligatorio» impide.
+            # #553 — la forma es `[{sujeto, motivo}]`; el escalar lo bloquea `fm_broken`
+            # (`normalize_lists` lo deja en `[]`). Una lista vacía o con una entrada sin motivo es
+            # la marca pelada: cerraba el hallazgo en silencio, que es lo que «motivo obligatorio» impide.
             if isinstance(marca, list):
                 try:
                     ok = bool(cfg.load_no_sintetizado({"no_sintetizado": marca}, entry=stem))
@@ -3236,7 +3209,7 @@ def check_no_sintetizado_citado(paper_fms: dict, sujetos=None) -> list:
         try:
             decl[stem] = {d["sujeto"] for d in cfg.load_no_sintetizado(fm, entry=stem)}
         except cfg.VistasError:
-            pass                                 # the shape is `schema_retirado`'s finding
+            pass                                 # the shape is `fm_broken`'s finding
     filas: list = []
     for kind, slug, nombre, meta in (cfg.all_subjects() if sujetos is None else sujetos):
         nombres = {slug, str(nombre), str(cfg.as_map(meta).get("concept") or slug)}
@@ -3544,8 +3517,7 @@ def check_verif_sidecar_missing(stem: str, ruta) -> list:
         verif_sin_hermano.append(
             (stem, f"la nota tiene bloque `## Verificación de citas` y no existe su hermano "
                    f"`{cfg.verif_sidecar(ruta).name}` → la cabecera afirma pares que no se "
-                   f"pueden evaluar; re-correr `verify-citations` (si la tabla quedó dentro de "
-                   f"la nota, lo dice `schema_retirado`)"))
+                   f"pueden evaluar; re-correr `verify-citations`"))
     return verif_sin_hermano
 
 
@@ -3590,8 +3562,7 @@ def check_verif_structure(stem: str, texto: str, ruta, filas) -> tuple:
         verif_estructura.append(
             (stem, f"{_rev} fila(s) con un veredicto que exigió acción y una ronda posterior "
                    f"limpió sin anotar la resolución (`contradice→soportada`): la cabecera no la "
-                   f"cuenta → re-verificar esos pares con `verify-citations`, o "
-                   f"{cfg.retired_migrator_recipe('write_verif_sidecar.py --todo --migrate-verdict-chain')}"))
+                   f"cuenta → re-verificar esos pares con `verify-citations`"))
     _resumen = lb.verif_summary(filas)
     if not lb.verif_summary_stated(texto, filas):
         verif_cabecera.append(
@@ -3713,8 +3684,7 @@ def check_verif_row_pairs(stem: str, texto: str, filas, evidencia_hash_de, pares
                 verif_sin_archivo.append(
                     (stem, f"la fila de [[{fila.bibcode}]] no declara contra qué archivo se "
                            f"verificó (`Hash fuente` sin prefijo `txt:`/`pdf:`) → re-verificar "
-                           f"el par con `verify-citations`, o "
-                           f"{cfg.retired_migrator_recipe('make_notes.py --migrate-verif-archivo')}"))
+                           f"el par con `verify-citations`"))
                 continue
             # #122: el localizador de `Evidencia` y el prefijo dicen lo mismo desde ángulos
             # distintos. Si discrepan, el hash vigila un archivo del que la cita no salió —
@@ -3758,8 +3728,7 @@ def check_verif_row_pairs(stem: str, texto: str, filas, evidencia_hash_de, pares
                 cond_sin_clasificar.append(
                     (stem, f"[[{fila.bibcode}]] par {fila.n}: la condición escribe su clase "
                            f"`{_clase}` DOS veces, así que `condition_resolved` la lee como no "
-                           f"resuelta para siempre → re-verificar el par con `verify-citations`, o "
-                           f"{cfg.retired_migrator_recipe('write_verif_sidecar.py <nota> --migrate-condition-prefix')}"))
+                           f"resuelta para siempre → re-verificar el par con `verify-citations`"))
             _locs = lb.locator_kinds(fila.evidence)
             # #226 — `_locs` vacío NO puede ser silencio: es NO EVALUABLE, y acá eso se declara
             # (D-43) en vez de resolverse a favor: al truncar `Evidencia` se va el `p. N` del final
@@ -3813,7 +3782,7 @@ def check_verif_row_pairs(stem: str, texto: str, filas, evidencia_hash_de, pares
 def check_verification_pairs(anchor_notes, rows: dict, evidencia_hash_de, fms: dict | None = None) -> tuple:
     """The whole `## Verificación de citas` sweep, one note at a time (#396).
 
-    Returns `(stale_pairs, schema_retirado, verif_sin_archivo, verif_localizador,
+    Returns `(stale_pairs, verif_sin_archivo, verif_localizador,
     verif_sin_resolver, verif_estructura, verif_sin_hermano, verif_cabecera,
     verif_sin_localizador, verif_truncada, cond_sin_clasificar)`.
 
@@ -3822,14 +3791,12 @@ def check_verification_pairs(anchor_notes, rows: dict, evidencia_hash_de, fms: d
     read of the note and of its `.verif.md` sibling; every verdict is its own rule, so each one is
     its own module function and this is only the driver.
 
-    The driver keeps exactly what decides whether the note is swept at all, and the three cases are
-    not the same: the table still inside the note (#344 — schema, no reader), the sibling that does
-    not exist (INV-148 — the header claims pairs nobody can evaluate) and the old template
-    (`filas is None`, which is NOT «zero pairs»). In all three nothing further can be said about
-    that note, so the sweep moves on.
+    The driver keeps exactly what decides whether the note is swept at all: the sibling that does
+    not exist and the sibling without the `Ancla`/`Hash fuente` columns (`filas is None`, which is
+    NOT «zero pairs»). Both break the note↔sibling pair (INV-148, `verif_sin_hermano`) and nothing
+    further can be said about that note, so the sweep moves on.
     """
     stale_pairs: list = []
-    schema_retirado: list = []          # #624 · the table decides, this driver only skips
     verif_sin_archivo: list = []
     verif_localizador: list = []
     verif_sin_resolver: list = []
@@ -3840,15 +3807,15 @@ def check_verification_pairs(anchor_notes, rows: dict, evidencia_hash_de, fms: d
     verif_truncada: list = []
     cond_sin_clasificar: list = []
     for stem, texto, ruta in sorted(anchor_notes):
-        if (inline := retired_schema("nota_verif", stem, texto=texto, ruta=ruta)):
-            schema_retirado += inline
-            continue
         if (sin_hermano := check_verif_sidecar_missing(stem, ruta)):
             verif_sin_hermano += sin_hermano
             continue
         filas = rows[ruta]
-        if (plantilla := retired_schema("hermano_verif", stem, filas=filas, ruta=ruta)):
-            schema_retirado += plantilla
+        if filas is None:
+            verif_sin_hermano.append(
+                (stem, f"`{cfg.verif_sidecar(ruta).name}` no tiene las columnas `Ancla` / "
+                       f"`Hash fuente`: no se puede evaluar qué par sigue vigente → re-correr "
+                       f"`verify-citations`, que reescribe el hermano con un par por fila"))
             continue
         _est, _cab = check_verif_structure(stem, texto, ruta, filas)
         verif_estructura += _est
@@ -3864,7 +3831,7 @@ def check_verification_pairs(anchor_notes, rows: dict, evidencia_hash_de, fms: d
         verif_sin_localizador += _sin_loc
         verif_truncada += _trunc
         cond_sin_clasificar += _cond
-    return (stale_pairs, schema_retirado, verif_sin_archivo, verif_localizador,
+    return (stale_pairs, verif_sin_archivo, verif_localizador,
             verif_sin_resolver, verif_estructura, verif_sin_hermano, verif_cabecera,
             verif_sin_localizador, verif_truncada, cond_sin_clasificar)
 
@@ -4157,7 +4124,7 @@ def check_ground_truth_mirror(msini_earth) -> tuple:
 
 
 def check_hypothesis_note(stem: str, f, fm: dict, text: str, err) -> tuple:
-    """`(alcance_corto, alcance_wikilink, bad_status, status_vs_evidencia)` — lo propio de una nota
+    """`(alcance_corto, alcance_wikilink, vocabulario_cerrado, status_vs_evidencia)` — lo propio de una nota
     de `concepts/hypotheses/` (D-21/D-34/D-37).
 
     Extracted from the main note sweep of `lint.collect` by #396; the blocks compute and the caller
@@ -4166,13 +4133,13 @@ def check_hypothesis_note(stem: str, f, fm: dict, text: str, err) -> tuple:
     """
     alcance_corto: list = []
     alcance_wikilink: list = []
-    bad_status: list = []
+    vocabulario_cerrado: list = []
     status_vs_evidencia: list = []
     if in_dir(f, "hypotheses") and not err:
         st = fm.get("status")
         if st is not None and st not in HYP_STATUS:
             # @inv INV-46
-            bad_status.append((stem, f"`status: {st}` fuera del vocabulario "
+            vocabulario_cerrado.append((stem, f"[status · entidades] `status: {st}` fuera del vocabulario "
                                      f"({' | '.join(HYP_STATUS)})"))
         # D-37 · #177: `status` se DERIVA de la tabla de evidencia. `CLAUDE.md` promete que una
         # `sostenida` con filas `desafía` se marca, y no lo hacía nadie: el único chequeo era la
@@ -4240,7 +4207,7 @@ def check_hypothesis_note(stem: str, f, fm: dict, text: str, err) -> tuple:
                        f"{vigente - alc['n_papers']}) → el veredicto se testeó contra un "
                        f"universo que ya no es el vigente: re-correr el test sobre lo nuevo "
                        f"y re-estampar la línea de alcance"))
-    return alcance_corto, alcance_wikilink, bad_status, status_vs_evidencia
+    return alcance_corto, alcance_wikilink, vocabulario_cerrado, status_vs_evidencia
 
 
 def check_star_note(stem: str, fm: dict, text: str, tags, names, alias_idx_cached) -> tuple:
@@ -4747,7 +4714,7 @@ def check_note_disputes(stem: str, fm: dict) -> tuple:
 
     @inv INV-12
     """
-    bad_disputes: list = []
+    bad_disputes: list = [(stem, m) for m in planet_disputes(fm)]
     dispute_refs: list = []
     for campo, posiciones, motivos_forma, _nota_disputa in note_disputes(fm):
         for motivo in motivos_forma:
@@ -5009,20 +4976,20 @@ def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf
 
 
 def check_paper_citation_unit(stem: str, fm: dict) -> tuple:
-    """`(bad_roles, incomplete, pdf_source_contra)` — how a LONG source declares it is cited (#80),
+    """`(vocabulario_cerrado, incomplete, pdf_source_contra)` — how a LONG source declares it is cited (#80),
     and the `pdf_source` the note's own prose contradicts.
 
     Extracted from the paper sub-block of `lint.collect` by #396; the blocks compute and the caller
     accumulates. A book breaks two assumptions of `verify-citations`: the fan-out assumes a `.txt`
     read WHOLE, and «line 18443» is not a usable reference.
     """
-    bad_roles: list = []
+    vocabulario_cerrado: list = []
     incomplete: list = []
     pdf_source_contra: list = []
     if (_u := str(fm.get("unidad_cita") or "").strip()):
         if _u not in cfg.UNIDAD_CITA_OK:
             # @inv INV-46, INV-109
-            bad_roles.append((stem, f"`unidad_cita: {_u}` fuera del vocabulario "
+            vocabulario_cerrado.append((stem, f"[unidad_cita · papers] `unidad_cita: {_u}` fuera del vocabulario "
                                     f"({' | '.join(cfg.UNIDAD_CITA_OK)}) — el verificador "
                                     f"no sabe cómo citar esta fuente"))
         elif _u != "linea" and not str(fm.get("alcance") or "").strip():
@@ -5045,11 +5012,11 @@ def check_paper_citation_unit(stem: str, fm: dict) -> tuple:
                    f"{fm.get('eprint_version')}`: el PDF es del editor y la nota dice que "
                    f"leyó un preprint → borrá `eprint_version`, o corregí `pdf_source` "
                    f"(#383)"))
-    return bad_roles, incomplete, pdf_source_contra
+    return vocabulario_cerrado, incomplete, pdf_source_contra
 
 
 def check_paper_bibtex(stem: str, fm: dict) -> tuple:
-    """`(bibtex_sin_fuente, bibtex_drift, bad_roles, sin_bibtex, sin_bibtex_mudo,
+    """`(bibtex_sin_fuente, bibtex_drift, vocabulario_cerrado, sin_bibtex, sin_bibtex_mudo,
     bibtex_hueco_contradictorio, bibtex_drift_firmado)` — the BibTeX
     entry and the two closed vocabularies of the artefact fields (#397/#296/#467).
 
@@ -5059,7 +5026,7 @@ def check_paper_bibtex(stem: str, fm: dict) -> tuple:
     """
     bibtex_sin_fuente: list = []
     bibtex_drift: list = []
-    bad_roles: list = []
+    vocabulario_cerrado: list = []
     sin_bibtex: list = []
     sin_bibtex_mudo: list = []
     bibtex_hueco_contradictorio: list = []
@@ -5200,12 +5167,11 @@ def check_paper_bibtex(stem: str, fm: dict) -> tuple:
             continue          # ausente/`null` = DESCONOCIDO, que es un valor legítimo (#57)
         if str(_v).strip() not in _ok:
             # @inv INV-46
-            bad_roles.append((stem, f"`{_campo}: {str(_v)[:60]}` fuera del vocabulario "
+            vocabulario_cerrado.append((stem, f"[{_campo} · papers] `{_campo}: {str(_v)[:60]}` fuera del vocabulario "
                                     f"({' | '.join(_ok)}) — `null`/ausente es el valor de "
                                     f"«desconocido»; si querías escribir una nota, va a "
-                                    f"`pending_motivo` o a `salvedades` (a mano); o "
-                                    f"{cfg.retired_migrator_recipe('make_notes.py --migrate-source-fields')}"))
-    return (bibtex_sin_fuente, bibtex_drift, bad_roles, sin_bibtex, sin_bibtex_mudo,
+                                    f"`pending_motivo` o a `salvedades` (a mano)"))
+    return (bibtex_sin_fuente, bibtex_drift, vocabulario_cerrado, sin_bibtex, sin_bibtex_mudo,
             bibtex_hueco_contradictorio, bibtex_drift_firmado)
 
 
@@ -5295,7 +5261,7 @@ def check_data_availability(stem: str, fm: dict) -> list:
 
 
 def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> tuple:
-    """`(version_publicada, pending_srcs, bad_roles, preprint_aceptado)` — the published version the
+    """`(version_publicada, pending_srcs, vocabulario_cerrado, preprint_aceptado)` — the published version the
     sweep found (#298) and the source that could not be obtained (#80).
 
     #512 — the eprint read over a published bibcode whose `acepta_preprint` is declared (`aceptados`,
@@ -5308,7 +5274,7 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
     """
     version_publicada: list = []
     pending_srcs: list = []
-    bad_roles: list = []
+    vocabulario_cerrado: list = []
     preprint_aceptado: list = []
     aceptados = {} if aceptados is None else aceptados
     _bib = str(fm.get("bibcode") or stem)
@@ -5347,7 +5313,7 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
             # no se puede inventar"*) justifica el backlog del `pending_motivo` FALTANTE,
             # que sigue abajo; no el de un valor que nadie declaró.
             # @inv INV-46, INV-108
-            bad_roles.append((stem, f"`pending_source: {_p}` fuera del vocabulario "
+            vocabulario_cerrado.append((stem, f"[pending_source · papers] `pending_source: {_p}` fuera del vocabulario "
                                     f"({' | '.join(cfg.PENDING_OK)})"))
         # #513 — cruzado contra el disco: la fuente que YA llegó no se pide de nuevo.
         _llego = (cfg.PDFS.exists() and any(cfg.PDFS.glob(f"*/{stem}.pdf")))
@@ -5356,11 +5322,11 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
         pending_srcs.append(
             (stem, f"{_p}{' · ' + str(fm['pending_motivo']) if fm.get('pending_motivo') else ''}"
                    f" — {_accion}{_falta}"))
-    return version_publicada, pending_srcs, bad_roles, preprint_aceptado
+    return version_publicada, pending_srcs, vocabulario_cerrado, preprint_aceptado
 
 
 def check_paper_role(stem: str, fm: dict, relevancia: str, thesis_refs: dict, method_refs: dict) -> tuple:
-    """`(bad_roles, incomplete)` — `role`, the closed vocabulary that makes «contrast two papers»
+    """`(vocabulario_cerrado, incomplete)` — `role`, the closed vocabulary that makes «contrast two papers»
     defined at all (#73).
 
     Extracted from the paper sub-block of `lint.collect` by #396; the blocks compute and the caller
@@ -5371,14 +5337,14 @@ def check_paper_role(stem: str, fm: dict, relevancia: str, thesis_refs: dict, me
     `thesis_refs` and `method_refs` come in as the indices this note feeds: they are what the two
     dangling categories are computed over, not findings of their own.
     """
-    bad_roles: list = []
+    vocabulario_cerrado: list = []
     incomplete: list = []
     rol = fm.get("role")
     roles = rol if isinstance(rol, list) else ([rol] if rol else [])
     for r in roles:
         if str(r).strip() not in ROLES:
             # @inv INV-46
-            bad_roles.append((stem, f"`role: {r}` no está en el vocabulario "
+            vocabulario_cerrado.append((stem, f"[role · papers] `role: {r}` no está en el vocabulario "
                                     f"({'/'.join(ROLES)}) → typo: el rol queda mudo para el "
                                     f"contraste cross-paper"))
     # Mismo recorte que el de #75 tres líneas arriba: a una nota no-core (las que dejó el viejo
@@ -5390,7 +5356,7 @@ def check_paper_role(stem: str, fm: dict, relevancia: str, thesis_refs: dict, me
         thesis_refs.setdefault(str(tl), []).append(stem)
     for mt in fm.get("methods") or []:
         method_refs.setdefault(str(mt), []).append(stem)
-    return bad_roles, incomplete
+    return vocabulario_cerrado, incomplete
 
 
 def check_paper_pdf_link(stem: str, fm: dict, text: str, pdf_on_disk: dict, header_line) -> tuple:
@@ -5576,13 +5542,11 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
     @inv INV-146
     """
     fm_broken: list = []
-    schema_retirado: list = []
     vistas_vs_cuerpo: list = []
     vista_sin_fecha: list = []
     vista_sin_fuente: list = []
     vista_sin_fuente_en_disco: list = []
     vista_solo_abstract: list = []
-    vista_con_plantilla: list = []
     vista_ejes_faltantes: list = []
     reclamo_sin_vista: list = []
     reclamo_sin_vista_declarado: list = []
@@ -5677,7 +5641,6 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
                        f"`vistas[]` la declara"))
         secciones = vistas_en_cuerpo(text)
         declaradas = {v["sujeto"] for v in vistas}
-        schema_retirado += retired_schema("vistas", stem, vistas=vistas, text=text)  # #624
         # Declarada y sin hacer. El stub nace con la vista de su sujeto y SIN `fecha`
         # (la ausencia es «no consta», paso 1): la fecha es lo que dice que la lectura
         # ocurrió. Sin este renglón, declarar la vista al crear el stub apagaría
@@ -5777,23 +5740,6 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
                            + (" (el reclamo ya no está)" if _estado == _pr.REFUTA_SIN_RECLAMO
                               else "")))
         # #398 — la sección de un sujeto declarado `no_vista` sigue publicando la
-        # PLANTILLA del stub: las instrucciones al extractor, bajo un encabezado que la nota
-        # presenta como síntesis (#247), invisible porque el lint miraba la coherencia `vistas[] ↔ sección` y la escotilla decide
-        # sobre el frontmatter. Backlog con su migrador: la decisión ya está tomada, lo que
-        # falta es que el cuerpo la diga.
-        import make_notes as _mn          # import local: `make_notes` no importa al lint
-        for _v in vistas:
-            _suj = str(_v.get("sujeto") or "").strip()
-            # ⚠ Sin `not _suj or`: con el sujeto vacío `view_stub_kind` devuelve `""`, que ya
-            # es distinto de `"plantilla"` (red 8, sacado en #396).
-            if _mn.view_stub_kind(
-                    text, _suj, str(_v.get("tipo") or "") == "theme") != "plantilla":
-                continue
-            vista_con_plantilla.append(
-                (stem, f"la `## Vista` de **{_suj}** sigue publicando la PLANTILLA del stub "
-                       f"(las instrucciones al extractor, visibles como si fueran "
-                       f"contenido) → re-cosechar la vista (`harvest_views.py … --force`), o "
-                       f"{cfg.retired_migrator_recipe('make_notes.py --restamp-vista-stub')}"))
         for falta in sorted(declaradas - secciones):
             vistas_vs_cuerpo.append(
                 (stem, f"`vistas[]` declara la lectura de **{falta}** y el cuerpo no tiene "
@@ -5802,50 +5748,38 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
             vistas_vs_cuerpo.append(
                 (stem, f"`## Vista — {falta}` sin entrada en `vistas[]`: no consta de qué "
                        f"`.txt` salió ni con qué lente se leyó"))
-        # Reclamado y no leído. Sólo si la nota YA tiene alguna vista: a una del schema
-        # viejo la reporta la categoría de arriba, y pedirle además una vista por sujeto
-        # duplicaría el hallazgo en cada nota del corpus — así nace un backlog de 900 que
-        # nadie mira.
-        # ⛔ #398 — la condición es «la nota DECLARA el campo», no «tiene alguna vista».
-        # Con `if vistas:`, una nota con `vistas: []` —el estado que deja el operador que
-        # saca la entrada y la sección— salía del chequeo de reclamos ENTERO: ni deuda ni
-        # declarada. Es el falso limpio de D-43 dentro de la
-        # categoría que #188 existe para sostener. Lo que el recorte protege sigue en pie:
-        # la nota de schema VIEJO (sin la clave) la reporta la categoría de arriba, y
-        # pedirle además una vista por sujeto duplicaría el hallazgo en cada nota del corpus.
+        # Reclamado y no leído. ⛔ #398/#669 — sin condición sobre el campo: una nota con
+        # `vistas: []`, `vistas:` nulo (AUD-412) o sin la clave no sale del chequeo de reclamos.
+        # Mientras existió el detector de `## Extracción (LLM)` la clave ausente se salteaba
+        # para no duplicar su hallazgo; borrado el detector (#669), esa red es ésta (backlog).
         # @inv INV-153
-        # ⚠ Sin `vistas or`: `vistas` sale de `load_vistas(fm)`, así que no vacío implica que el
-        # campo tampoco es `None` (red 8, sacado en #396).
-        # AUD-412 — `"vistas" in fm`, no `is not None`: `vistas:` sin valor también DECLARA el
-        # campo, y apagaba el chequeo entero por otra forma de escribir `vistas: []`.
-        if "vistas" in fm:
-            # Qué cuenta como RECLAMO, y por qué `methods` no entra entero: `stars` y
-            # `thesis_links` los siembra el ingest —son «este sujeto pidió que se leyera
-            # este paper»—, mientras que `methods` lo puebla la EXTRACCIÓN, o sea que es un
-            # producto de la lectura («este paper usa un periodograma») y no un sujeto que
-            # la pidió. Contarlo entero le exigiría una vista propia a cada método
-            # nombrado, y así nace un backlog de centenares que nadie mira. Cuenta sólo
-            # cuando ese nombre ES un tema declarado, que es cuando su roll-up alcanza al
-            # paper — el mismo predicado de pertenencia que `theme_membership` (D-24).
-            # ⛔ #348 — «ES un tema declarado» se evalúa por CLAVE NORMALIZADA (#243): con
-            # el string crudo, `methods: [PCA]` no era el tema `pca` y la categoría salía
-            # vacía o no según la grafía que eligió el extractor. Y lo que entra al set es
-            # el nombre DECLARADO del tema, no esa grafía: es contra el nombre declarado que
-            # se comparan las vistas y el `no_vista` de abajo.
-            reclamos = {str(x).strip()
-                        for campo in ("stars", "thesis_links")
-                        for x in cfg.as_list(fm.get(campo)) if str(x).strip()}
-            reclamos |= {theme for x in cfg.as_list(fm.get("methods"))
-                         if (theme := cfg.declared_name(x, theme_index))}
-            for sujeto in sorted(reclamos - declaradas):
-                if sujeto in no_vista:
-                    reclamo_sin_vista_declarado.append(
-                        (stem, f"**{sujeto}** — {no_vista[sujeto]}"))
-                else:
-                    reclamo_sin_vista.append(
-                        (stem, f"lo reclama **{sujeto}** y nadie lo leyó desde ahí → hacer "
-                               f"la vista, o declararla con `no_vista` y su motivo"))
-    return fm_broken, schema_retirado, vistas_vs_cuerpo, vista_sin_fecha, vista_sin_fuente, vista_sin_fuente_en_disco, vista_solo_abstract, vista_con_plantilla, vista_ejes_faltantes, reclamo_sin_vista, reclamo_sin_vista_declarado, reclamo_refutado, reclamo_refutado_firmado, doc_en_disco, vista_fecha_no_str, no_vista_lectura_ausente
+        # Qué cuenta como RECLAMO, y por qué `methods` no entra entero: `stars` y
+        # `thesis_links` los siembra el ingest —son «este sujeto pidió que se leyera
+        # este paper»—, mientras que `methods` lo puebla la EXTRACCIÓN, o sea que es un
+        # producto de la lectura («este paper usa un periodograma») y no un sujeto que
+        # la pidió. Contarlo entero le exigiría una vista propia a cada método
+        # nombrado, y así nace un backlog de centenares que nadie mira. Cuenta sólo
+        # cuando ese nombre ES un tema declarado, que es cuando su roll-up alcanza al
+        # paper — el mismo predicado de pertenencia que `theme_membership` (D-24).
+        # ⛔ #348 — «ES un tema declarado» se evalúa por CLAVE NORMALIZADA (#243): con
+        # el string crudo, `methods: [PCA]` no era el tema `pca` y la categoría salía
+        # vacía o no según la grafía que eligió el extractor. Y lo que entra al set es
+        # el nombre DECLARADO del tema, no esa grafía: es contra el nombre declarado que
+        # se comparan las vistas y el `no_vista` de abajo.
+        reclamos = {str(x).strip()
+                    for campo in ("stars", "thesis_links")
+                    for x in cfg.as_list(fm.get(campo)) if str(x).strip()}
+        reclamos |= {theme for x in cfg.as_list(fm.get("methods"))
+                     if (theme := cfg.declared_name(x, theme_index))}
+        for sujeto in sorted(reclamos - declaradas):
+            if sujeto in no_vista:
+                reclamo_sin_vista_declarado.append(
+                    (stem, f"**{sujeto}** — {no_vista[sujeto]}"))
+            else:
+                reclamo_sin_vista.append(
+                    (stem, f"lo reclama **{sujeto}** y nadie lo leyó desde ahí → hacer "
+                           f"la vista, o declararla con `no_vista` y su motivo"))
+    return fm_broken, vistas_vs_cuerpo, vista_sin_fecha, vista_sin_fuente, vista_sin_fuente_en_disco, vista_solo_abstract, vista_ejes_faltantes, reclamo_sin_vista, reclamo_sin_vista_declarado, reclamo_refutado, reclamo_refutado_firmado, doc_en_disco, vista_fecha_no_str, no_vista_lectura_ausente
 
 
 def check_impl_leaks(stem: str, body_full: str, offset: int, leak_patterns, scan: bool) -> list:
@@ -5889,148 +5823,6 @@ def check_headerless(stem: str, f, text: str) -> list:
                                  "de cabecera no pueden actuar → `python scripts/make_notes.py "
                                  "--restamp-headers`"))
     return headerless
-
-
-@dataclass(frozen=True)
-class RetiredSchema:
-    """One row of `RETIRED_SCHEMAS`: a schema the reader no longer interprets (INV-13).
-
-    `where` is the sweep that evaluates it (`paper`, `nota`, `vistas`, `nota_verif`,
-    `hermano_verif`, `registro`, `build`), `poblacion` the INV-40 population it covers, `predicate`
-    `(stem, ctx) -> [(stem, what is wrong)]`, and the way out is `migrator` (the command at
-    `cfg.RETIRED_MIGRATORS_TAG`) or, when the form is re-made by an operation that still exists, `fix`."""
-    key: str
-    where: str
-    poblacion: str
-    predicate: object
-    migrator: str = ""
-    fix: str = ""
-
-
-def _old_triage_json(_stem, _ctx) -> list:
-    """`build/<slug>/triage.json` (pre-1.9.0), its OWN sweep: a half-cleaned `build/` keeps it.
-
-    @inv INV-54"""
-    out = []
-    for lt in sorted(glob.glob(str(cfg.ROOT / "build" / "*" / "triage.json"))):
-        slug = Path(lt).parent.name
-        try:
-            # El guard sobre `dec` va al nivel donde se usa: un `{"decisiones": 3}` (JSON válido,
-            # forma inválida un nivel más abajo) volteaba el reporte ENTERO (#h03).
-            dec = cfg.as_map(json.loads(open(lt, encoding="utf-8").read())).get("decisiones")
-            n = len(dec) if isinstance(dec, (dict, list)) else "?"
-        except (ValueError, OSError):
-            n = "?"
-        out.append((slug, f"{n} decisión(es) en build/{slug}/triage.json, el lugar pre-1.9.0 que el "
-                          f"lector ya no mira (si no se migra, el triage vuelve a proponer lo que "
-                          f"ya descartaste, sin el motivo)"))
-    return out
-
-
-def _extraction_in_build(_stem, _ctx) -> list:
-    """`build/*/extraccion/*.json` (pre-#311): scratch by `.gitignore`, so it does not travel."""
-    n = len(list(cfg.ROOT.glob("build/*/extraccion/*.json")))
-    return [("build/", f"{n} extracción(es) en `build/*/extraccion/` (schema pre-#311): ahí NO se "
-                       f"versionan ni viajan, y una extracción no se regenera sin volver a leer el "
-                       f"PDF")] if n else []
-
-
-def _old_disputes(stem, ctx) -> list:
-    """`planets[].disputes[]` (pre-1.19.0, #71) and its non-list shapes, which `legacy_disputes` names."""
-    n, motivos = legacy_disputes(ctx["fm"])
-    return ([(stem, f"{n} disputa(s) en `planets[].disputes[]`, el schema pre-1.19.0 que el lint "
-                    f"ya no lee (#71)")] if n else []) + [(stem, m) for m in motivos]
-
-
-def _txt_fields(stem, ctx) -> list:
-    """`symbols_lost` / `fulltext_layout` (#205): they decided `.txt` vs PDF, and the source is the PDF."""
-    viejos = [k for k in ("symbols_lost", "fulltext_layout") if k in ctx["fm"]]
-    return [(stem, f"`{'`, `'.join(viejos)}` — schema pre-#205, ya no lo lee nadie")] if viejos else []
-
-
-def _scalar_no_sintetizado(stem, ctx) -> list:
-    """The scalar `no_sintetizado: <motivo>` of #75: one subject's motive ruled every subject (#553)."""
-    v = ctx["fm"].get("no_sintetizado")
-    return [] if v is None or isinstance(v, list) else [
-        (stem, "`no_sintetizado` escalar (schema pre-#553): la escotilla es por sujeto, "
-               "`[{sujeto, motivo}]`")]
-
-
-#: #624 · INV-13: a schema the reader no longer interprets is DETECTED and BLOCKS — never a tolerant
-#: reader. Ten detectors, eleven rows (`old_registro` used to publish the extractions under `build/`
-#: under the title of `busqueda:`, AUD-381: now each has its own row), one
-#: category (`schema_retirado`); each finding names its row and its
-#: population (INV-40), and the verification driver SKIPS the note on what this table answered.
-RETIRED_SCHEMAS = (
-    RetiredSchema("old_facets", "paper", "papers",
-                  lambda stem, c: [(stem, "usa `topics:` (schema pre-R-5) — el campo vigente es "
-                                          "`facets:` y el lector ya no mira `topics`")]
-                  if "topics" in c["fm"] else [],
-                  migrator="make_notes.py --migrate-facets"),
-    RetiredSchema("old_bearing", "paper", "papers",
-                  lambda stem, c: [(stem, "usa `bearing:` (schema pre-D-21) — la postura respecto "
-                                          "de una tesis vive en la tabla de evidencia de la "
-                                          "hipótesis: depende de la tesis, y un paper puede tocar "
-                                          "varias")]
-                  if c["fm"].get("bearing") is not None else [],
-                  migrator="make_notes.py --migrate-bearing"),
-    RetiredSchema("campos_txt_viejos", "paper", "papers", _txt_fields,
-                  migrator="make_notes.py --migrate-txt-fields"),
-    RetiredSchema("old_no_sintetizado", "paper", "papers", _scalar_no_sintetizado,
-                  migrator="make_notes.py --migrate-no-sintetizado"),
-    #  @inv INV-134
-    RetiredSchema("vistas_schema_viejo", "vistas", "papers",
-                  lambda stem, c: [(stem, "`## Extracción (LLM)` sin `vistas[]`: no consta desde "
-                                          "qué sujeto se leyó este paper, así que su silencio sobre "
-                                          "un eje no se distingue de «se miró y no hay nada» "
-                                          "(AUD-175)")]
-                  if not c["vistas"] and EXTRACCION_VIEJA_RE.search(c["text"]) else [],
-                  migrator="make_notes.py --migrate-vistas"),
-    RetiredSchema("old_disputes", "nota", "entidades", _old_disputes,
-                  migrator="make_notes.py --migrate-disputes"),
-    RetiredSchema("verif_inline", "nota_verif", "entidades",
-                  lambda stem, c: [(stem, "la tabla de verificación sigue DENTRO de la nota "
-                                          "(schema anterior a 1.165.0, #344) — va al hermano "
-                                          f"`{cfg.verif_sidecar(c['ruta']).name}`")]
-                  if lb.inline_verif_rows(c["texto"]) else [],
-                  migrator="make_notes.py --migrate-verif-sidecar"),
-    RetiredSchema("old_verif_template", "hermano_verif", "entidades",
-                  lambda stem, c: [(stem, f"`{cfg.verif_sidecar(c['ruta']).name}` no tiene las "
-                                          f"columnas `Ancla` / `Hash fuente` (plantilla vieja): no "
-                                          f"se puede evaluar qué par sigue vigente")]
-                  if c["filas"] is None else [],
-                  fix="re-correr `verify-citations`, que reescribe el hermano con un par por fila"),
-    RetiredSchema("old_registro", "registro", "registros",
-                  lambda stem, c: [(stem, "el registro usa la clave `busqueda:` (schema pre-D-28, "
-                                          "una sola corrida) — el lector ya no la lee")]
-                  if c["reg"].get("busqueda") is not None else [],
-                  migrator="make_notes.py --migrate-registros (pliega la corrida vieja en "
-                           "`busquedas: []` sin perderla; re-correr la cadena también sirve, pero "
-                           "cuesta una pasada de red)"),
-    RetiredSchema("extraccion_en_build", "build", "registros", _extraction_in_build,
-                  migrator="make_notes.py --migrate-extracciones"),
-    RetiredSchema("legacy_triage", "build", "registros", _old_triage_json,
-                  migrator="triage.py <slug> --migrate"),
-)
-
-
-def retired_schema(where: str, stem: str = "", **ctx) -> list:
-    """The `schema_retirado` findings of the rows of `RETIRED_SCHEMAS` evaluated at `where` (#624).
-
-    The one function behind the ten retired-schema detectors (INV-13): every finding says which row
-    fired and over which population, and its way out — the row's `fix`, or «re-ingest, or migrate
-    with the template at the tag» with the command that tag carries.
-
-    @inv INV-13, INV-64
-    """
-    out = []
-    for r in RETIRED_SCHEMAS:
-        if r.where != where:
-            continue
-        salida = r.fix or cfg.retired_migrator_recipe(r.migrator)
-        for item_stem, que in r.predicate(stem, ctx):
-            out.append((item_stem, f"[{r.key} · {r.poblacion}] {que} → {salida}"))
-    return out
 
 
 def check_inferences_without_premises(stem: str, text: str) -> list:
@@ -7254,7 +7046,7 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
         sweep.segunda_mano[stem] = _sm
     # #80: la unidad de cita de una fuente larga y el recorte que entró.
     _c1, _c2, _c3 = check_paper_citation_unit(stem, fm)
-    add("bad_roles", _c1)
+    add("vocabulario_cerrado", _c1)
     add("incomplete", _c2)
     add("pdf_source_contradictorio", _c3)
     add("pdf_sin_procedencia", check_pdf_provenance(stem, fm, sweep.pdf_on_disk))
@@ -7265,7 +7057,7 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
     add("bibtex_sin_fuente", _b1)
     add("bibtex_drift_firmado", _b7)
     add("bibtex_drift", _b2)
-    add("bad_roles", _b3)
+    add("vocabulario_cerrado", _b3)
     add("sin_bibtex", _b4)
     add("sin_bibtex_mudo", _b5)
     add("bibtex_hueco_contradictorio", _b6)
@@ -7279,7 +7071,7 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
     _p1, _p2, _p3, _p4 = check_paper_pending(stem, fm, sweep.acepta_preprint)
     add("version_publicada", _p1)
     add("pending_srcs", _p2)
-    add("bad_roles", _p3)
+    add("vocabulario_cerrado", _p3)
     add("preprint_aceptado", _p4)                                  # #512, aparte (AUD-207)
     # el tooling escribe siempre `high`/`low`; el `.lower()` cubre la edición a mano,
     # donde un `Low` entraba a la población que el recorte quería dejar afuera.
@@ -7290,9 +7082,9 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
         stem, fm, relevancia, sweep.pdf_on_disk, sweep.fulltext, sweep.sin_extraer_por_sujeto,
         sweep.extracted)
     add("incomplete", _cv)
-    for key, items in zip(("fm_broken", "schema_retirado", "vistas_vs_cuerpo",
+    for key, items in zip(("fm_broken", "vistas_vs_cuerpo",
                            "vista_sin_fecha", "vista_sin_fuente", "vista_sin_fuente_en_disco",
-                           "vista_solo_abstract", "vista_con_plantilla", "vista_ejes_faltantes",
+                           "vista_solo_abstract", "vista_ejes_faltantes",
                            "reclamo_sin_vista", "reclamo_sin_vista_declarado", "reclamo_refutado",
                            "reclamo_refutado_firmado",
                            "doc_en_disco", "vista_fecha_no_str", "no_vista_lectura_ausente"),
@@ -7301,7 +7093,7 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
         add(key, items)
     # El `role` (#73); los dos `*_refs` son índices.
     _rl1, _rl2 = check_paper_role(stem, fm, relevancia, sweep.thesis_refs, sweep.method_refs)
-    add("bad_roles", _rl1)
+    add("vocabulario_cerrado", _rl1)
     add("incomplete", _rl2)
     # PDF ↔ disco (higiene; WARN): el campo `pdf` debe reflejar el PDF real bajado.
     _pl1, _pl2 = check_paper_pdf_link(stem, fm, text, sweep.pdf_on_disk, find_header_line)
@@ -7403,7 +7195,6 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
         add(key, items)
     # #69 — ficha/concepto sin la línea del generador: los estampadores de cabecera no-opean.
     add("headerless", check_headerless(stem, f, text))
-    add("schema_retirado", retired_schema("nota", stem, fm=fm))     # #624 · INV-13
     # #267 — las citas textuales de `disputes[]` quedaban fuera de TODO (el frontmatter no es prosa).
     _d1, _d2 = check_note_disputes(stem, fm)
     add("bad_disputes", _d1)
@@ -7416,10 +7207,8 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
     if in_dir(f, "papers") and "paper" not in tags and not err:   # con YAML roto ya se reportó
         add("fm_broken", [(stem, "nota en `papers/` sin `tags: [paper]` → evade TODOS los "
                                  "chequeos de su tipo (retracción, PDF, role, citas)")])
-    if in_dir(f, "papers") and not err:
-        add("schema_retirado", retired_schema("paper", stem, fm=fm))
     add("sin_destino", check_paper_destination(stem, f, fm, err))
-    for key, items in zip(("alcance_corto", "alcance_wikilink", "bad_status",
+    for key, items in zip(("alcance_corto", "alcance_wikilink", "vocabulario_cerrado",
                            "status_vs_evidencia"),
                           check_hypothesis_note(stem, f, fm, text, err)):
         add(key, items)
@@ -7543,12 +7332,12 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
         # categoría declaraba una población ajena, y «sobre 0 ground-truth» arriba de un hallazgo
         # se lee como que no se miró nada.
         "merge_ours": (len(merge_ours_patterns()[0]), "patrones `merge=ours` de `.gitattributes`"),
-        # #624 · las filas de `RETIRED_SCHEMAS` miran tres poblaciones: cada hallazgo lleva
-        # la suya entre corchetes, y el denominador es la suma de las tres (INV-40).
-        "schema_retirado": (len(paper_fms) + len(anchor_bodies) + _n_registros,
-                            f"notas y registros ({len(paper_fms)} de `papers/` · "
-                            f"{len(anchor_bodies)} de entidad · {_n_registros} registros de sujeto, "
-                            f"y `build/`) — cada hallazgo nombra la población de su fila"),
+        # INV-46 · los vocabularios cerrados miran tres poblaciones: cada hallazgo lleva
+        # `[campo · población]`, y el denominador es la suma de las tres (INV-40).
+        "vocabulario_cerrado": (len(paper_fms) + len(anchor_bodies) + _n_registros,
+                                f"notas y registros ({len(paper_fms)} de `papers/` · "
+                                f"{len(anchor_bodies)} de entidad · {_n_registros} registros de "
+                                f"sujeto) — cada hallazgo nombra la población de su campo"),
     }
 
 
@@ -7664,7 +7453,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     # Pares de verificación vencidos (D-4 / D-20 / INV-78): las DOCE categorías del bloque.
     # #667 · each sidecar read and parsed ONCE (`verif_rows` stays the single entry point, INV-148)
     _filas = {ruta: lb.verif_rows(ruta) for _s, _t, ruta in sweep.anchor_notes}
-    (found["stale_pairs"], _verif_retirado, found["verif_sin_archivo"],
+    (found["stale_pairs"], found["verif_sin_archivo"],
      found["verif_localizador"], found["verif_sin_resolver"], found["verif_estructura"],
      found["verif_sin_hermano"], found["verif_cabecera"],
      found["verif_sin_localizador"], found["verif_truncada"],
@@ -7773,14 +7562,12 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     # contestaron con su verdad viva.
     found["triage_pending"], found["truncated_corpora"], _bd_ads, vistos = check_build_snapshots()
     found["bad_decisions"] += _bd_ads
-    found["schema_retirado"] += _verif_retirado + retired_schema("build")
-    (_reg_ileg, _reg_old, _reg_cad, _reg_bd, _reg_lente,
+    (_reg_ileg, _reg_cad, _reg_bd, _reg_lente,
      _reg_tp, _reg_tc) = check_registro_sweep(stars_slugs, vistos)
     found["registro_ilegible"] += _reg_ileg
-    found["schema_retirado"] += _reg_old
     found["cadena_incompleta"] += _reg_cad
     found["bad_decisions"] += _reg_bd
-    found["bad_decision_value"] = check_decision_vocabulary()            # #636
+    found["vocabulario_cerrado"] += check_decision_vocabulary()          # #636
     found["lente_desync"] += _reg_lente
     found["triage_pending"] += _reg_tp
     found["truncated_corpora"] += _reg_tc
@@ -7841,8 +7628,6 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('pdf_sin_procedencia', '📄 PDF en disco con `pdf_source: null` (desconocido): el campo decide lecturas y no se re-deriva — declaralo en su carril de config (#415/#479, backlog)', SEV_BACKLOG, tuple(found['pdf_sin_procedencia']), poblacion='papers'),
         Categoria('pdf_source_contradictorio', '⛔ `pdf_source` de editor con `eprint_version`: contradicción interna, la nota manda a re-verificar contra el documento equivocado (#383)',
                   SEV_BLOQUEANTE, tuple(found['pdf_source_contradictorio']), poblacion='papers'),
-        Categoria('vista_con_plantilla', '🧩 `## Vista` que sigue publicando la PLANTILLA del stub: el prompt al extractor, visible como si fuera contenido (#398, backlog)',
-                  SEV_BACKLOG, tuple(found['vista_con_plantilla']), poblacion='papers'),
         Categoria('data_availability_mal_formada',
                   'Puntero a datos públicos incompleto: no se puede seguir ni chequear (backlog) (#424)',
                   SEV_BACKLOG, tuple(found['data_availability_mal_formada']), poblacion='papers'),
@@ -7873,18 +7658,15 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
                   SEV_BACKLOG, tuple(found['alias_colision']), poblacion='entidades'),
         Categoria('dangling_disputes', 'disputes: ref de una posición sin paper destino', SEV_BLOQUEANTE, tuple(found['dangling_disputes']), poblacion='entidades'),
         Categoria('bad_disputes', 'disputes mal formadas (posiciones explícitas, #71)', SEV_BLOQUEANTE, tuple(found['bad_disputes']), poblacion='entidades'),
-        Categoria('schema_retirado', '⛔ Schema retirado (sin lector, INV-13): cada hallazgo nombra su fila de `RETIRED_SCHEMAS`, su población y su salida — re-ingestar, o migrar con el template en el tag de git (#624)', SEV_BLOQUEANTE, tuple(found['schema_retirado']), poblacion='schema_retirado'),
         Categoria('registro_ilegible', '⛔ Registro del sujeto ilegible — la curación (`decisiones`) queda SIN APLICAR: los descartes vuelven a ser core', SEV_BLOQUEANTE, tuple(found['registro_ilegible']), poblacion='registros'),
         Categoria('infer_sin_premisas', '⛔ `inferencia` sin premisas (D-42): la marca no nombra ningún `[[bibcode]]`', SEV_BLOQUEANTE, tuple(found['infer_sin_premisas']), poblacion='notas'),
-        Categoria('bad_status', '⛔ `status` de hipótesis fuera del vocabulario cerrado (D-37)', SEV_BLOQUEANTE, tuple(found['bad_status']), poblacion='entidades'),
         Categoria('status_vs_evidencia', '`status: sostenida` contra su propia tabla de evidencia (D-37, #177)', SEV_BACKLOG, tuple(found['status_vs_evidencia']), poblacion='entidades'),
         Categoria('sin_destino', '⛔ Nota de paper sin destino (D-23): no pertenece a ninguna entidad', SEV_BLOQUEANTE, tuple(found['sin_destino']), poblacion='papers'),
         Categoria('identidad_dup', '⛔ Identidad duplicada: dos notas del mismo trabajo (mismo doi/arxiv_id)', SEV_BLOQUEANTE, tuple(found['identidad_dup']), poblacion='papers'),
         Categoria('alias_con_nota', '⛔ Bibcode listado en `versions[]` que TIENE su propia nota: apaga los dos chequeos de identidad (#229)', SEV_BLOQUEANTE, tuple(found['alias_con_nota']), poblacion='papers'),
         Categoria('abstract_dup', '👯 Posible duplicado SIN doi ni arxiv_id: mismo abstract verbatim (backlog — decidís vos)', SEV_BACKLOG, tuple(found['abstract_dup']), poblacion='papers'),
         Categoria('bad_sources', '⛔ `sources:` sin procedencia (#111): no consta quién declaró la fuente ni por qué', SEV_BLOQUEANTE, tuple(found['bad_sources']), poblacion='temas'),
-        Categoria('bad_decision_value', '⛔ `decisiones[].decision` del registro fuera del vocabulario cerrado (#636): la curación queda muda', SEV_BLOQUEANTE, tuple(found['bad_decision_value']), poblacion='registros'),
-        Categoria('bad_roles', '⛔ `role` fuera del vocabulario — y todo campo con vocabulario CERRADO (`unidad_cita`, `pending_source`)', SEV_BLOQUEANTE, tuple(found['bad_roles']), poblacion='papers'),
+        Categoria('vocabulario_cerrado', '⛔ Valor fuera de un vocabulario CERRADO (INV-46): cada hallazgo nombra su campo y su población — `role`, `unidad_cita`, `pdf_source`/`fulltext_source`/`bibtex_source`, `pending_source` (papers), `status` de hipótesis (D-37, entidades) y `decisiones[].decision` (#636, registros)', SEV_BLOQUEANTE, tuple(found['vocabulario_cerrado']), poblacion='vocabulario_cerrado'),
         Categoria('impl_leaks', '⚠ Fuga de implementación (código no bibliográfico) → frontera dura (WARN, revisar a mano)', SEV_WARN, tuple(found['impl_leaks']), poblacion='notas'),
         Categoria('bloque_con_varios_hechos', '⚠ Bloque con más de un hecho: arriba del p90 en largo o en hechos citados — partilo (#408, WARN)', SEV_WARN, tuple(found['bloque_con_varios_hechos']), poblacion='notas'),
         Categoria('costura_unidad', '⚠ Costura de unidad: una unidad separada de su número, la firma de un empalme mal hecho (#406, WARN)', SEV_WARN, tuple(found['costura_unidad']), poblacion='notas'),

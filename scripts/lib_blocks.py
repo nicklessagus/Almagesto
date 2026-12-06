@@ -276,8 +276,8 @@ def condition_resolved(condicion: str) -> bool:
     `CONDITION_RESOLUTIONS`, whole (the lesson of #276: `resueltamente` is not `resuelta`).
 
     ⛔ And it stays a STRICT reader: the doubled-class cell (`acota: acota→resuelta: …`) reads as
-    UNRESOLVED (#427). This repo carries no compatibility layers — the way out is the migrator in
-    the git tag (#624), because a tolerant reader would leave two
+    UNRESOLVED (#427). This repo carries no compatibility layers — the way out is re-verifying the
+    pair, because a tolerant reader would leave two
     valid spellings for one thing and the defect comes back through the other one."""
     kind, resto = condition_split(condicion)
     if kind is None:
@@ -436,8 +436,7 @@ def warn_anchor(lineas: list, i: int) -> str:
 
 def paragraph_anchor(lineas: list, i: int) -> str:
     """The PARAGRAPH that holds line `i` — or the row itself in a table, where a paragraph would be
-    the whole table. `warn_anchor`'s fallback for lines `split_blocks` does not read, and the
-    pre-#528 anchor (its re-signing migrator lives in the git tag, #624)."""
+    the whole table. `warn_anchor`'s fallback for lines `split_blocks` does not read."""
     if lineas[i].strip().startswith("|"):
         return sha10(normalize_ws(lineas[i]))
 
@@ -1224,8 +1223,7 @@ def verif_counts(rows: list) -> dict:
     keeps counting as a contradiction, resolved. What #232 feared —round 2 blanking the number—
     happens with a bare `contradice→soportada`, and that is exactly what `revertidas` publishes.
     ⛔ #522 — the writer produced that form itself until 1.332.0 (it no longer does: it annotates
-    through `chained_verdict`); the lint reports a `revertidas` > 0 under `verif_estructura`, and
-    the migrator that folded the rows already written lives in the git tag (#624).
+    through `chained_verdict`); the lint reports a `revertidas` > 0 under `verif_estructura`.
     """
     vs = [current_verdict(r.verdict) for r in rows]
     return {"pares": len(rows),
@@ -1325,16 +1323,6 @@ def verif_section(text: str) -> str:
     section ends at the next `## `. Both halves of #344 —the note, which keeps the header line and
     the three sub-sections, and the sidecar, which keeps the table— are cut with this."""
     return cfg.section_text(text, VERIFY_HEADER)
-
-
-def inline_verif_rows(text: str) -> list[str]:
-    """Table rows still sitting **inside** the note — the pre-1.165.0 schema (#344).
-
-    ⛔ Detector, never a tolerant reader: the repo does not carry compatibility layers. A note that
-    keeps its table inline blocks in the lint (`schema_retirado`; its migrator lives in the git
-    tag, #624). Reading it from either place would leave two homes for one table, which is the
-    duplication #344 exists to remove."""
-    return [ln.strip() for ln in verif_section(text).split("\n") if ln.strip().startswith("|")]
 
 
 def verif_summary_stated(text: str, rows: list) -> bool:

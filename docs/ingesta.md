@@ -218,14 +218,9 @@ En la nota de **paper**: la metadata (bibcode, autores, año, doi, `citation_cou
 `fulltext`, `fulltext_source`, `pdf_source`) la estampan los scripts por **verdad de disco**; el LLM
 llena `methods`, `thesis_links`, `role` y —desde #188— **una VISTA por sujeto**: la entrada en
 `vistas[]` (`sujeto`/`tipo`, más `fecha`/`txt`/`lente` que estampa `harvest_views.py`) y su
-sección `## Vista — <sujeto>`. La sección única `## Extracción (LLM)` es **schema viejo y el lint
-la bloquea**: sin el scope, el silencio de la nota
-sobre un eje no se distingue de «se miró y no hay nada» (regla de schema nuevo: migrador de un uso
-+ detector bloqueante; el detector sigue en HEAD como `schema_retirado` y el migrador vive en el tag
-`v1.411.3`, #624). ⛔ **`bearing` es schema viejo
-y el lint lo BLOQUEA** (D-21, `schema_retirado`): la *postura* respecto de
-una tesis no vive en el paper —depende de la tesis, y un paper puede tocar varias— sino en la tabla
-de evidencia de la hipótesis, donde va con cita y `verify-citations` puede chequearla. Lo que **sí**
+sección `## Vista — <sujeto>`: sin el scope, el silencio de la nota sobre un eje no se distingue
+de «se miró y no hay nada». La *postura* respecto de una tesis (D-21) no vive en el paper —depende
+de la tesis, y un paper puede tocar varias— sino en la tabla de evidencia de la hipótesis, donde va con cita y `verify-citations` puede chequearla. Lo que **sí**
 vive en el paper es **`role`**: **qué tipo de aporte es** — `fundacional` (introduce el método) ·
 `aplicacion` (lo instancia en un caso) · `arbitro` (resuelve una tensión previa). El rol es el que define **cómo se contrasta**
 un paper contra otro: fundacional↔aplicación no es contraste sino instanciación, y leerlo como
@@ -259,7 +254,7 @@ tema (ADS y off-ADS) escriben el mismo bloque.
 - **La extracción tiene que llegar (#75).** Un paper con `methods` poblado ya pagó el paso más caro
   de la cadena; si su bibcode no aparece citado en ninguna ficha ni concepto, esa extracción se
   perdió. El lint lo reporta como backlog. Se cierra sintetizándolo, o declarando `no_sintetizado:
-  [{sujeto, motivo}]` (por sujeto, #553; el escalar es schema retirado) en su nota cuando la regla de poda manda dejarlo fuera de la prosa.
+  [{sujeto, motivo}]` (por sujeto, #553; el escalar bloquea) en su nota cuando la regla de poda manda dejarlo fuera de la prosa.
 
 ## 5. Backlog abierto
 

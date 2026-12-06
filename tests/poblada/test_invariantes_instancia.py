@@ -154,20 +154,18 @@ def test_ningun_retractado_ninguna_huerfana_masa_consistente(reporte):
 
 
 def test_thesis_links_y_disputes_colgantes_y_mal_formadas_en_cero(reporte):
-    """Las tres categorías bloqueantes que quedan del set de 12 que suman `n_block` en `lint.py`
-    sin cubrir por otro test de este archivo (las otras nueve: wikilinks, frontmatter, retracted,
-    huérfanas, masa, `role`, y las dos del ratchet con techo>0 — contradicciones_gt/
-    schema_retirado). Medido hoy: 0 en las tres. Existe separado de
-    `test_ratchet_categorias_no_superan_el_techo` porque ESE test necesita, para chequear que no
-    quedó ninguna categoría bloqueante sin cubrir, la lista COMPLETA de títulos bloqueantes — y
-    estos tres son la parte de esa lista que no tiene su propio test dedicado en otro lado."""
+    """Las dos categorías bloqueantes que quedan del set que suma `n_block` en `lint.py` sin cubrir
+    por otro test de este archivo (las otras: wikilinks, frontmatter, retracted, huérfanas, masa,
+    vocabulario cerrado, y las dos del ratchet con techo>0 — contradicciones_gt/bad_disputes, #669).
+    Medido hoy: 0 en las dos. Existe separado de `test_ratchet_categorias_no_superan_el_techo`
+    porque ESE test necesita, para chequear que no quedó ninguna categoría bloqueante sin cubrir, la
+    lista COMPLETA de títulos bloqueantes — y estas dos son la parte de esa lista que no tiene su
+    propio test dedicado en otro lado."""
     rc, txt = reporte
     n_thesis, s_thesis = _categoria(txt, "thesis_links sin página destino")
     assert n_thesis == 0, f"thesis_links colgantes: {s_thesis}"
     n_dd, s_dd = _categoria(txt, "disputes: ref de una posición")
     assert n_dd == 0, f"disputes con ref colgante: {s_dd}"
-    n_bd, s_bd = _categoria(txt, "disputes mal formadas")
-    assert n_bd == 0, f"disputes mal formadas: {s_bd}"
 
 
 def test_role_fuera_de_vocabulario_en_cero(reporte):
@@ -178,7 +176,7 @@ def test_role_fuera_de_vocabulario_en_cero(reporte):
     `test_vocabularios_cerrados_en_todo_el_corpus` para la doble verificación sin pasar por el
     lint)."""
     rc, txt = reporte
-    n, stems = _categoria(txt, "`role` fuera del vocabulario")
+    n, stems = _categoria(txt, "Valor fuera de un vocabulario CERRADO")
     assert n == 0, f"role fuera de vocabulario: {stems}"
 
 
@@ -370,7 +368,7 @@ def test_gt_y_fichas_apareados(instancia_real):
 
 # Los 12 títulos que `lint.py::main()` suma en `n_block` (el cómputo del exit code) — mismo orden
 # que la tupla `(broken, fm_broken, retracted, orphans, contradictions, mass_issues,
-# dangling_thesis, dangling_disputes, bad_roles, bad_disputes, schema_retirado)` de
+# dangling_thesis, dangling_disputes, vocabulario_cerrado, bad_disputes)` de
 # `lint.py`. Se usa para RECALCULAR `n_block` a mano a partir del REPORTE (archivo en disco, no
 # stdout — la línea `✗ N hallazgo(s)...` sólo se imprime a consola y no se escribe al `.md`, así
 # que no hay forma de leerla del reporte; recomputarla acá evita depender de stdout, que
@@ -379,8 +377,7 @@ def test_gt_y_fichas_apareados(instancia_real):
 BLOQUEANTE_TITULOS = (
     "Wikilinks rotos", "Frontmatter no parseable", "Papers RETRACTADOS", "Notas huérfanas",
     "Contradicciones ground-truth", "masa inconsistente con m", "thesis_links sin página destino",
-    "disputes: ref de una posición", "`role` fuera del vocabulario", "disputes mal formadas",
-    "Schema retirado",
+    "disputes: ref de una posición", "Valor fuera de un vocabulario CERRADO", "disputes mal formadas",
     # ⛔ #498 — «No evaluado» faltaba, y CUENTA para el exit (D-43: un chequeo que no pudo correr
     # suprime su categoría normal, así que un `(0)` que nadie midió se leería como veredicto). Sin
     # él, un lint con rc 1 por esa vía hacía fallar este test con «alguna categoría bloqueante no
@@ -541,7 +538,7 @@ def test_idempotencia_ciclo_de_estampadores_sobre_datos_reales(instancia_real, t
     que el generador no puede fabricar a propósito (ediciones a mano, campos que faltan por razones
     que nadie documentó). Fija dos cosas:
       1. **Cierra**: los bloqueantes del ratchet que un paso vivo cierra (`contradicciones_gt`)
-         bajan, y `schema_retirado` queda igual (#624: su salida es re-ingestar o el tag de git) — no hace falta que lleguen a 0 exacto (el
+         bajan, y `bad_disputes` queda igual (#669: ningún estampador sube una disputa a nivel nota) — no hace falta que lleguen a 0 exacto (el
          plan documenta 1 residuo humano, `hd40307 P_rot_days`, que ningún estampador puede resolver
          solo — es una decisión de contenido, no de forma), pero si el ciclo no las mueve NADA, algo
          se rompió.
@@ -586,10 +583,10 @@ def test_idempotencia_ciclo_de_estampadores_sobre_datos_reales(instancia_real, t
     assert sum(despues_conteo.values()) < sum(antes_conteo.values()), (
         f"el ciclo de estampadores no bajó ningún bloqueante: antes={antes_conteo} "
         f"después={despues_conteo}")
-    # #624 — el schema retirado no lo cierra ningún paso vivo: su salida es re-ingestar o el
-    # migrador del tag de git, así que tiene que quedar EXACTAMENTE como estaba (no mudo).
-    if "schema_retirado" in despues_conteo:
-        assert despues_conteo["schema_retirado"] == antes_conteo["schema_retirado"]
+    # #669 — la disputa anidada en `planets[]` no la cierra ningún paso vivo: se sube a mano, así
+    # que tiene que quedar EXACTAMENTE como estaba (no muda).
+    if "bad_disputes" in despues_conteo:
+        assert despues_conteo["bad_disputes"] == antes_conteo["bad_disputes"]
 
     hash1 = hash_tree(paths.VAULT)
     make_notes.restamp_headers()

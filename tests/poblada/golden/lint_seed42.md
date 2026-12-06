@@ -65,9 +65,6 @@
 ## ⛔ `pdf_source` de editor con `eprint_version`: contradicción interna, la nota manda a re-verificar contra el documento equivocado (#383) (0)
 > sobre 60 notas de `papers/`
 
-## 🧩 `## Vista` que sigue publicando la PLANTILLA del stub: el prompt al extractor, visible como si fuera contenido (#398, backlog) (0)
-> sobre 60 notas de `papers/`
-
 ## Puntero a datos públicos incompleto: no se puede seguir ni chequear (backlog) (#424) (0)
 > sobre 60 notas de `papers/`
 
@@ -188,17 +185,11 @@
 ## disputes mal formadas (posiciones explícitas, #71) (0)
 > sobre 29 notas de entidad (fichas, conceptos, queries)
 
-## ⛔ Schema retirado (sin lector, INV-13): cada hallazgo nombra su fila de `RETIRED_SCHEMAS`, su población y su salida — re-ingestar, o migrar con el template en el tag de git (#624) (0)
-> sobre 92 notas y registros (60 de `papers/` · 29 de entidad · 3 registros de sujeto, y `build/`) — cada hallazgo nombra la población de su fila
-
 ## ⛔ Registro del sujeto ilegible — la curación (`decisiones`) queda SIN APLICAR: los descartes vuelven a ser core (0)
 > sobre 3 registros de sujeto
 
 ## ⛔ `inferencia` sin premisas (D-42): la marca no nombra ningún `[[bibcode]]` (0)
 > sobre 89 notas de `vault/wiki/`
-
-## ⛔ `status` de hipótesis fuera del vocabulario cerrado (D-37) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
 
 ## `status: sostenida` contra su propia tabla de evidencia (D-37, #177) (0)
 > sobre 29 notas de entidad (fichas, conceptos, queries)
@@ -218,11 +209,8 @@
 ## ⛔ `sources:` sin procedencia (#111): no consta quién declaró la fuente ni por qué (0)
 > sobre 0 temas de `themes.yaml`
 
-## ⛔ `decisiones[].decision` del registro fuera del vocabulario cerrado (#636): la curación queda muda (0)
-> sobre 3 registros de sujeto
-
-## ⛔ `role` fuera del vocabulario — y todo campo con vocabulario CERRADO (`unidad_cita`, `pending_source`) (0)
-> sobre 60 notas de `papers/`
+## ⛔ Valor fuera de un vocabulario CERRADO (INV-46): cada hallazgo nombra su campo y su población — `role`, `unidad_cita`, `pdf_source`/`fulltext_source`/`bibtex_source`, `pending_source` (papers), `status` de hipótesis (D-37, entidades) y `decisiones[].decision` (#636, registros) (0)
+> sobre 92 notas y registros (60 de `papers/` · 29 de entidad · 3 registros de sujeto) — cada hallazgo nombra la población de su campo
 
 ## ⚠ Fuga de implementación (código no bibliográfico) → frontera dura (WARN, revisar a mano) (0)
 > sobre 89 notas de `vault/wiki/`
@@ -502,8 +490,77 @@
 ## ⛔ `vistas[]` ↔ cuerpo: vista declarada sin su sección, o sección sin declarar (0)
 > sobre 60 notas de `papers/`
 
-## Reclamado por un sujeto y nunca leído desde ahí (backlog: la vista es opcional, el silencio no) (0)
+## Reclamado por un sujeto y nunca leído desde ahí (backlog: la vista es opcional, el silencio no) (69)
 > sobre 60 notas de `papers/`
+- 1996Alm00010A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 1996Alm00010A → lo reclama **concepto-methods-002** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 1996Alm00057A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 1997Alm00009A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 1997Alm00015A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 1997Alm00036A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 1998Alm00019A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2000Alm00026A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2000Alm00039A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2000Alm00043A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2001Alm00007A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2001Alm00029A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2002Alm00012A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2002Alm00017A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2002Alm00017A → lo reclama **concepto-methods-006** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2002Alm00042A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2002Alm00051A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2002Alm00058A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2003Alm00021A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2003Alm00031A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2003Alm00046A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2003Alm00046A → lo reclama **concepto-indicators-012** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2004Alm00014A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2004Alm00014A → lo reclama **concepto-indicators-004** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2005Alm00053A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2006Alm00005A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2006Alm00025A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2006Alm00027A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2006Alm00028A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2007Alm00020A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2007Alm00020A → lo reclama **concepto-indicators-008** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2007Alm00045A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2009Alm00022A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2009Alm00044A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2012Alm00040A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2012Alm00050A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2013Alm00006A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2014Alm00002A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2014Alm00037A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2015Alm00001A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2015Alm00023A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2015Alm00035A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2015Alm00038A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2015Alm00048A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2016Alm00011A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2016Alm00030A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2016Alm00034A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2016Alm00052A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2017Alm00008A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2017Alm00032A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2017Alm00049A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2018Alm00041A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2019Alm00013A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2019Alm00055A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2019Alm00055A → lo reclama **tema-fantasma-0055** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2019Alm00056A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2021Alm00000A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2021Alm00000A → lo reclama **concepto-indicators-000** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2021Alm00024A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2021Alm00054A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2021Alm00054A → lo reclama **tema-fantasma-0054** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2021Alm00059A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2022Alm00004A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2022Alm00016A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2022Alm00018A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2023Alm00003A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2024Alm00033A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2024Alm00033A → lo reclama **concepto-methods-010** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2024Alm00047A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 
 ## Vista declarada y sin `fecha`: el stub la sembró y nadie leyó desde ahí (backlog) (0)
 > sobre 60 notas de `papers/`

@@ -59,8 +59,8 @@ def _categoria(reporte: str, contiene: str) -> tuple[int, list[str]]:
     misma nota), y a la escala de este archivo (K de hasta 26, corpus de hasta 900 notas) un
     duplicado que compensa un faltante pasaría desapercibido si sólo se mirara el número `(K)`.
 
-    `"<título>::<fila>"` cuenta sólo los ítems de esa fila de una categoría-tabla (#624:
-    `schema_retirado` publica `[<fila> · <población>]` en cada hallazgo)."""
+    `"<título>::<fila>"` cuenta sólo los ítems de esa fila de una categoría compuesta (#669:
+    `vocabulario_cerrado` publica `[<campo> · <población>]` en cada hallazgo)."""
     contiene, _, fila = contiene.partition("::")
     lines = reporte.splitlines()
     start = next((i for i, l in enumerate(lines) if l.startswith("## ") and contiene in l), None)
@@ -98,12 +98,10 @@ _CATEGORIAS_SOPORTADAS = {
     # 10.3 — las diez nuevas. Cada una que faltaba era una categoría del lint que **nadie
     # ejercitaba sobre un corpus grande**: el test vigilaba 7 de 48.
     "identidad_duplicada": "Identidad duplicada",
-    "role_invalido": "`role` fuera del vocabulario",
+    "role_invalido": "Valor fuera de un vocabulario CERRADO::role",
     "paper_sin_destino": "Nota de paper sin destino",
-    "topics_viejo": "Schema retirado::old_facets",
     "inferencia_pelada": "`inferencia` sin premisas",
-    "status_invalido": "`status` de hipótesis fuera del vocabulario",
-    "registro_viejo": "Schema retirado::old_registro",
+    "status_invalido": "Valor fuera de un vocabulario CERRADO::status",
     "alcance_sin_declarar": "Alcance de hipótesis",
     "capas_colgadas": "Capas colgadas",
 }
@@ -117,9 +115,8 @@ _CLAVE_LINT = {
     "disputes_colgantes": "dangling_disputes", "no_sintetizado": "unsynthesized",
     "cobertura_citas": "coverage", "cabecera_no_estampable": "headerless",
     "fulltext_ilegible": "illegible_txt", "identidad_duplicada": "identidad_dup",
-    "role_invalido": "bad_roles", "paper_sin_destino": "sin_destino",
-    "topics_viejo": "schema_retirado", "inferencia_pelada": "infer_sin_premisas",
-    "status_invalido": "bad_status", "registro_viejo": "schema_retirado",
+    "role_invalido": "vocabulario_cerrado", "paper_sin_destino": "sin_destino",
+    "inferencia_pelada": "infer_sin_premisas", "status_invalido": "vocabulario_cerrado",
     "alcance_sin_declarar": "alcance_corto", "capas_colgadas": "artefactos_colgados",
 }
 def _bloqueantes() -> set:
@@ -199,7 +196,7 @@ def test_thesis_colgantes_exacto_no_contamina_otras_categorias(sembrar):
 
 def test_disputes_colgantes_exacto_no_contamina_otras_categorias(sembrar):
     """Caza una `ref` de disputa colgante mal contada entre 34 conceptos + 450 papers, y que
-    sembrar disputas colgantes no dispara "disputes mal formadas" ni "schema viejo" (categorías
+    sembrar disputas colgantes no dispara "disputes mal formadas" (categoría
     hermanas de disputas que NO están en `_CATEGORIAS_SOPORTADAS` pero sí en BLOQUEANTES) — se
     verifica indirectamente: si alguna se encendiera, `rc == 1` seguiría siendo cierto pero el
     conteo bloqueante total ya no sería atribuible sólo a esta categoría, así que se chequea
@@ -214,8 +211,6 @@ def test_disputes_colgantes_exacto_no_contamina_otras_categorias(sembrar):
     _assert_otras_categorias_en_cero(reporte, "disputes_colgantes")
     n_mal, _ = _categoria(reporte, "disputes mal formadas")
     assert n_mal == 0
-    n_viejo, _ = _categoria(reporte, "Schema retirado")
-    assert n_viejo == 0
 
 
 def test_no_sintetizado_exacto_no_contamina_otras_categorias(sembrar):
@@ -337,8 +332,7 @@ def test_siete_anomalias_juntas_a_900_notas_sin_contaminacion_ni_duplicados_y_ex
     # si no, hay contaminación hacia una categoría bloqueante que este archivo no siembra.
     for titulo_hermano in ("Wikilinks rotos", "Frontmatter no parseable", "Papers RETRACTADOS",
                            "Contradicciones ground-truth", "masa inconsistente con m",
-                           "disputes mal formadas", "Schema retirado",
-                           "`role` fuera del vocabulario"):
+                           "disputes mal formadas", "Valor fuera de un vocabulario CERRADO"):
         n_hermano, _ = _categoria(reporte, titulo_hermano)
         assert n_hermano == 0, f"{titulo_hermano!r}: {n_hermano} — contaminación inesperada"
 
@@ -353,8 +347,8 @@ def test_siete_anomalias_juntas_a_900_notas_sin_contaminacion_ni_duplicados_y_ex
 
 _NUEVAS = [
     ("identidad_duplicada", 2), ("role_invalido", 3), ("paper_sin_destino", 2),
-    ("topics_viejo", 2), ("inferencia_pelada", 2), ("status_invalido", 2),
-    ("registro_viejo", 1), ("alcance_sin_declarar", 2), ("capas_colgadas", 3),
+    ("inferencia_pelada", 2), ("status_invalido", 2),
+    ("alcance_sin_declarar", 2), ("capas_colgadas", 3),
 ]
 
 
@@ -425,6 +419,10 @@ _RUIDO_DELIBERADO = {
                        "sintética tiene `bibtex` ni su motivo — que es el estado exacto de una "
                        "bóveda antes de la primera corrida, y justamente el que #467 hizo visible. "
                        "Sembrarlo a mano probaría el campo contra sí mismo (red #3)",
+    "reclamo_sin_vista": "el generador no hace lecturas: sus papers reclamados nacen sin `vistas`, "
+                         "que es el estado de una bóveda antes de extraer. Hasta #669 el recorte "
+                         "`if \"vistas\" in fm` lo callaba; declararlo con `no_vista` apagaría "
+                         "además los «sin extraer» de `incomplete`",
 }
 
 

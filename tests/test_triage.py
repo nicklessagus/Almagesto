@@ -110,9 +110,8 @@ def test_drop_acumula_decisiones_previas(toy_vault, monkeypatch):
 
 
 def test_el_triage_json_viejo_ya_no_se_lee_solo(toy_vault, monkeypatch):
-    """El lector NO mergea el `triage.json` pre-1.9.0: una capa de compatibilidad es complejidad
-    permanente, y el migrador vive en el tag de git (#624). El riesgo que eso introduce —que el
-    archivo quede mudo— lo cubre el detector bloqueante del lint (`schema_retirado`)."""
+    """El lector NO mergea un `build/<slug>/triage.json`: el juicio vive sólo en el registro
+    versionado (INV-13, sin lector tolerante)."""
     d = write_ads(toy_vault, candidates=[cand("2020b....1B")])
     (d / "triage.json").write_text(json.dumps({"slug": "test_star", "decisiones": {
         "2020a....1A": {"decision": "descartado", "motivo": "juicio viejo"}}}), encoding="utf-8")

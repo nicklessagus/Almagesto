@@ -275,7 +275,7 @@ def _nota_323(nombre: str, cuerpo: str):
 
 def test_el_barrido_declara_su_POBLACION(toy_vault, capsys):
     """INV-40 — un `0` sin denominador no distingue «miré todo» de «no miré nada», y acá el segundo
-    caso pasa de verdad: sin `--migrate-extracciones` la población es cero."""
+    caso pasa de verdad: sin extracciones la población es cero."""
     _extraccion("ica_ruido", "2013Voss")
     _nota_323("ica-ruido", f"Dice «{LARGA}» [[2013Voss]].")
     assert ct.main(["--validar"]) == 0
@@ -285,13 +285,12 @@ def test_el_barrido_declara_su_POBLACION(toy_vault, capsys):
 
 
 def test_el_barrido_sin_UNA_cita_mirada_sale_NO_EVALUADO(toy_vault, capsys):
-    """D-43 — la bóveda anterior a #311 no tiene extracciones, así que el barrido no puede mirar
-    nada. Un cero silencioso ahí se lee como veredicto: es el falso limpio que el framework
-    persigue."""
+    """D-43 — sin extracciones el barrido no puede mirar nada. Un cero silencioso ahí se lee como
+    veredicto: es el falso limpio que el framework persigue."""
     _nota_323("sin-citas", "Prosa sin ninguna cita textual.")
     assert ct.main(["--validar"]) == 0
     out = capsys.readouterr().out
-    assert "NO EVALUADO" in out and "--migrate-extracciones" in out
+    assert "NO EVALUADO" in out and "ninguna cita mirada" in out
 
 
 def test_el_barrido_es_un_GATE(toy_vault, capsys):

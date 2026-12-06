@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.67"
+ALMAGESTO_VERSION = "1.415.68"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -45,8 +45,7 @@ MAILTO_FILE = CONFIG / "mailto"
 # Registro de ingesta por sujeto (#51/#64): VERSIONADO (se commitea) porque guarda las dos cosas
 # que `build/` no puede guardar. (a) `decisiones`: el juicio del triage —qué candidato del chaining
 # se descartó y POR QUÉ—, que no es regenerable (un ads.json sí: se le vuelve a pedir a ADS; tu
-# juicio sobre título+abstract, no). Vivía en build/<slug>/triage.json, gitignored: en otra máquina
-# el triage re-proponía todo lo descartado, sin el motivo. (b) `busqueda`: el registro reproducible
+# juicio sobre título+abstract, no). (b) `busquedas`: el registro reproducible
 # de la búsqueda (query efectiva, fecha, límites y conteos — los 16 ítems de PRISMA-S llevados a lo
 # que esta cadena hace), que antes no se escribía en ningún lado: la query de una estrella se armaba
 # en memoria y se tiraba. Simetría que faltaba: los candidatos ACEPTADOS ya persistían en config
@@ -1567,12 +1566,10 @@ LINK_RE = re.compile(r"\[\[([^\]\|#\n]+)(?=[\]\|#])")
 BIBCODE_LIKE_RE = re.compile(r"^\d{4}[A-Za-z]")
 #: `|---|---|` — table structure, never content.
 SEP_ROW_RE = re.compile(r"^\|[\s\-:|]+\|?$")
-#: #188 · the two body marks of a paper note. `## Extracción (LLM)` is the RETIRED schema (one
-#: unscoped section) and `## Vista — <sujeto>` the current one (one per lens). The dash is
+#: #188 · the body mark of a paper note: `## Vista — <sujeto>`, one per lens. The dash is
 #: accepted in its three forms: `make_notes` writes the long one, but a hand-edited note with `-`
 #: has its view done and a strict detector would report it missing — a false positive on real
 #: work, the worst currency for a blocking gate.
-EXTRACCION_VIEJA_RE = re.compile(r"^##\s+Extracci[oó]n\s*\(LLM\)\s*$", re.M)
 VISTA_RE = re.compile(r"^##\s+Vista\s*[—–-]\s*(.+?)\s*$", re.M)
 _VISTA_HEAD = VISTA_RE
 _EJES_HEAD = re.compile(r"^\*\*Ejes:\*\*\s*$", re.M)
@@ -3389,19 +3386,6 @@ def registro_path(slug: str) -> Path:
     return REGISTRO / f"{slug}.yaml"
 
 
-#: #624 · the git tag that still carries the one-use migrators retired from HEAD. They left because
-#: no active vault had anything left to migrate (measured migrator by migrator); the upgrade path
-#: did not disappear, it lives in the tag — and every recipe that used to name one says so.
-RETIRED_MIGRATORS_TAG = "v1.411.3"
-
-
-def retired_migrator_recipe(cmd: str) -> str:
-    """The way out of a retired schema whose migrator left HEAD (#624): re-ingest, or migrate with
-    the template checked out at `RETIRED_MIGRATORS_TAG` running `cmd` (relative to `scripts/`)."""
-    return (f"re-ingestar, o migrar con el template en el tag `{RETIRED_MIGRATORS_TAG}`: "
-            f"`python scripts/{cmd}`")
-
-
 #: #126 · CLOSED vocabulary of the D-26 gates, in evaluation order. AUD-208: THREE, not two —
 #: `manual` is not a D-26 gate (no rule about the paper decides it) but it is a **provenance** the
 #: code writes into the same field («entered because the user put it in `extra_core`»). Written by
@@ -3602,11 +3586,6 @@ def declared_scopes() -> dict:
 def load_decisiones(slug: str) -> dict:
     """Decisiones de triage del sujeto, **del registro versionado y nada más**.
 
-    Antes esto mergeaba también el `build/<slug>/triage.json` pre-1.9.0 (migración transparente).
-    Se sacó: una capa de compatibilidad en el lector es complejidad permanente, y el juicio viejo
-    tiene un camino explícito —el migrador del tag de git (#624)—. Lo que NO puede pasar
-    es que ese archivo quede **mudo** y el triage vuelva a proponer lo ya descartado sin decir nada:
-    el lint lo detecta y bloquea.
 
     ⛔ **REHÚSA operar sobre un registro ilegible** (AUD-131 / INV-139). `load_registro` degrada un
     YAML roto a `{}` a propósito —el framework instruye editar el archivo a mano, y sus lectores
@@ -4508,14 +4487,13 @@ def load_no_sintetizado(meta: dict, *, entry: str = "?") -> list:
     subject), and the scalar of #75 let the motive one subject wrote («HD 40307 is a row…») rule
     over every other subject sharing the paper.
 
-    ⛔ No tolerant reader: the scalar raises and the lint blocks it (`schema_retirado`); its
-    one-use migrator lives in the git tag (#624)."""
+    ⛔ No tolerant reader: the scalar raises and the lint blocks it (`fm_broken`)."""
     return load_map_list(
         meta, "no_sintetizado", ("sujeto", "motivo"), entry=entry,
         error=lambda m, _: f"'{entry}': {m} (#553)",
         shape=f"`no_sintetizado` es una lista de `{{sujeto, motivo}}`: el motivo suelto no dice para "
-              f"QUÉ sujeto vale, y en un paper compartido eximía a todos → "
-              f"{retired_migrator_recipe('make_notes.py --migrate-no-sintetizado')}")
+              f"QUÉ sujeto vale, y en un paper compartido eximía a todos → reescribila como "
+              f"`[{{sujeto, motivo}}]`, una entrada por sujeto")
 
 
 def load_cola_tema(meta: dict, *, entry: str = "?") -> list:
@@ -5181,11 +5159,7 @@ def save_decisiones(slug: str, decisiones: dict) -> None:
 def load_busquedas(slug: str) -> list:
     """Las búsquedas del sujeto, en orden cronológico de corrida (D-28).  @inv INV-89
 
-    Lector ESTRICTO: sólo entiende `busquedas: []`. Un registro con la clave vieja `busqueda:`
-    (mapa, una sola corrida) devuelve `[]` — y el lint lo reporta como schema viejo, bloqueante.
-    Sin lector tolerante: dos semánticas conviviendo en el lector es complejidad permanente, y un
-    registro que el lector ignora en silencio deja la ficha afirmando sobre un universo que nadie
-    puede reconstruir."""
+    Lector ESTRICTO: sólo entiende `busquedas: []` (INV-13)."""
     return [b for b in as_list(load_registro(slug).get("busquedas")) if isinstance(b, dict)]
 
 

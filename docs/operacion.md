@@ -352,12 +352,9 @@ python scripts/make_notes.py --sync-mirror        # #70: campos espejo de NEA qu
 python scripts/make_notes.py --rename-paper VIEJO NUEVO   # D-19: ciclo preprint → publicado
 ```
 
-**Los migradores de un solo uso salieron de HEAD en #624** (medido migrador por migrador: ninguna
-instancia activa tenía nada que migrar). Cada cambio de schema sigue entregando migrador **y**
-detector bloqueante (INV-64); el detector se queda en HEAD —`schema_retirado`, ver
-`docs/lint.md` § *Schema retirado*— y el migrador vive en el tag de git `v1.411.3`
-(`cfg.RETIRED_MIGRATORS_TAG`). La receta de cada hallazgo dice *«re-ingestar, o migrar con el
-template en el tag»* y nombra el comando que ese tag trae.
+**El estado actual del schema es el único** (INV-13/INV-64): los migradores de un solo uso
+salieron en #624 y los detectores de formas que ningún camino produce, en #669. La forma vieja que
+un agente todavía puede escribir bloquea en su categoría natural, con su salida viva.
 
 **La cadena de `verify-citations`** (paso de cierre de toda operación que escriba prosa con
 `[[bibcode]]`; el procedimiento vive en el skill — acá los cinco scripts, en el orden en que corren:

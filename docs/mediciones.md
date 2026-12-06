@@ -5352,3 +5352,26 @@ Medido por el validador contra la Tesis: tier 1+2 de poblada, 1 falla en 77 —
 ahora usa `lint.DISPUTE_SOURCES`. Sale además su chequeo de `bearing` (schema retirado: el lint
 bloquea cualquier `bearing:`). `relevance`/`confidence`/`status` de planeta no tienen otra
 definición en `scripts/`.
+
+## #669 — el estado actual del schema es el único: sale `schema_retirado` (v1.415.68)
+
+Copia desechable de la Tesis (`916fe591`) con los `scripts/` de antes y de después, `python
+scripts/lint.py` entero, rc 0 → 0. El reporte es **idéntico** salvo cinco títulos que dan 0 y se
+van —`Schema retirado`, la plantilla vieja de `## Vista`, `status` / `decisiones[].decision` /
+`role` fuera de vocabulario— y un título que entra, `Valor fuera de un vocabulario CERRADO` (0),
+con la población compuesta (653 papers · 46 de entidad · 37 registros: «y `build/`» sale con
+`triage.json`).
+
+Salen las siete filas de `RETIRED_SCHEMAS` sin camino vivo que las produzca, la tabla misma,
+`retired_migrator_recipe`/`RETIRED_MIGRATORS_TAG`, la plantilla vieja del stub y su detector, y el
+detector de `bearing` (decisión 7). Las cuatro guardas se mudan: `no_sintetizado` escalar →
+`fm_broken`; `planets[].disputes[]` → `bad_disputes` (cualquier forma, un motivo por nota); el
+hermano sin `Ancla`/`Hash fuente` → par nota↔hermano (bloqueante). `bad_roles`/`bad_status`/
+`bad_decision_value` se funden en `vocabulario_cerrado`, cada hallazgo con `[campo · población]`.
+
+⚠ **Declarado: `## Extracción (LLM)` sin `vistas[]` deja de bloquear** y pasa a backlog
+(`reclamo_sin_vista`). Para que esa red exista se saca el recorte `if "vistas" in fm:`, que salteaba
+el reclamo de la nota sin la clave (INV-153): en la Tesis, 192 notas no tienen la clave y ninguna
+tiene reclamo, así que el efecto es 0. En el corpus sintético de poblada, cuyos papers nacen sin
+`vistas`, el golden pasa de 0 a 69 reclamos sin vista (backlog), declarados como ruido deliberado
+en `test_conteos_exactos`: el silencio anterior era el recorte.

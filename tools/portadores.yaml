@@ -3795,29 +3795,16 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "El `localizador` de `data_availability` (#424) es otra clave, del frontmatter del paper."
-  - issue: 624
+  - issue: 669
     regla: >-
-      Un schema retirado bloquea siempre, y la receta que manda a su migrador de un solo uso —que
-      salió de HEAD— nombra el tag de git que lo trae: un bloqueante cuya receta manda a un flag que
-      HEAD no tiene es un bloqueante sin salida. El tag y la frase viven en UNA función.
-    funcion: lib_config.retired_migrator_recipe
-    patron: 'retired_migrator_recipe|RETIRED_MIGRATORS_TAG|el tag de git'
-    consumidores:
-      - modulo: scripts/lint.py
-        estado: usa
-        motivo: "`retired_schema` (las filas de `RETIRED_SCHEMAS`) y las recetas de las categorías hermanas (verif sin archivo, clase doble, veredicto pelado, vocabulario de fuente, plantilla de vista)."
-      - modulo: scripts/contrast.py
-        estado: usa
-        motivo: "El aviso de `--validar` sin citas sobre una bóveda pre-#311."
-      - modulo: scripts/make_notes.py
-        estado: fuera-de-alcance
-        motivo: "Sólo docstrings/comentarios que apuntan a `docs/lint.md` § *Schema retirado*; no emite recetas."
-      - modulo: scripts/query_ads.py
-        estado: fuera-de-alcance
-        motivo: "Sólo un docstring sobre el `triage.json` viejo; no emite recetas."
-      - modulo: scripts/triage.py
-        estado: fuera-de-alcance
-        motivo: "Sólo el docstring del módulo; el hallazgo y su receta los emite el lint."
+      El estado actual del schema es el único (INV-13/INV-64): no hay tabla de schemas retirados ni
+      receta a un tag de git. La forma vieja que un camino vivo todavía puede escribir bloquea en su
+      categoría natural con su salida viva — la disputa anidada en `planets[]` en `bad_disputes`,
+      el escalar `no_sintetizado` en `fm_broken`, el hermano sin `Ancla`/`Hash fuente` en el par
+      nota↔hermano — y la que ningún camino produce no tiene detector.
+    funcion: lint.planet_disputes
+    patron: 'retired_schema|RETIRED_|schema_retirado|retired_migrator|planets\[\]\.disputes|pl\.get\("disputes"\)'
+    consumidores: []
   - issue: 625
     regla: >-
       El frontmatter se ubica por LÍNEA delimitadora `^---[ \t]*$` en la posición 0, con BOM

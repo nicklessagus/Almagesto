@@ -893,9 +893,8 @@ def validar_todo(slug: str | None = None) -> int:
                      f"que el `.txt` no trae, con su marca arriba. No mueve el rc: el `.txt` es "
                      f"índice degradado (#205) y la extracción no es testigo de éstas")
     if not citas:
-        cfg.print_seguro("  ⚠ NO EVALUADO: ninguna cita mirada. Si la bóveda es anterior a #311, "
-                         f"{cfg.retired_migrator_recipe('make_notes.py --migrate-extracciones')} — "
-                         "un cero sin denominador se lee como veredicto (D-43)")
+        cfg.print_seguro("  ⚠ NO EVALUADO: ninguna cita mirada — un cero sin denominador se lee "
+                         "como veredicto (D-43)")
     cfg.print_seguro(f"  {alteradas} cita(s) con evidencia POSITIVA de alteración"
                      + (" ✅" if not alteradas else " ⛔ — corregilas contra el JSON de extracción, "
                         "no contra el `.txt`"))

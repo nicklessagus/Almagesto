@@ -125,8 +125,6 @@ Progreso del ingest de <estrella>:
    ```bash
    python scripts/triage.py <slug>            # listar (agregá --report para la tabla en outputs/)
    ```
-   (En una bóveda ingestada antes de 1.9.0, el `build/<slug>/triage.json` viejo bloquea en el lint
-   (`schema_retirado`) con su receta; ver `maintain E`.)
    La marca distingue **tres** estados (#189): `◆` = hay **vista fechada de ESTE sujeto** (ya se
    leyó desde acá); `◇` = **hay nota** (entró por otro slug: PDF y `.txt` ya están) pero **ninguna
    lectura desde este sujeto**; sin marca = candidato nuevo. La decisión sigue siendo por-slug
@@ -338,8 +336,6 @@ Progreso del ingest de <estrella>:
      (p. ej. planeta dudoso), taguearlo en `disputes` **a nivel nota** con posiciones explícitas
      (#71) —`field: b.existence`, una posición `{ref, value}` por el paper y otra
      `{source: ground_truth, value}` por NEA—; ver *Disputas* en `CLAUDE.md`. No celebrar.
-     (⛔ **`bearing` no va en la nota del paper** — D-21: la postura vive en la tabla de evidencia de
-     la hipótesis, y en el paper el lint la bloquea como schema viejo.)
      Si el desacuerdo es **paper↔paper** sobre algo que NEA no arbitra (`P_rot`, la naturaleza de
      una señal), va en la MISMA estructura con dos posiciones `{ref, value}`: eso es lo que antes
      terminaba en prosa suelta.

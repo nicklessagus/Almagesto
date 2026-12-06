@@ -70,8 +70,8 @@ sobre el PDF: es la misma capa (#544). `pdftotext` deja el
 marcador `(3)` y **vacía su cuerpo**, o peor: lo deja con el cuerpo **cambiado** por sustitución de
 fuente. También pierde tablas-imagen y todo lo que vive en una figura, aun con capa de texto
 tipográfica y todos los detectores en verde: el radical `√` sale como una `r` suelta, `p′` como
-`p0`, y un subíndice hace leer una autocovarianza como una inversa. Por eso los detectores que avisaban de esto (`symbols_lost`, `fulltext_layout`) se **retiraron**: no
-discriminaban, y hoy la fuente es siempre el PDF. **Nunca declares `no-soportada` porque una
+`p0`, y un subíndice hace leer una autocovarianza como una inversa. Por eso la fuente es siempre el
+PDF. **Nunca declares `no-soportada` porque una
 fórmula, una fila de tabla o un valor no aparezcan en el `.txt`** — el índice no los tiene y su
 ausencia no dice nada sobre el paper.
 

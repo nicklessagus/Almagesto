@@ -672,15 +672,6 @@ def test_stub_off_ads_comparte_el_bloque_del_tema(toy_vault):
     assert mn.vista_block("gaussian-processes") in body
 
 
-def test_vista_block_sin_objetivo_degrada_a_generico(toy_vault):
-    """make_notes corrido suelto, fuera de la cadena: sin objective.yaml el stub sale genérico
-    (nunca inventado) y no rompe la generación."""
-    toy_vault.OBJECTIVE_YAML.unlink()
-    block = mn._legacy_vista_block("Estrella Test", theme=False)
-    assert "- **Ejes del objetivo:**" in block           # sin facetas: sin paréntesis
-    assert "objetivo de la bóveda / huecos" in block     # sin `short`: texto genérico
-
-
 # ── #72: el paso de contraste (inventario por eje) ──────────────────────────────────────────
 
 def test_inventario_en_ficha_y_concept(toy_vault):
@@ -724,9 +715,7 @@ def test_objetivo_mal_formado_degrada_sin_romper_ni_inventar(toy_vault, obj):
     un `short: 2026` mataba la generación de notas a mitad de cadena, después de gastar la red. Y
     `facets` como string se deshacía en caracteres: facetas fabricadas escritas a la bóveda."""
     write_yaml(cfg.OBJECTIVE_YAML, obj)
-    block = mn._legacy_vista_block("Estrella Test", theme=False)
-    assert "## Vista — Estrella Test" in block
-    assert "· " not in block.split("Ejes del objetivo")[1].split(":**")[0]   # sin facetas inventadas
+    assert mn.objective_lens()[0] == [], "sin facetas inventadas"
 
 
 def test_cli_sin_slug_ni_backfill_es_error_amigable(toy_vault, monkeypatch):
@@ -828,36 +817,6 @@ def test_objective_lens_sin_archivo_no_propaga_el_error(toy_vault):
 
 @pytest.mark.parametrize("theme,cabeza", [(True, "Aporte al tema"),
                                           (False, "Ground-truth (planetas / parámetros)")])
-def test_vista_block_forma(toy_vault, theme, cabeza):
-    """Contrato de forma que asumen los dos templates de cuerpo (se interpolan como `{bloque}`
-    al final del f-string): encabezado propio, bullets con la cola compartida y newline final. La
-    cola es compartida a propósito: métodos y rol (#73) son del paper, no del tipo de sujeto."""
-    block = mn._legacy_vista_block("Sujeto", theme)
-    lineas = block.rstrip("\n").split("\n")
-    assert block.startswith("## Vista — Sujeto\n") and block.endswith("\n")
-    assert len(lineas) == 7 and all(ln.startswith("- **") for ln in lineas[1:])
-    assert cabeza in lineas[1]
-    assert lineas[-4] == mn._BULLET_METHODS and lineas[-3] == mn._BULLET_ROLE
-    assert lineas[-2].startswith("- **Para el objetivo:**")
-    assert lineas[-1] == mn._BULLET_ANOTACION, \
-        "la regla de anotación (#103) va en las DOS ramas: los seis mecanismos de error que mide " \
-        "no dependen de si el sujeto es una estrella o un tema"
-
-
-def test_vista_block_tema_sin_short_cae_al_generico(toy_vault):
-    """La rama que faltaba de la matriz: tema + objetivo sin `short`."""
-    write_objective(toy_vault, short=None)
-    block = mn._legacy_vista_block("gp", theme=True)
-    assert "- **Aporte al tema:**" in block
-    assert "- **Para el objetivo:** _(relevancia para el objetivo de la bóveda / huecos)_" in block
-
-
-def test_vista_block_estrella_sin_facetas_pero_con_short(toy_vault):
-    """Y la simétrica: sin facetas el bullet va sin paréntesis, pero el `short` sigue citándose."""
-    write_objective(toy_vault, relevance={"facets": {}})
-    block = mn._legacy_vista_block("Estrella Test", theme=False)
-    assert "- **Ejes del objetivo:** _(qué dice el paper" in block
-    assert "«toy»" in block
 
 
 # ── contrato fulltext (fulltext: / fulltext_source:) ─────────────────────────
@@ -2999,28 +2958,6 @@ def test_excluidos_coerce_citation_count_no_numerico(toy_vault):
         f"el valor real tiene que llegar a la celda:\n{fila['2001ok']}"
 
 
-def test_la_regla_de_anotacion_nombra_las_tres_cosas_que_previene(toy_vault):
-    """#103: el stub tiene que pedir las tres, no una genérica «sé cuidadoso».
-
-    Cada una cierra un mecanismo de error MEDIDO (2026-08-25, HD 40307, 68 pares): el nº de línea
-    hace mecánicos los de fila equivocada / cantidad confundida / epígrafe contradicho; la marca de
-    segunda mano cierra el de «el dato de A atribuido a B» (3 casos); la prohibición de prosa
-    comparativa cierra el de «inferencia con voz de cita» (3 casos)."""
-    b = mn._BULLET_ANOTACION
-    # #269 — el localizador es la PÁGINA del PDF desde #205; el `grep -n` sobre el `.txt` sirve para
-    # ubicar, no para citar. Hasta 1.116.x este bullet mandaba lo contrario, publicado en la nota.
-    # #500 — y desde 1.303.0 dice PARA QUÉ: que la afirmación se encuentre en el PDF de disco. Cuál
-    # de las dos numeraciones no se pregunta (cobró 518 hallazgos de valor cero en una bóveda real).
-    assert "encontrable** la afirmación en el PDF" in b and "grep -n" in b, \
-        "sin localizador nada se puede re-chequear"
-    assert "IMPRESA" not in b, "#500: la convención de numeración se retiró"
-    assert "pegá el **nº de línea**" not in b, "es la doctrina que #205 retiró"
-    assert "segunda mano" in b, "el mecanismo con más casos medidos"
-    assert "régimen" in b, "los 11 `parcial` eran casi todos régimen faltante"
-    assert "inferencia" in b and "Inventario por eje" in b, \
-        "comparar dos papers no va en la nota de paper: va al inventario, y es inferencia"
-
-
 _DOS_COLUMNAS = "\n".join(
     "Texto de la columna izquierda con largo suficiente" + " " * 12 +
     "y la columna derecha, que es otro parrafo distinto" for _ in range(30))
@@ -3220,7 +3157,7 @@ def test_una_hipotesis_nueva_no_nace_bloqueante(toy_vault):
     st = read_fm(dest)["status"]
     assert st in cfg.HYP_STATUS, f"`status: {st}` fuera del vocabulario cerrado (D-37)"
     assert st == "abierta", "una hipótesis recién planteada no está sostenida ni refutada"
-    assert lint.collect().por_clave("bad_status").items == (), "y el lint no la marca"
+    assert lint.collect().por_clave("vocabulario_cerrado").items == (), "y el lint no la marca"
 
 
 def test_el_stub_de_hipotesis_trae_sus_tres_secciones_propias(toy_vault):
@@ -3950,11 +3887,9 @@ def test_stamp_header_repara_el_aviso_borrado(toy_vault):
 # ── #269 · la plantilla de la vista publicaba la doctrina que #205 retiró ────────────────────────
 
 def test_el_stub_y_el_prompt_no_divergen_sobre_el_localizador(toy_vault):
-    """#269 — el stub se estampa en el CUERPO de toda nota de paper, así que su texto viaja en el
-    vault versionado. Mandaba citar por nº de línea del `.txt` mientras el prompt vigente manda la
-    página del PDF: la regla vive una sola vez (`cfg.REGLA_LOCALIZADOR`) y los dos la rinden."""
+    """#269 — el prompt vigente manda la página del PDF, no el nº de línea del `.txt`. Desde 1.211.0
+    el stub ya no publica la regla (es una línea de estado, #398)."""
     import extraction_prompt as ep
-    assert cfg.REGLA_LOCALIZADOR.split(";")[0] in mn._BULLET_ANOTACION
     prompt = ep.build_prompt("tau-cet", "2020aaa...1..1A", "tau Cet", [])
     assert "lo que hace **encontrable** la afirmación en el PDF que hay en disco" in prompt
     assert "índice del PDF" in prompt, "#500: la segunda numeración vale, y el prompt lo dice"
@@ -4751,20 +4686,13 @@ def test_restamp_lente_backfillea_la_SEGUNDA_lente_en_su_subseccion(toy_vault, c
 # ── #398 · la plantilla del stub bajo un sujeto declarado `no_vista` ─────────────────────────────
 
 
-def test_view_stub_kind_acepta_la_plantilla_VIEJA(toy_vault):
-    """Las dos plantillas son un stub: la nota que quedó con la de #269 no deja de serlo por no
-    haber pasado por el migrador, y tratarla como prosa la dejaría publicando el prompt para
-    siempre."""
-    vieja = mn._legacy_vista_block("ica", True).replace(mn._BULLET_ANOTACION, mn._BULLET_ANOTACION_VIEJO)
-    assert mn.view_stub_kind("# p\n\n" + vieja, "ica", True) == "plantilla"
-    assert mn.view_stub_kind("# p\n\n" + mn._legacy_vista_block("ica", True), "ica", True) == "plantilla"
-    # Los TRES estados, y por qué son tres: el lint reporta sólo `plantilla` —el prompt publicado
-    # como contenido— y el migrador además reescribe una línea de estado cuyo motivo cambió.
-    assert mn.view_stub_kind("# p\n\n" + mn.vista_block("ica"), "ica", True) == "estado"
-    assert mn.view_stub_kind("# p\n\n" + mn.vista_block("ica", motivo="otro motivo"),
-                             "ica", True) == "estado"
-    assert mn.view_stub_kind("# p\n\n## Vista — ica\n\nprosa real\n", "ica", True) == ""
-    assert mn.view_stub_kind("# p\n", "ica", True) == "", "sin sección no hay stub"
+def test_is_view_status_line_reconoce_las_dos_lineas_de_estado_y_nada_mas(toy_vault):
+    """#398/#581 — el cosechador pisa sólo la línea de estado, en sus dos formas (reclamo sin leer
+    y `no_vista` con su motivo); la prosa redactada no se pisa sin `--force`.  @inv INV-152"""
+    assert mn.is_view_status_line("# p\n\n" + mn.vista_block("ica"), "ica")
+    assert mn.is_view_status_line("# p\n\n" + mn.vista_block("ica", motivo="otro motivo"), "ica")
+    assert not mn.is_view_status_line("# p\n\n## Vista — ica\n\nprosa real\n", "ica")
+    assert not mn.is_view_status_line("# p\n", "ica"), "sin sección no hay stub"
 
 
 def test_el_carril_sources_puede_declarar_pdf_source(toy_vault, monkeypatch, capsys):

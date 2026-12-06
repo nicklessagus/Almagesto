@@ -113,10 +113,6 @@ corpus** y no material de lectura: la extracción y la verificación leen el **P
 | `is_legible` | ¿sirve? (chars no-espacio, densidad por página, ASCII imprimible) | cae a **OCR** con `tesseract` — sin él, un escaneo sin capa de texto queda **invisible** a toda búsqueda del corpus |
 | `is_garbled` | ¿es correcto? | estampa el header `source: ocr` |
 
-⚠ `symbols_lost` (#113/#194) y `fulltext_layout` (#193) **se retiraron**: decidían si el extractor
-leía el `.txt` o el PDF, y esa decisión ya no se toma. Ni siquiera discriminaban — medido, un paper
-con los tres chequeos en verde había perdido igual el radical `√` y superíndices de transpuesta.
-
 Sin `tesseract` instalado **avisa** y el lint lo lista; no falla en silencio.
 
 Detalle de los casos raros de extracción (escaneo con marca de agua, quirks de PostScript viejo) en

@@ -8,8 +8,7 @@ Uso:
     python scripts/make_notes.py --restamp-headers               # backfill de la cabecera, sin slug
     python scripts/make_notes.py --sync-mirror                   # backfill espejo NEA (#70), sin slug
     (los otros backfills —`--restamp-*`, `--rename-paper`, `--fix-key`— se listan en `--help`,
-     con su issue; casi todos corren sin slug. Los migradores de un solo uso se retiraron en #624:
-     viven en el tag de git de su versión, ver `docs/lint.md` § *Schema retirado*)
+     con su issue; casi todos corren sin slug)
 
 - vault/wiki/stars/<slug>.md            : ficha índice de la estrella (frontmatter + roll-ups
   ESTAMPADOS, D-10/D-11 — el único bloque Dataview que este script emite es el de `index.md`,
@@ -1039,20 +1038,6 @@ def restamp_headers() -> int:
 AVISO_LLM_MARCA = cfg.AVISO_LLM_MARCA         # #444: UNA definición, en lib_config
 
 
-#: #269 · el bullet de anotación ANTERIOR a 1.117.0, embebido sólo para que `view_stub_kind`
-#: reconozca el stub viejo (lo reporta el lint como `vista_con_plantilla`, y el cosechador no lo
-#: pisa sin `--force`). Nunca se escribe.
-_BULLET_ANOTACION_VIEJO = (
-    "- **Cómo anotar cada valor (#103):** pegá el **nº de línea** del `.txt` (`grep -n`, nunca "
-    "`splitlines()`) junto a cada número que copies, y el **régimen** en el que la fuente lo afirma "
-    "(muestra, época, corte de datos, modelo). Si la fuente **atribuye el valor a otro trabajo** "
-    "(«according to X», «(X et al.)»), marcalo **segunda mano** y citá a X: el número **no es de "
-    "esta fuente**. Copiá el **tiempo verbal y el cuantificador tal cual** (si dice «was "
-    "associated», no escribas «is associated»; si dice «el 75 % de la muestra», no escribas «la "
-    "muestra»). ⛔ No escribas prosa que compare este paper con otro — comparar es `inferencia` "
-    "y va al `## Inventario por eje` de la ficha, no acá._")
-
-
 def _no_vista_declarada(fm: dict, stem: str, sujetos: set) -> bool:
     """Did this note declare `no_vista` for the subject of this roll-up? (#268)
 
@@ -1087,31 +1072,19 @@ def _cola_declarada(fm: dict, stem: str, sujetos: set) -> bool:
         return False
 
 
-def view_stub_kind(text: str, sujeto: str, theme: bool) -> str:
-    """What the `## Vista — <subject>` section IS: `""` (written prose), `"plantilla"` or `"estado"`.
+def is_view_status_line(text: str, sujeto: str) -> bool:
+    """Is the `## Vista — <subject>` section the stub's STATUS LINE (#398/#581)?
 
-    Three states, not two, because the harvester and the lint ask different things of the same
-    section (#398): the lint reports only the section that still publishes the extractor's TEMPLATE
-    —a request shown as content— while the harvester overwrites only a status LINE (#581).
-    Collapsing them into a boolean makes one of the two questions unanswerable.
-
-    `"plantilla"` accepts the current legacy template and the previous one (#269): both are a stub,
-    and the note left on the old one does not stop being one for not having been migrated (the
-    migrator retired in #624 and lives in the git tag, `docs/lint.md` § *Schema retirado*). The `no_vista` line carries its reason inside, so it is recognised by its opening —
-    the only part the stamper writes."""
+    The harvester overwrites only that line, in its two forms (the claim not yet read and the
+    `no_vista` one, recognised by its opening — the only part the stamper writes); written prose
+    is not overwritten without `--force`."""
     import harvest_views as hv          # import local: `harvest_views` importa este módulo
     span = hv.section_span(text, f"## Vista — {sujeto}")
     if span is None:
-        return ""
+        return False
     actual = hv._norm(text[span[0]:span[1]])
-    legacy = _legacy_vista_block(sujeto, theme)
-    if actual in (hv._norm(legacy),
-                  hv._norm(legacy.replace(_BULLET_ANOTACION, _BULLET_ANOTACION_VIEJO))):
-        return "plantilla"
-    if actual == hv._norm(vista_block(sujeto)) or actual.startswith(
-            hv._norm(f"## Vista — {sujeto}\n\n_No leído desde")):
-        return "estado"
-    return ""
+    return actual == hv._norm(vista_block(sujeto)) or actual.startswith(
+        hv._norm(f"## Vista — {sujeto}\n\n_No leído desde"))
 
 
 def clean_catalog_markup_notes() -> int:
@@ -1795,46 +1768,6 @@ sección y decirlo en el `log`.)_
 """
 
 
-# Bullets de la sección `## Vista — <sujeto>` del stub de nota de paper. Viven acá y NO inline en los dos
-# templates de cuerpo —la rama ADS (write_paper_notes) y la off-ADS (write_web_paper_note)— por el
-# mismo motivo que LLM_DISCLAIMER: los escriben varios caminos y divergirían. Ramifican por TIPO DE
-# SUJETO (#76), como ya ramificaban los seeds del frontmatter: el eje tema/concepto es agnóstico de
-# disciplina, así que un tema no puede nacer pidiendo planetas y actividad; y el eje estrella es
-# astro por schema (ground-truth NEA) pero sus ejes de CONTENIDO salen del objetivo de la bóveda,
-# no de un hardcodeo a "actividad".
-# #103 — la REGLA DE ANOTACIÓN, común a las dos ramas. No es cosmética: sale de medir los defectos
-# que el fan-out de verify-citations encontró en una ficha real (2026-08-25, HD 40307: 68 pares, 14
-# defectos, 0 inventados). Los 14 caen en seis mecanismos, y CUATRO de ellos —número de otra fila de
-# la tabla, cantidad parecida confundida, epígrafe que el cuerpo contradice, y la mitad de las citas
-# de segunda mano— son mecánicamente detectables si cada valor viaja con su línea. El dato está
-# delante de los ojos en el momento de leer; escribirlo cuesta nada y convierte "juicio" en "chequeo".
-# La REGLA DE SOMBRA (tiempo verbal + cuantificador, 1.42.0) cubre los otros dos tipos de la
-# taxonomía de sobre-generalización medida por Royal Society Open Science 2025 sobre 4900
-# resúmenes: "cuantificado → genérico" y "pasado → presente". Son verificables contra el .txt,
-# que es el punto — el mismo paper mide que PEDIR exactitud en el prompt DUPLICA el sesgo.
-#: #269 — hasta 1.116.x este bullet mandaba *«pegá el nº de línea del `.txt`»*, o sea la doctrina
-#: que #205 retiró, **publicada dentro de la nota**: el stub se estampa en el cuerpo de toda nota de
-#: paper, así que el texto obsoleto sobrevivía exactamente donde nadie había extraído todavía. La
-#: regla del localizador sale de `cfg.REGLA_LOCALIZADOR`, compartida con el prompt.
-_BULLET_ANOTACION = (
-    f"- **Cómo anotar cada valor (#103):** {cfg.REGLA_LOCALIZADOR}. Anotá también el **régimen** "
-    "en el que la fuente lo afirma "
-    "(muestra, época, corte de datos, modelo). Si la fuente **atribuye el valor a otro trabajo** "
-    "(«according to X», «(X et al.)»), marcalo **segunda mano** y citá a X: el número **no es de "
-    "esta fuente**. Copiá el **tiempo verbal y el cuantificador tal cual** (si dice «was "
-    "associated», no escribas «is associated»; si dice «el 75 % de la muestra», no escribas «la "
-    "muestra»). ⛔ No escribas prosa que compare este paper con otro — comparar es `inferencia` "
-    "y va al `## Inventario por eje` de la ficha, no acá._")
-_BULLET_METHODS = "- **Métodos:** _(llenar `methods:` del frontmatter con `concepts/methods/`)_"
-# El ROL es del paper, no del tipo de sujeto (#73): va en las dos ramas. Sin él, "contrastar dos
-# papers" no está definido — fundacional↔aplicación NO es contraste sino instanciación, y tratarlo
-# como desacuerdo fabrica disputas falsas. La regex del clasificador no puede inferirlo (clasifica
-# TEMA), así que sale de la extracción o no sale.
-_BULLET_ROLE = ("- **Rol del paper:** _(`fundacional` introduce el método/mecanismo · `aplicacion` lo "
-                "instancia en un caso · `arbitro` reanaliza y resuelve una tensión previa; llenar "
-                "`role:` del frontmatter, uno o varios)_")
-
-
 def objective_lens() -> tuple[list, str]:
     """La LENTE de la bóveda para orientar el stub: (facetas declaradas en `relevance.facets`,
     `short` del objetivo). Es lo único que sabe de qué trata ESTA instancia. Degrada a ([], "")
@@ -1882,42 +1815,6 @@ def vista_block(sujeto: str, theme: bool = False, motivo: str = "", fecha: str =
         return (f"## Vista — {sujeto}\n\n_No leído desde `{sujeto}`{cuando}: "
                 f"{str(motivo).strip()}._\n")
     return f"## Vista — {sujeto}\n\n_Reclamado por `{sujeto}`; sin leer desde este sujeto._\n"
-
-
-def _legacy_vista_block(sujeto: str, theme: bool) -> str:
-    """La PLANTILLA que el stub estampaba hasta 1.211.0 — sólo para RECONOCERLA (#398).
-
-    No la escribe nadie: es el insumo de `view_stub_kind`, que la reconoce para el lint
-    (`vista_con_plantilla`) y para el cosechador (no la pisa sin `--force`). Ramificada por tipo de sujeto
-    (#76). Tema → el eje del concept (aporte, mecanismo/ecuación, régimen). Estrella → el
-    ground-truth (que es del schema de `stars/`, no del objetivo) y los ejes de la lente. El rol
-    del paper (fundacional/aplicación/árbitro) es #73, que define el campo antes que el bullet.
-
-    El SUJETO va en el encabezado (#188): hasta 1.68.0 esto era `## Extracción (LLM)`, una sola
-    sección por bibcode, y la extracción es una proyección del paper sobre un sujeto —el prompt
-    pregunta *«¿qué dice sobre {name}?»*, con los grep armados desde SUS alias—. Sin el scope, el
-    silencio de la nota sobre un eje no se distingue de «se miró y no hay nada»."""
-    facetas, short = objective_lens()
-    objetivo = (f"«{short}»: qué aporta, qué hueco deja" if short
-                else "relevancia para el objetivo de la bóveda / huecos")
-    if theme:
-        bullets = [
-            "- **Aporte al tema:** _(qué agrega al eje del concept: definición, mecanismo/ecuación, "
-            "método, signo)_",
-            "- **Régimen de validez:** _(en qué condiciones vale lo que aporta: rango de parámetros, "
-            "tipo de dato, supuestos)_",
-        ]
-    else:
-        ejes = f" ({' · '.join(facetas)})" if facetas else ""
-        bullets = [
-            "- **Ground-truth (planetas / parámetros):** _(P, K, e por planeta; comparar contra "
-            "`vault/raw/ground_truth/`)_",
-            f"- **Ejes del objetivo{ejes}:** _(qué dice el paper sobre cada eje de la lente; salen "
-            "de `relevance.facets` en `objective.yaml`)_",
-        ]
-    bullets += [_BULLET_METHODS, _BULLET_ROLE, f"- **Para el objetivo:** _({objetivo})_",
-                _BULLET_ANOTACION]
-    return f"## Vista — {sujeto}\n" + "\n".join(bullets) + "\n"
 
 
 H1_RE = re.compile(r"^# .+$", re.M)
@@ -3514,9 +3411,8 @@ def write_star_note(slug: str, force: bool) -> None:
         "planets": planets,
         # Desacuerdos con POSICIONES EXPLÍCITAS (#71), a nivel nota: `field` nombra el eje
         # (`P_rot`, `b.K`, `b.existence`) y cada posición dice quién la sostiene —`ref` un paper, o
-        # `source: ground_truth` cuando NEA arbitra—. El schema viejo (dentro de `planets[]`) tenía
-        # el polo de verdad hardcodeado y no podía expresar paper↔paper, que es el caso normal
-        # cuando NEA calla. El schema viejo lo bloquea el lint (`schema_retirado`, #624).
+        # `source: ground_truth` cuando NEA arbitra—. Anidadas en `planets[]` las bloquea el lint
+        # (`bad_disputes`).
         "disputes": [],
         "data_local": meta.get("data_local"),
         "methods_applied": {"literature": [], "ours": []},
@@ -3783,9 +3679,9 @@ def write_paper_notes(slug: str, force: bool, theme: bool = False) -> None:
             "methods": [],                 # poblar con extracción LLM
             "thesis_links": list(seed_links),  # tema: pre-sembrado al concept; estrella: vacío
             # ROL del paper dentro del tema/entidad (#73), poblado por la EXTRACCIÓN:
-            # fundacional | aplicacion | arbitro (uno o varios). `bearing` dice la POSTURA respecto
-            # de una tesis; `role` dice QUÉ TIPO DE APORTE es, que es lo que define la operación de
-            # contraste. El clasificador no puede darlo: la regex clasifica tema, no rol.
+            # fundacional | aplicacion | arbitro (uno o varios): QUÉ TIPO DE APORTE es (la postura
+            # respecto de una tesis vive en la tabla de evidencia de la hipótesis, D-21), que es lo
+            # que define la operación de contraste. El clasificador no puede darlo: la regex clasifica tema, no rol.
             "role": [],
             # #188 · la vista de ESTE sujeto, declarada al crear el stub. Sin `fecha`: la lectura
             # todavía no ocurrió, y la ausencia es «no consta» (paso 1). La estampa la extracción

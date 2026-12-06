@@ -297,36 +297,6 @@ def test_contradiccion_gt_ficha(toy_vault, capsys):
 
 # ── sin capas de compatibilidad: cada tolerancia sacada deja un detector ─────
 
-def test_triage_json_viejo_es_bloqueante(toy_vault, capsys):
-    """`load_decisiones` dejó de mergear el `build/<slug>/triage.json` pre-1.9.0. Sin detector eso
-    sería una pérdida SILENCIOSA: el triage volvería a proponer lo ya descartado, sin el motivo.
-    @inv INV-54"""
-    d = toy_vault.ROOT / "build" / "test_star"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "ads.json").write_text(json.dumps({"slug": "test_star", "records": []}), encoding="utf-8")
-    (d / "triage.json").write_text(json.dumps({"decisiones": {
-        "2020a....1A": {"decision": "descartado", "motivo": "ruido"},
-        "2020b....1B": {"decision": "descartado", "motivo": "ruido"}}}), encoding="utf-8")
-    rc, out = run_lint(capsys)
-    assert rc == 1
-    assert "2 decisión(es) en build/test_star/triage.json" in out
-    assert "triage.py <slug> --migrate" in out and cfg.RETIRED_MIGRATORS_TAG in out, \
-        "la receta nombra el migrador y el tag de git que lo trae (#624)"
-
-
-def test_triage_json_se_detecta_sin_ads_json(toy_vault, capsys):
-    """El detector NO puede colgar del barrido de `ads.json`: un `build/` limpiado a medias (o una
-    bóveda vieja sin ads.json) tiene el triage.json igual, y ése es justo el caso que este chequeo
-    existe para cubrir."""
-    d = toy_vault.ROOT / "build" / "test_star"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "triage.json").write_text(json.dumps({"decisiones": {
-        "2020a....1A": {"decision": "descartado", "motivo": "ruido"}}}), encoding="utf-8")
-    assert not (d / "ads.json").exists()
-    rc, out = run_lint(capsys)
-    assert rc == 1
-    assert "1 decisión(es) en build/test_star/triage.json" in out
-
 
 def test_paper_no_core_extraido_tampoco_pide_role(toy_vault, capsys):
     """Simétrico con #75: a una nota escrita con `--all` (no-core) no se le pide que aterrice en una
@@ -334,16 +304,6 @@ def test_paper_no_core_extraido_tampoco_pide_role(toy_vault, capsys):
     paper_extraido(toy_vault, relevance="low")
     rc, out = run_lint(capsys)
     assert rc == 0 and "sin `role`" not in out
-
-
-def test_triage_json_ilegible_igual_se_reporta(toy_vault, capsys):
-    """Un JSON roto no puede convertirse en "no hay nada que migrar": se reporta sin el conteo."""
-    d = toy_vault.ROOT / "build" / "test_star"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "ads.json").write_text(json.dumps({"slug": "test_star", "records": []}), encoding="utf-8")
-    (d / "triage.json").write_text("{roto", encoding="utf-8")
-    rc, out = run_lint(capsys)
-    assert rc == 1 and "? decisión(es) en build/test_star/triage.json" in out
 
 
 def test_concept_areas_sin_declarar_se_reporta_una_vez(toy_vault, capsys):
@@ -554,11 +514,9 @@ def test_role_valido_escalar_o_lista(toy_vault, capsys, rol):
     paper_extraido(toy_vault, stem="2020lis....1L", role=[rol], no_sintetizado=[{"sujeto": "Estrella Test", "motivo": "tangencial"}])
     rc, out = run_lint(capsys)
     assert rc == 0
-    # #129: la categoría dejó de ser sólo de `role` — es el bucket de TODO campo con
-    # vocabulario cerrado (`role` · `unidad_cita` · `pending_source`), que es lo que
-    # INV-46 enuncia. Se assertea la clave y el conteo, no el título.
-    assert "`role` fuera del vocabulario" in out
-    assert lint.collect().por_clave("bad_roles").items == ()
+    # #129: la categoría es el bucket de TODO campo con vocabulario cerrado (INV-46, #669:
+    # `vocabulario_cerrado`). Se assertea la clave y el conteo, no el título.
+    assert lint.collect().por_clave("vocabulario_cerrado").items == ()
 
 
 def test_role_multiple_valida_cada_elemento(toy_vault, capsys):
@@ -1001,17 +959,6 @@ def test_el_template_no_satisface_el_proxy_de_planeta(toy_vault, capsys):
     assert faltan == [], f"el template ya 'discute' {faltan} sin una sola línea de prosa"
 
 
-def test_triage_json_valido_pero_no_objeto_se_reporta(toy_vault, capsys):
-    """JSON válido que no es un objeto (`["x"]`, `null`) llegaba a `.get` y volteaba el reporte
-    entero — el modo de falla equivocado justo para el chequeo que existe para no quedar mudo."""
-    d = toy_vault.ROOT / "build" / "test_star"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "triage.json").write_text('["2019A....1A"]', encoding="utf-8")
-    rc, out = run_lint(capsys)
-    assert rc == 1 and "Traceback" not in out
-    assert "? decisión(es) en build/test_star/triage.json" in out
-
-
 def test_triage_json_con_decisiones_escalar_no_voltea_el_lint(toy_vault, capsys):
     """El guard `isinstance(data_lt, dict)` quedó un nivel arriba del uso: `{"decisiones": 3}` es un
     objeto JSON válido, pero `decisiones` no es un mapa y llega igual a `len()`."""
@@ -1170,10 +1117,11 @@ def test_dispute_ref_con_paper_ok(toy_vault, capsys):
     assert "## disputes: ref de una posición sin paper destino (0)" in out
 
 
-def test_schema_viejo_de_disputes_grita_en_vez_de_volverse_mudo(toy_vault, capsys):
-    """El lint dejó de leer `planets[].disputes[]` a propósito (una sola semántica). Lo que NO puede
-    pasar es que esas disputas queden invisibles y la bóveda siga en verde: se reportan como
-    bloqueante, con el comando de migración.  @inv INV-13"""
+def test_disputes_dentro_de_planets_bloquean_en_bad_disputes(toy_vault, capsys):
+    """El lint lee sólo `disputes[]` a nivel nota (una sola semántica). Lo que NO puede pasar es
+    que una disputa anidada en el planeta quede invisible y la bóveda siga en verde: bloquea en
+    `bad_disputes`, con la forma viva en el mensaje (#669: ya no es una fila de schema retirado).
+    @inv INV-13"""
     mk_note(toy_vault.STARS, "test_star",
             {"tags": ["star"], "P_rot_days": 1.0, "activity_indicators_expected": ["x"],
              "planets": [{"letter": "b", "disputes": [
@@ -1182,13 +1130,14 @@ def test_schema_viejo_de_disputes_grita_en_vez_de_volverse_mudo(toy_vault, capsy
             "**b** (P=1 d)\n")
     rc, out = run_lint(capsys)
     assert rc == 1
-    assert "2 disputa(s) en `planets[].disputes[]`" in out
-    assert "--migrate-disputes" in out
+    (item,) = lint.collect().por_clave("bad_disputes").items
+    assert item[0] == "test_star" and "`disputes` dentro de `planets[]` (planeta b)" in item[1]
+    assert "a nivel nota" in item[1]
 
 
 def test_disputes_escalar_dentro_de_un_planeta_del_schema_viejo_se_reporta(toy_vault, capsys):
     """`isinstance(d,(list,dict,str))` filtra el escalar: sección "(0)", exit 0. Un crash cambiado
-    por SILENCIO es el modo de falla que el docstring de `legacy_disputes` dice impedir."""
+    por SILENCIO es el modo de falla que el docstring de `planet_disputes` dice impedir."""
     mk_note(toy_vault.STARS, "test_star",
             {"tags": ["star"], "P_rot_days": 1.0, "activity_indicators_expected": ["x"],
              "planets": [{"letter": "b", "disputes": 5}]}, "**b** (P=1 d)\n")
@@ -2530,7 +2479,9 @@ def test_bloque_sin_columnas_de_hash_detectado(toy_vault, capsys):
                 "| 1 | extracto | [[2020citC...1..1C]] | soportada |\n")
     rc, rep = run_lint_reporte(capsys)
     assert rc == 1
-    assert "plantilla vieja" in rep
+    (item,) = lint.collect().por_clave("verif_sin_hermano").items
+    assert "no tiene las columnas `Ancla` / `Hash fuente`" in item[1], \
+        "#669 — el hermano ilegible es un hallazgo del par nota↔hermano (INV-148), bloqueante"
 
 
 def test_cierre_bloquea_periodica_reporta(toy_vault, capsys, monkeypatch):
@@ -2547,18 +2498,6 @@ def test_cierre_bloquea_periodica_reporta(toy_vault, capsys, monkeypatch):
     assert rc_periodica == 0
     assert _n_vencidos(rep) == 1
     assert lint.main(["--cierre"]) == 1
-
-
-def test_registro_schema_viejo_detectado(toy_vault, capsys):
-    """D-28: `busqueda:` (mapa, una sola corrida) es el schema pre-1.26. El lint lo DETECTA y
-    bloquea, sin migrador ni lector tolerante — un registro que el lector nuevo ignora en silencio
-    deja la ficha afirmando sobre un universo que nadie puede reconstruir."""
-    cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
-    (cfg.REGISTRO / "test_star.yaml").write_text(
-        "slug: test_star\nbusqueda:\n  fecha: '2026-01-01'\n  n_total: 3\n", encoding="utf-8")
-    rc, rep = run_lint_reporte(capsys)
-    assert rc == 1
-    assert "pre-D-28" in rep or "schema viejo" in rep
 
 
 def test_stars_yaml_roto_reporta_no_evaluado_en_vez_de_reventar(toy_vault, capsys):
@@ -2604,20 +2543,6 @@ def test_notas_huerfanas_salen_en_orden_estable(toy_vault, capsys):
             lineas.append(l)
     assert len(lineas) >= 8, f"el escenario tiene que sembrar huérfanas: {lineas}"
     assert lineas == sorted(lineas), f"orden inestable en «Notas huérfanas»: {lineas}"
-
-
-def test_topics_en_nota_de_paper_es_schema_viejo(toy_vault, capsys):
-    """R-5: `topics:` nombraba a la vez la faceta de la lente y el tema-sujeto; el renombre lo
-    partió en `facets:` (nota de paper) y `themes.yaml`. El campo viejo quedó **sin lector**: una
-    nota que lo trae tiene sus facetas MUDAS y hasta hoy ningún chequeo lo decía. Es el mismo modo
-    de falla que `busqueda:` (pre-D-28) y se trata igual — detector bloqueante, nunca lector
-    tolerante (@inv INV-13)."""
-    mk_note(cfg.PAPERS, "2020Viejo",
-            {"tags": ["paper"], "bibcode": "2020Viejo", "topics": ["rv", "activity"]})
-    link_from_log(toy_vault, "2020Viejo")
-    rc, rep = run_lint_reporte(capsys)
-    assert rc == 1, "una nota con el campo pre-R-5 tiene que bloquear"
-    assert "2020Viejo" in rep and "topics" in rep and "facets" in rep
 
 
 def test_facets_vigente_no_dispara_el_detector(toy_vault, capsys):
@@ -3130,18 +3055,6 @@ def test_status_del_vocabulario_pasa(toy_vault, capsys):
     link_from_log(toy_vault, *[f"ok{i}" for i in range(4)])
     _, rep = run_lint_reporte(capsys)
     assert not any(f"ok{i}" in _seccion(rep, "status") for i in range(4))
-
-
-def test_bearing_en_una_nota_de_paper_es_schema_viejo(toy_vault, capsys):
-    """D-21. La **postura** de un paper respecto de una tesis no es propiedad del paper: depende de
-    la tesis, y un paper puede tocar varias. Vive en la tabla de evidencia de la hipótesis. Dejarlo
-    en el paper obligaba a elegir una sola postura para todas."""
-    mk_note(cfg.PAPERS, "2020Bear", {"tags": ["paper"], "bibcode": "2020Bear",
-                                     "thesis_links": ["hip"], "bearing": "supports"})
-    link_from_log(toy_vault, "2020Bear")
-    rc, rep = run_lint_reporte(capsys)
-    assert rc == 1 and "2020Bear" in _seccion(rep, "Schema retirado")
-    assert "[old_bearing · papers]" in _seccion(rep, "Schema retirado")
 
 
 # ── Tanda 8 · issue 8.6 (D-56 + D-23 + D-32) ──────────────────────────────────────────────────
@@ -4474,7 +4387,7 @@ def test_fila_sin_declarar_archivo_no_se_adivina(toy_vault, capsys):
     _con_ancla(toy_vault, CUERPO, kind=None)
     rc, rep = run_lint_reporte(capsys)
     assert "no declara contra qué archivo" in rep
-    assert "--migrate-verif-archivo" in rep, "el hallazgo trae su comando de migración"
+    assert "re-verificar el par con `verify-citations`" in rep, "el hallazgo trae su salida"
     assert _n_vencidos(rep) == 0, "no se cuenta DOS veces: o es sin declarar, o es vencido"
     assert rc == 1, "bloqueante: un bloque que nadie puede evaluar no es un bloque limpio"
 
@@ -4895,10 +4808,10 @@ def test_un_pending_source_fuera_de_vocabulario_BLOQUEA(toy_vault, capsys):
              "pending_source": "banana", "pending_motivo": "el usuario lo está consiguiendo"},
             "# x\n")
     r = lint.collect()
-    bad = r.por_clave("bad_roles")
+    bad = r.por_clave("vocabulario_cerrado")
     assert bad.severidad == lint.SEV_BLOQUEANTE
     assert any("banana" in d for _, d in bad.items), "el typo de vocabulario bloquea"
-    assert "bad_roles" in [c.clave for c in r.bloquean()], "cuenta para el exit"
+    assert "vocabulario_cerrado" in [c.clave for c in r.bloquean()], "cuenta para el exit"
 
 
 def test_un_pending_motivo_faltante_sigue_siendo_backlog(toy_vault, capsys):
@@ -4910,7 +4823,7 @@ def test_un_pending_motivo_faltante_sigue_siendo_backlog(toy_vault, capsys):
              "pending_source": "paywall"},
             "# x\n")
     r = lint.collect()
-    assert r.por_clave("bad_roles").items == (), "un valor válido no bloquea"
+    assert r.por_clave("vocabulario_cerrado").items == (), "un valor válido no bloquea"
     assert any("pending_motivo" in d for _, d in r.por_clave("pending_srcs").items)
     assert r.por_clave("pending_srcs").severidad == lint.SEV_BACKLOG
 
@@ -4948,8 +4861,7 @@ def test_una_hipotesis_disputada_con_filas_desafia_no_se_marca(toy_vault, capsys
 # ── #188 paso 2 · el detector de `vistas[]` ─────────────────────────────────────────────────────
 #
 # La extracción es una lectura CON LENTE y hasta ahora la nota no declaraba cuál se hizo. Los
-# detectores separan tres estados que antes eran uno solo (silencio):
-#   · schema viejo  → `## Extracción (LLM)` sin `vistas[]`: no consta con qué lente se leyó
+# detectores separan estados que antes eran uno solo (silencio):
 #   · declarado y ausente → vista sin sección / sección sin vista
 #   · reclamado y no leído → backlog, o informativo si `no_vista` lo declara con motivo
 
@@ -4964,32 +4876,6 @@ def paper_con_vista(toy_vault, stem="2020vis....1V", *, vistas=None, body=None, 
         body = "".join(f"## Vista — {v['sujeto']}\n\nLo que dice sobre el sujeto.\n\n"
                        for v in vistas if isinstance(v, dict))
     return mk_note(toy_vault.PAPERS, stem, fm, body)
-
-
-def test_schema_viejo_sin_vistas_es_bloqueante(toy_vault, capsys):
-    """Regla del repo: schema nuevo = migrador de un solo uso **+ detector bloqueante**, nunca
-    lector tolerante. Sin el detector, una nota con una sola `## Extracción (LLM)` queda muda y se
-    lee como si tuviera la vista hecha — que es el falso limpio que #188 existe para cerrar.
-
-    @inv INV-134"""
-    paper_extraido(toy_vault, no_sintetizado=[{"sujeto": "Estrella Test", "motivo": "tangencial"}], role=["aplicacion"],
-                   body="## Extracción (LLM)\n\n- **Planetas** — —\n")
-    r = lint.collect()
-    cat = r.por_clave("schema_retirado")
-    assert len(cat) == 1 and "2020ext....1E" == cat.items[0][0]
-    assert "[vistas_schema_viejo · papers]" in cat.items[0][1]
-    assert "schema_retirado" in [c.clave for c in r.bloquean()], "cuenta para el exit"
-    assert run_lint(capsys)[0] == 1
-
-
-def test_una_nota_sin_extraccion_y_sin_vistas_no_dispara_nada(toy_vault, capsys):
-    """Contra-caso: el stub recién creado (todavía sin leer) no es schema viejo. El detector se
-    dispara por la SECCIÓN, no por la ausencia del campo — si no, toda nota nueva nacería en rojo."""
-    mk_note(toy_vault.PAPERS, "2020stb....1S",
-            {"tags": ["paper"], "relevance": "low", "stars": ["Estrella Test"]}, "")
-    r = lint.collect()
-    assert r.por_clave("schema_retirado").items == ()
-    assert r.por_clave("vistas_vs_cuerpo").items == ()
 
 
 def test_vista_declarada_sin_su_seccion_es_bloqueante(toy_vault, capsys):
@@ -5066,15 +4952,6 @@ def test_reclamo_declarado_con_no_vista_es_informativo(toy_vault, capsys):
     assert "reclamo_sin_vista_declarado" not in [c.clave for c in r.bloquean()]
 
 
-def test_reclamo_sin_vista_no_se_le_pide_a_una_nota_del_schema_viejo(toy_vault, capsys):
-    """Contra-caso: una nota sin ninguna vista ya está reportada por `schema_retirado` (o no se
-    leyó nunca). Pedirle además una vista por sujeto duplicaría el hallazgo en cada nota vieja del
-    corpus, que es cómo un backlog nace con 900 ítems y se deja de mirar."""
-    paper_extraido(toy_vault, thesis_links=["s_index"], role=["aplicacion"],
-                   no_sintetizado=[{"sujeto": "Estrella Test", "motivo": "tangencial"}], body="## Extracción (LLM)\n\n- x\n")
-    assert lint.collect().por_clave("reclamo_sin_vista").items == ()
-
-
 def test_vistas_con_forma_invalida_se_reporta_y_no_tumba_el_lint(toy_vault, capsys):
     """`load_vistas` levanta `VistasError`, no `SystemExit`, justamente para esto: el lint recorre
     todas las notas y una rota se REPORTA. Cae en `fm_broken`, que es lo que la categoría dice —
@@ -5127,23 +5004,6 @@ def test_vista_con_fecha_no_dispara(toy_vault, capsys):
     paper_con_vista(toy_vault, vistas=[{"sujeto": "Estrella Test", "tipo": "star",
                                         "fecha": "2026-08-27", "txt": "test_star"}])
     assert lint.collect().por_clave("vista_sin_fecha").items == ()
-
-
-def test_campos_txt_del_schema_pre_205_gritan_con_su_migrador(toy_vault, capsys):
-    """#205 — `symbols_lost` y `fulltext_layout` existían para UNA decisión (¿el extractor lee el
-    `.txt` o el PDF?) que ya no se toma: la fuente es el PDF, siempre. Un campo sin lector no se
-    deja «por las dudas» —se lee como un gate vivo— y en este caso además **mentía**: medido el
-    2026-08-28, un paper con `symbols_lost: False` y `single-column` había perdido igual el radical
-    `√` y superíndices de transpuesta. Bloquea, como todo schema retirado acá, y nombra el
-    migrador."""
-    mk_note(toy_vault.PAPERS, "2020oldS...1..1S",
-            {"tags": ["paper"], "symbols_lost": True, "stars": ["Estrella Test"]}, "")
-    mk_note(toy_vault.PAPERS, "2020oldL...1..1L",
-            {"tags": ["paper"], "fulltext_layout": "two-column", "stars": ["Estrella Test"]}, "")
-    rc, out = run_lint(capsys)
-    assert rc == 1
-    assert "2020oldS...1..1S" in out and "2020oldL...1..1L" in out
-    assert "--migrate-txt-fields" in out
 
 
 def test_una_nota_sin_los_campos_viejos_no_dispara_el_detector(toy_vault, capsys):
@@ -7366,7 +7226,6 @@ def test_pdf_source_fuera_de_vocabulario_bloquea(toy_vault, capsys):
     rc, out = run_lint(capsys)
     assert rc != 0
     assert "pdf_source" in out and "fuera del vocabulario" in out
-    assert "--migrate-source-fields" in out
 
 
 def test_fulltext_source_fuera_de_vocabulario_bloquea(toy_vault, capsys):
@@ -7521,18 +7380,6 @@ def test_un_status_sano_no_es_hallazgo(toy_vault):
     cfg.STATUS.write_text("# Estado de la bóveda\n\n## Estado actual\n\n- recién instanciada\n\n"
                           "## Próximos pasos\n\n1. definir el objetivo\n", encoding="utf-8")
     assert lint.collect().por_clave("status_apilado").items == ()
-
-
-def test_la_extraccion_en_build_bloquea(toy_vault, capsys):
-    """#311 — `build/` es scratch por `.gitignore`, así que una extracción ahí no viaja. Bloqueante
-    con migrador, como el `triage.json` pre-1.9.0: un artefacto caro en un directorio declarado
-    descartable es una trampa puesta, no una convención."""
-    d = cfg.ROOT / "build" / "ica" / "extraccion"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "2000Hyv.json").write_text('{"bibcode": "2000Hyv"}', encoding="utf-8")
-    rc, out = run_lint(capsys)
-    assert rc != 0
-    assert "--migrate-extracciones" in out and "no se regenera" in out
 
 
 def test_alcance_desfasado_es_backlog(toy_vault):
@@ -7888,28 +7735,9 @@ def test_el_par_completo_no_dispara_ninguna_de_las_cuatro(toy_vault, capsys):
     _con_subsecciones(toy_vault)
     rc, _ = run_lint_reporte(capsys)
     res = lint.collect()
-    for clave in ("schema_retirado", "verif_sin_hermano", "verif_huerfano", "verif_cabecera"):
+    for clave in ("verif_sin_hermano", "verif_huerfano", "verif_cabecera"):
         assert res.por_clave(clave).items == (), clave
     assert rc == 0
-
-
-def test_la_tabla_dentro_de_la_nota_es_schema_viejo_y_BLOQUEA(toy_vault, capsys):
-    """#344 — detector del schema anterior a 1.165.0, **nunca** lector tolerante: leer la tabla de
-    los dos lados dejaría dos casas para una tabla, que es la duplicación que el issue vino a sacar.
-    El hallazgo trae su migrador.  @inv INV-148"""
-    _con_ancla(toy_vault, CUERPO)
-    nota = toy_vault.CONCEPTS / "methods" / "nota-verif.md"
-    hermano = _hermano(toy_vault)
-    # se deshace la migración: la tabla vuelve adentro
-    tabla = "\n".join(l for l in hermano.read_text(encoding="utf-8").split("\n")
-                      if l.startswith("|"))
-    hermano.unlink()
-    nota.write_text(nota.read_text(encoding="utf-8") + "\n" + tabla + "\n", encoding="utf-8")
-    rc, rep = run_lint_reporte(capsys)
-    assert rc == 1
-    assert "--migrate-verif-sidecar" in _seccion(rep, "Schema retirado"), rep
-    assert "[verif_inline · entidades]" in _seccion(rep, "Schema retirado"), rep
-    assert lint.collect().por_clave("schema_retirado").severidad == lint.SEV_BLOQUEANTE
 
 
 def test_la_cabecera_sin_su_hermano_BLOQUEA(toy_vault, capsys):
@@ -8321,7 +8149,7 @@ def test_bibtex_source_fuera_de_vocabulario_BLOQUEA(toy_vault, capsys):
     chequeo en silencio."""
     _paper_con_bibtex(toy_vault, {"bibtex": _BTX_OK, "bibtex_source": "lo copié de google scholar"})
     rc, rep = run_lint_reporte(capsys)
-    assert rc != 0 and "bibtex_source" in _seccion(rep, "fuera del vocabulario"), rep
+    assert rc != 0 and "bibtex_source" in _seccion(rep, "Valor fuera de un vocabulario CERRADO"), rep
 
 
 def test_484_venue_sin_bibtex_url_BLOQUEA_y_con_url_pasa(toy_vault, capsys):
@@ -8444,31 +8272,16 @@ def test_vistas_vacia_con_no_vista_sale_DECLARADO_y_no_como_deuda(toy_vault, cap
     assert "2020aaa" in _seccion(rep, "DECLARADO"), rep
 
 
-def test_la_nota_de_schema_VIEJO_sigue_sin_pedir_una_vista_por_sujeto(toy_vault, capsys):
-    """El recorte que #398 no toca: sin la clave `vistas` la nota es schema viejo —la reporta la
-    categoría bloqueante de arriba— y pedirle además una vista por sujeto duplicaría el hallazgo en
-    cada nota del corpus, que es como nace un backlog de 900 que nadie mira."""
+def test_669_la_nota_SIN_la_clave_vistas_tambien_pide_su_vista(toy_vault, capsys):
+    """#669 — borrado el detector de `## Extracción (LLM)`, la nota sin la clave `vistas` ya no se
+    saltea: un reclamo sin lectura es `reclamo_sin_vista` (backlog), declare o no el campo.
+    @inv INV-153"""
     mk_note(cfg.PAPERS, "2020aaa...1..1A",
-            {"tags": ["paper"], "bibcode": "2020aaa...1..1A", "stars": ["Estrella Test"]}, "# p\n")
+            {"tags": ["paper"], "bibcode": "2020aaa...1..1A", "stars": ["Estrella Test"]},
+            "# p\n\n## Extracción (LLM)\n\n- x\n")
     link_from_log(toy_vault, "2020aaa...1..1A")
     _rc, rep = run_lint_reporte(capsys)
-    assert "2020aaa" not in _seccion(rep, "nunca leído"), rep
-
-
-def test_la_vista_que_sigue_publicando_el_PROMPT_se_reporta(toy_vault, capsys):
-    """#398 — la nota le dice al lector que esa sección es síntesis de un LLM (#247) y lo que
-    publica son las instrucciones al extractor. Medido: 46 notas así durante seis días, invisibles
-    porque el lint mira la coherencia `vistas[] ↔ sección` y la escotilla decide sobre el
-    frontmatter."""
-    import make_notes as mn
-    mk_note(cfg.PAPERS, "2020aaa...1..1A",
-            {"tags": ["paper"], "bibcode": "2020aaa...1..1A", "stars": ["Estrella Test"],
-             "vistas": [{"sujeto": "Estrella Test", "tipo": "star"}],
-             "no_vista": [{"sujeto": "Estrella Test", "motivo": "sólo aporta al roll-up"}]},
-            "# p\n\n" + mn._legacy_vista_block("Estrella Test", False))
-    link_from_log(toy_vault, "2020aaa...1..1A")
-    _rc, rep = run_lint_reporte(capsys)
-    assert "2020aaa" in _seccion(rep, "PLANTILLA del stub"), rep
+    assert "2020aaa" in _seccion(rep, "nunca leído"), rep
 
 
 def test_la_vista_con_la_linea_de_estado_no_dispara(toy_vault, capsys):
@@ -9315,11 +9128,9 @@ def test_check_registro_sweep_saltea__red_y_el_sujeto_con_build_vivo(toy_vault):
     revertida sería peor que el bug original), y el sujeto cuya verdad viva ya reportó
     `check_build_snapshots` no se vuelve a contar desde el snapshot."""
     write_yaml(cfg.REGISTRO / "_red.yaml", {"ultima_pasada_red": {"fecha": "2026-03-01"}})
-    reg = {"slug": "ica", "busqueda": {"fecha": "2026-01-01"},
-           "busquedas": [{"fecha": "2026-03-01", "n_candidates": 4}]}
+    reg = {"slug": "ica", "busquedas": [{"fecha": "2026-03-01", "n_candidates": 4}]}
     write_yaml(cfg.REGISTRO / "ica.yaml", reg)
-    (ileg, old, cad, bd, lente, tp, tc) = lint.check_registro_sweep(set(), set())
-    assert [s for s, _m in old] == ["ica"], old
+    (ileg, cad, bd, lente, tp, tc) = lint.check_registro_sweep(set(), set())
     assert [s for s, _m in tp] == ["ica"], "sin build/ contesta el registro"
     assert ileg == [] and cad == [] and bd == []
 
@@ -9327,8 +9138,8 @@ def test_check_registro_sweep_saltea__red_y_el_sujeto_con_build_vivo(toy_vault):
     assert tp2 == [], "con build/ presente ya se reportó la verdad viva"
 
     (cfg.REGISTRO / "roto.yaml").write_text("a: [1,\nb: : :\n", encoding="utf-8")
-    (ileg, old, *_rest) = lint.check_registro_sweep(set(), set())
-    assert [s for s, _m in ileg] == ["roto"] and [s for s, _m in old] == ["ica"]
+    (ileg, _cad, _bd, _lente, tp, _tc) = lint.check_registro_sweep(set(), set())
+    assert [s for s, _m in ileg] == ["roto"] and [s for s, _m in tp] == ["ica"]
 
 
 # ── #396 · las closures que subieron a módulo y la región del recorte de lectura ─────────────────
@@ -9408,8 +9219,6 @@ def test_check_unsynthesized_exige_MOTIVO_y_no_acepta_la_marca_pelada(toy_vault)
     assert len(filas) == 1 and "no está citado" in filas[0][1]
     assert lint.check_unsynthesized([("2001X", [{"sujeto": "X", "motivo": "regla de poda"}])],
                                     set()) == []
-    # #553 — el escalar lo bloquea `schema_retirado`: acá no se reporta dos veces
-    assert lint.check_unsynthesized([("2001X", "regla de poda")], set()) == []
     for motivo in ("", "   ", True, 3, ["x"], "true", "sí", "SI", "yes"):
         filas = lint.check_unsynthesized([("2001X", [{"sujeto": "X", "motivo": motivo}])], set())
         assert len(filas) == 1 and "sin `sujeto` o sin motivo" in filas[0][1], (motivo, filas)
@@ -9418,15 +9227,15 @@ def test_check_unsynthesized_exige_MOTIVO_y_no_acepta_la_marca_pelada(toy_vault)
         assert len(filas) == 1 and "sin `sujeto` o sin motivo" in filas[0][1], (marca, filas)
 
 
-def test_553_no_sintetizado_escalar_es_schema_retirado_y_BLOQUEA(toy_vault, capsys):
+def test_553_no_sintetizado_escalar_es_fm_broken_y_BLOQUEA(toy_vault, capsys):
     """#553 — el motivo que escribió un sujeto regía para todos los que comparten el paper (medido:
-    15 de 52 notas con la escotilla tenían ≥2 sujetos). Sin lector tolerante: se migra una vez."""
+    15 de 52 notas con la escotilla tenían ≥2 sujetos). Sin lector tolerante: el escalar bloquea en
+    `fm_broken`, igual que la lista de strings (#669: ya no es una fila de schema retirado)."""
     paper_extraido(toy_vault, no_sintetizado="tangencial")
-    rc, out = run_lint(capsys)
-    assert rc == 1 and "--migrate-no-sintetizado" in out and "2020ext....1E" in out
-    assert lint.retired_schema("paper", "x", fm={"no_sintetizado": [
-        {"sujeto": "X", "motivo": "poda"}]}) == []
-    assert lint.retired_schema("paper", "x", fm={"no_sintetizado": None}) == []
+    rc, _out = run_lint(capsys)
+    rotos = lint.collect().por_clave("fm_broken").items
+    assert rc == 1 and any(s == "2020ext....1E" and "`no_sintetizado` no es una lista" in m
+                           for s, m in rotos), rotos
 
 
 def _entity_bodies() -> dict:
@@ -9558,46 +9367,32 @@ def _ruta_nota(stem="nota-verif"):
     return cfg.CONCEPTS / "methods" / f"{stem}.md"
 
 
-def test_check_verification_pairs_saltea_la_nota_en_sus_TRES_casos(toy_vault):
-    """#396/#344 — el driver. Tres motivos distintos para dejar de mirar una nota, y ninguno es el
-    mismo: la tabla que sigue DENTRO (schema viejo — detector, nunca lector tolerante), el hermano
-    que NO EXISTE (la cabecera afirma pares que nadie puede evaluar, INV-148) y la plantilla vieja
-    (`filas is None`, que **no** es «cero pares»). En los tres no se puede decir nada más de esa
-    nota, así que el barrido sigue."""
+def test_check_verification_pairs_saltea_la_nota_en_sus_DOS_casos(toy_vault):
+    """#396/#344/#669 — el driver. Dos motivos para dejar de mirar una nota, los dos del par
+    nota↔hermano (INV-148, `verif_sin_hermano`, bloqueante): el hermano que NO EXISTE (la cabecera
+    afirma pares que nadie puede evaluar) y el hermano sin las columnas `Ancla`/`Hash fuente`
+    (`filas is None`, que **no** es «cero pares»). En los dos no se puede decir nada más de esa
+    nota, así que el barrido sigue.  @inv INV-148"""
     _con_ancla(toy_vault, CUERPO)
     ruta = _ruta_nota()
     anchor = {("nota-verif", ruta.read_text(encoding="utf-8"), ruta)}
     sin_hash = lambda _b, _k: None      # noqa: E731
     r = lint.check_verification_pairs(anchor, {ruta: lb.verif_rows(ruta)}, sin_hash)
-    assert r[6] == [] and r[1] == [], "la nota sana no dispara ningún salto"
+    assert r[5] == [], "la nota sana no dispara ningún salto"
 
-    # (1) la tabla vuelve a la nota (schema pre-1.165.0) → `verif_inline`, y NADA más se evalúa.
-    # Se arma sin el migrador a propósito: lo que este caso simula es la nota que nunca se migró.
-    inline = mk_note(cfg.CONCEPTS / "methods", "sin-migrar", {"tags": ["methods"]},
-                     CUERPO + "\n## Verificación de citas (2026-01-01)\n\n"
-                     + "\n".join(l for l in _hermano(toy_vault).read_text(encoding="utf-8")
-                                  .splitlines() if l.startswith("|")) + "\n")
-    r = lint.check_verification_pairs(
-        {("sin-migrar", inline.read_text(encoding="utf-8"), inline)}, {inline: lb.verif_rows(inline)},
-        sin_hash)
-    assert len(r[1]) == 1 and "[verif_inline · entidades]" in r[1][0][1]
-    assert "--migrate-verif-sidecar" in r[1][0][1]
-    assert r[0] == [] and r[7] == [], "salteada: no se dice nada más de ella"
-
-    # (2) el hermano desaparece → `verif_sin_hermano`
-    _con_ancla(toy_vault, CUERPO)
+    # (1) el hermano desaparece
     _hermano(toy_vault).unlink()
     texto = ruta.read_text(encoding="utf-8")
     r = lint.check_verification_pairs({("nota-verif", texto, ruta)}, {ruta: lb.verif_rows(ruta)}, sin_hash)
-    assert len(r[6]) == 1 and "no existe su hermano" in r[6][0][1]
+    assert len(r[5]) == 1 and "no existe su hermano" in r[5][0][1]
 
-    # (3) plantilla vieja: sin `Ancla` / `Hash fuente` → `schema_retirado` (fila `old_verif_template`)
+    # (2) hermano sin `Ancla` / `Hash fuente`
     _con_ancla(toy_vault, CUERPO)
     h = _hermano(toy_vault)
     h.write_text("| # | Afirmación (extracto) | Fuente | Veredicto |\n|---|---|---|---|\n"
                  "| 1 | x | [[2020citC...1..1C]] | soportada |\n", encoding="utf-8")
     r = lint.check_verification_pairs({("nota-verif", texto, ruta)}, {ruta: lb.verif_rows(ruta)}, sin_hash)
-    assert len(r[1]) == 1 and "plantilla vieja" in r[1][0][1]
+    assert len(r[5]) == 1 and "no tiene las columnas `Ancla` / `Hash fuente`" in r[5][0][1]
     assert r[0] == [], "no es «cero pares»: es que no se puede evaluar ninguno"
 
 
@@ -10357,45 +10152,39 @@ def test_check_paper_views_no_pide_lo_que_no_se_puede_evaluar(toy_vault):
     · y una vista sin sujeto no se puede buscar en el cuerpo.
 
     ⛔ Tres guardas se SACARON por no decidir nada (red 8): `_tm is not None`
-    (`theme_inherited_axes(None)` devuelve `None`), `not _suj` (con el sujeto vacío `view_stub_kind`
-    devuelve `""`) y el `vistas or` de `if vistas or fm.get("vistas") is not None` (con `vistas` no
+    (`theme_inherited_axes(None)` devuelve `None`), `not _suj` y el `vistas or` de `if vistas or fm.get("vistas") is not None` (con `vistas` no
     vacío el campo tampoco es `None`). La que NO se sacó es `not _lente`, porque sí decide: con
     lente vacía y fecha puesta, sin ella el bloque llegaría a reportar «no evaluable» sobre una
     vista que no declara ningún eje. Está probada abajo."""
     def _v(fm, text="", nv=None, ti=None, tps=None):
         return lint.check_paper_views("2020X", fm, text, nv or {}, None, ti or {}, tps or {})
 
-    assert _v({}) == ([],) * 16, "una nota sin `vistas[]` ni reclamos no dispara nada"
+    assert _v({}) == ([],) * 14, "una nota sin `vistas[]` ni reclamos no dispara nada"
 
     # (a) ejes: sin lente o sin fecha no se compara; con el tema sin `ejes:` es NO EVALUABLE
     sin_fecha = {"vistas": [{"sujeto": "ica", "tipo": "theme", "lente": ["rv"]}],
                  "thesis_links": ["ica"]}
-    assert _v(sin_fecha)[8] == [], "sin fecha la lectura no ocurrió: no hay ejes que exigir"
+    assert _v(sin_fecha)[6] == [], "sin fecha la lectura no ocurrió: no hay ejes que exigir"
     con_lente = {"vistas": [{"sujeto": "ica", "tipo": "theme", "lente": ["rv"],
                              "fecha": "2026-03-01"}], "thesis_links": ["ica"]}
-    faltan = _v(con_lente)[8]
+    faltan = _v(con_lente)[6]
     assert len(faltan) == 1 and "no contesta `rv`" in faltan[0][1], faltan
     # el eje se contesta en el CUERPO, en el bloque `**Ejes:**` de su `## Vista` (#270)
     cuerpo = "## Vista — ica\n\n**Ejes:**\n\n- **rv:** lo que el paper dice del eje\n"
-    assert _v(con_lente, cuerpo)[8] == [], "el eje contestado no es hueco"
+    assert _v(con_lente, cuerpo)[6] == [], "el eje contestado no es hueco"
     # …y con el tema SIN `ejes:` la lente es la GLOBAL: no evaluable, que no es un cero limpio
     write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "area": "methods", "concept": "ica",
                                          "query": "abs:x", "facet": "ica"}})
     _tm = cfg.load_themes()["ica"]
-    no_eval = _v(con_lente, tps={"ica": _tm})[8]
+    no_eval = _v(con_lente, tps={"ica": _tm})[6]
     assert len(no_eval) == 1 and "no evaluable" in no_eval[0][1], no_eval
 
     # (b) el reclamo con `no_vista` declarado sale por su propia categoría, no como deuda
     reclamo = {"thesis_links": ["ica"],
                "vistas": [{"sujeto": "ica", "tipo": "theme"}]}   # sin `fecha`: reclamada, sin leer
     r = _v(reclamo, nv={"ica": "es una tabla VizieR"})
-    assert r[10] and "VizieR" in r[10][0][1], r[10]
-    assert not any("ica" in m for _s, m in r[9]), "declarado ≠ pendiente"
-
-    # (c) el schema viejo bloquea, y sólo cuando NO hay `vistas[]`
-    viejo = "## Extracción (LLM)\n\nqué dice el paper\n"
-    assert _v({}, viejo)[1], "`## Extracción (LLM)` sin `vistas[]` es schema viejo"
-    assert _v(con_lente, viejo)[1] == [], "con `vistas[]` declaradas ya no es el schema viejo"
+    assert r[8] and "VizieR" in r[8][0][1], r[8]
+    assert not any("ica" in m for _s, m in r[7]), "declarado ≠ pendiente"
 
     # (d) la forma inválida de `vistas[]` cae en `fm_broken`, que es el bloqueante del campo
     assert _v({"vistas": "no soy una lista"})[0], "un escalar en `vistas[]` bloquea"
@@ -10405,26 +10194,26 @@ def test_check_paper_views_no_pide_lo_que_no_se_puede_evaluar(toy_vault):
     # reportaría «no evaluable» sobre una vista que no declara ningún eje
     sin_lente = {"vistas": [{"sujeto": "ica", "tipo": "theme", "fecha": "2026-03-01",
                              "lente": []}], "thesis_links": ["ica"]}
-    assert _v(sin_lente)[8] == [], "sin lente declarada no hay contra qué comparar"
-    assert _v(sin_lente, tps={"ica": _tm})[8] == [], \
+    assert _v(sin_lente)[6] == [], "sin lente declarada no hay contra qué comparar"
+    assert _v(sin_lente, tps={"ica": _tm})[6] == [], \
         "…ni siquiera con el tema en el índice: sin lente no hay nada que evaluar"
 
     # (f) el sujeto declarado `no_vista` cuya vista SÍ tiene fecha se leyó: no es una escotilla
     leida = {"thesis_links": ["ica"],
              "vistas": [{"sujeto": "ica", "tipo": "theme", "fecha": "2026-03-01"}]}
-    assert _v(leida, nv={"ica": "tabla VizieR"})[10] == [], \
+    assert _v(leida, nv={"ica": "tabla VizieR"})[8] == [], \
         "con fecha la lectura ocurrió: la escotilla ya no aplica"
 
     # (g) la vista FECHADA sin fuente en disco es su propia categoría — y con la fuente, calla
-    assert _v(leida)[5], "vista fechada y sin PDF ni `.txt`: nadie puede re-contrastarla"
+    assert _v(leida)[4], "vista fechada y sin PDF ni `.txt`: nadie puede re-contrastarla"
     (cfg.PDFS / "s").mkdir(parents=True, exist_ok=True)
     (cfg.PDFS / "s" / "2020X.pdf").write_bytes(b"%PDF-1.4\n")
-    assert _v(leida)[5] == [], "con el PDF en disco la vista se puede contrastar"
+    assert _v(leida)[4] == [], "con el PDF en disco la vista se puede contrastar"
 
-    # (h) `vistas: []` declarado NO es lo mismo que no declarar nada: el reclamo se sigue pidiendo
-    assert _v({"thesis_links": ["ica"], "vistas": []})[9], \
+    # (h) `vistas: []` o sin la clave: el reclamo se sigue pidiendo (#669)
+    assert _v({"thesis_links": ["ica"], "vistas": []})[7], \
         "declarar la lista vacía no borra el reclamo"
-    assert _v({"thesis_links": ["ica"]})[9] == [], "sin `vistas[]` la nota no llegó a ese paso"
+    assert _v({"thesis_links": ["ica"]})[7], "sin la clave tampoco (#669)"
 
 
 # ── #396 · los cinco chequeos chicos que quedaban en el barrido ──────────────────────────────────
@@ -10927,33 +10716,14 @@ def test_check_build_snapshots_junta_los_cuatro_veredictos_del_scratch(toy_vault
         "`build/` es scratch regenerable: un JSON roto no tumba la compuerta de CI"
 
 
-def test_los_tres_saltos_del_bloque_de_verificacion_tienen_test_propio(toy_vault):
-    """#344 — los tres motivos para dejar de mirar una nota, cada uno probado en su función y no
-    sólo a través del driver: la tabla que sigue DENTRO (schema, no lector tolerante), el hermano
-    que NO EXISTE (la cabecera afirma pares que nadie puede evaluar) y la plantilla vieja
-    (`filas is None`, que **no** es «cero pares»).  @inv INV-148"""
+def test_check_verif_sidecar_missing_nombra_el_hermano_ausente(toy_vault):
+    """#344 — el salto por hermano ausente, probado en su función y no sólo a través del driver: la
+    cabecera afirma pares que nadie puede evaluar.  @inv INV-148"""
     _con_ancla(toy_vault, CUERPO)
     ruta = cfg.CONCEPTS / "methods" / "nota-verif.md"
-    texto = ruta.read_text(encoding="utf-8")
-
-    assert lint.retired_schema("nota_verif", "nota-verif", texto=texto, ruta=ruta) == [], \
-        "la tabla ya está afuera"
-    tabla = "\n".join(l for l in _hermano(toy_vault).read_text(encoding="utf-8").splitlines()
-                      if l.startswith("|"))
-    inline = CUERPO + "\n## Verificación de citas (2026-01-01)\n\n" + tabla + "\n"
-    filas_i = lint.retired_schema("nota_verif", "sin-migrar", texto=inline,
-                                  ruta=cfg.CONCEPTS / "methods" / "x.md")
-    assert len(filas_i) == 1 and "--migrate-verif-sidecar" in filas_i[0][1]
-
     assert lint.check_verif_sidecar_missing("nota-verif", ruta) == []
     huerfana = lint.check_verif_sidecar_missing("otra", cfg.CONCEPTS / "methods" / "otra.md")
     assert len(huerfana) == 1 and "no existe su hermano" in huerfana[0][1]
-
-    filas = lb.verif_rows(ruta)
-    assert lint.retired_schema("hermano_verif", "nota-verif", filas=filas, ruta=ruta) == []
-    vieja = lint.retired_schema("hermano_verif", "nota-verif", filas=None, ruta=ruta)
-    assert len(vieja) == 1 and "plantilla vieja" in vieja[0][1]
-    assert "verify-citations" in vieja[0][1], "su salida es una operación viva, no un migrador"
 
 
 def test_check_table_shape_y_verificar_pdf_mark_cuentan_la_LINEA_real(toy_vault):
@@ -10975,15 +10745,9 @@ def test_check_table_shape_y_verificar_pdf_mark_cuentan_la_LINEA_real(toy_vault)
         "la navegación no lleva marcas de auditoría"
 
 
-def test_campos_txt_viejos_y_pending(toy_vault):
-    """#205/#80/#298 — los campos retirados en 1.71.0 (`symbols_lost`/`fulltext_layout`) ya no los
-    lee nadie, y `pending` es vocabulario CERRADO con motivo OBLIGATORIO: en seis meses sirve el
+def test_pending_es_vocabulario_cerrado_con_motivo(toy_vault):
+    """#80/#298 — `pending` es vocabulario CERRADO con motivo OBLIGATORIO: en seis meses sirve el
     motivo, no la categoría, y un typo entraba mudo."""
-    assert lint.retired_schema("paper", "2020X", fm={}) == []
-    filas = lint.retired_schema("paper", "2020X", fm={"symbols_lost": 3})
-    assert len(filas) == 1 and "symbols_lost" in filas[0][1]
-    assert "[campos_txt_viejos · papers]" in filas[0][1]
-
     ver, pend, bad, _acep = lint.check_paper_pending("2020X", {})
     assert (ver, pend, bad, _acep) == ([], [], [], [])
     ver, _p, _b, _a = lint.check_paper_pending("2020X", {"versions_disponible": "2021ApJ..1A"})
@@ -11486,7 +11250,7 @@ def test_503_institucional_es_vocabulario_y_como_venue_exige_bibtex_url(toy_vaul
     _paper_con_bibtex(toy_vault, {"bibtex": _BTX_OK, "bibtex_source": "institucional"})
     rc, rep = run_lint_reporte(capsys)
     assert rc != 0 and "bibtex_url" in _seccion(rep, "sin `bibtex_source`"), rep
-    assert "bibtex_source" not in _seccion(rep, "fuera del vocabulario"), rep
+    assert "bibtex_source" not in _seccion(rep, "Valor fuera de un vocabulario CERRADO"), rep
     _paper_con_bibtex(toy_vault, {"bibtex": _BTX_OK, "bibtex_source": "institucional",
                                   "bibtex_url": "https://research.aalto.fi/en/publications/x"})
     rc, rep = run_lint_reporte(capsys)
@@ -11553,10 +11317,10 @@ def test_AUD412_vistas_nulo_declara_el_campo(toy_vault):
     """AUD-412 — `vistas:` sin valor DECLARA el campo (INV-153): no puede apagar el chequeo de
     reclamos que `vistas: []` sí mantiene. @inv INV-153"""
     def _reclamos(fm):
-        return lint.check_paper_views("p", fm, "", {}, None, {}, {})[9]
+        return lint.check_paper_views("p", fm, "", {}, None, {}, {})[7]
     assert _reclamos({"stars": ["tau Cet"], "vistas": []}), "control: la lista vacía reporta"
     assert _reclamos({"stars": ["tau Cet"], "vistas": None}), "`vistas:` nulo también"
-    assert _reclamos({"stars": ["tau Cet"]}) == [], "la clave AUSENTE es el schema viejo"
+    assert _reclamos({"stars": ["tau Cet"]}), "y la clave AUSENTE también (#669)"
 
 
 # ── AUD-443 · lo que quedaba inline en `collect`, con su test directo (paso 5 de #396) ───────────
@@ -11937,7 +11701,7 @@ def test_check_no_sintetizado_citado_cruza_la_escotilla_contra_la_prosa(toy_vaul
     assert [s for s, _m in filas] == ["2020P"] and "`Estrella A`" in filas[0][1], filas
     assert run([{"sujeto": "Estrella B", "motivo": "m"}]) == [], "la tabla estampada no es prosa"
     assert len(run([{"sujeto": "gls", "motivo": "m"}])) == 1, "el tema, por su `concept`"
-    assert run("escalar viejo") == [], "la forma rota la reporta `schema_retirado`"
+    assert run("escalar viejo") == [], "la forma rota la reporta `fm_broken`"
     assert run(None, no_vista=[{"sujeto": "Estrella A", "motivo": "m"}]) == [], "no_vista no es esto"
     assert lint.check_no_sintetizado_citado({}) == []
     write_yaml(cfg.STARS_YAML, {"Estrella A": {"slug": "a"}, "Estrella C": {"slug": "c"}})
@@ -12192,77 +11956,45 @@ def test_655_una_sola_lista_de_palabras_estructurales():
         == {"b": {"4": {"Definition 2, p. 4"}}}
 
 
-def test_624_cada_fila_de_RETIRED_SCHEMAS_bloquea_con_su_poblacion_y_su_salida(toy_vault):
-    """#624/INV-13/INV-40 — los diez detectores de schema retirado son UNA tabla y una función: cada
-    fila conserva su predicado, sus variantes no binarias (la forma inválida de `old_disputes`, el
-    JSON roto de `legacy_triage`), su población y una salida escrita — el migrador vive en el tag
-    de git, así que ningún bloqueante queda sin receta.  @inv INV-13"""
-    assert {r.key for r in lint.RETIRED_SCHEMAS} == {
-        "old_facets", "old_bearing", "campos_txt_viejos", "old_no_sintetizado",
-        "vistas_schema_viejo", "old_disputes", "verif_inline", "old_verif_template",
-        "old_registro", "extraccion_en_build", "legacy_triage"}
-    for r in lint.RETIRED_SCHEMAS:
-        assert r.poblacion in ("papers", "entidades", "registros"), r
-        assert bool(r.migrator) != bool(r.fix), f"{r.key}: una salida, y sólo una"
-    # paper: el frontmatter decide; lo vigente no dispara
-    assert lint.retired_schema("paper", "2020X", fm={"facets": ["rv"]}) == []
-    (f,) = lint.retired_schema("paper", "2020X", fm={"topics": ["rv"]})
-    assert f[0] == "2020X" and "[old_facets · papers]" in f[1] and "--migrate-facets" in f[1]
-    assert cfg.RETIRED_MIGRATORS_TAG in f[1] and "re-ingestar" in f[1]
-    (f,) = lint.retired_schema("paper", "2020X", fm={"bearing": "apoya"})
-    assert "[old_bearing · papers]" in f[1]
-    (f,) = lint.retired_schema("paper", "2020X", fm={"no_sintetizado": "p"})
-    assert "[old_no_sintetizado · papers]" in f[1]
-    # nota: `old_disputes` con su variante de forma inválida (no es N disputas)
-    assert lint.retired_schema("nota", "s", fm={}) == []
-    filas = lint.retired_schema("nota", "s", fm={"planets": [
-        {"letter": "b", "disputes": [{"field": "K", "ref": "2020X", "alt": 1}]},
-        {"letter": "c", "disputes": 5}]})
-    assert len(filas) == 2 and all("[old_disputes · entidades]" in m for _s, m in filas)
-    assert "1 disputa(s)" in filas[0][1] and "no es una lista" in filas[1][1]
-    # vistas: sólo la sección vieja SIN `vistas[]`
-    assert lint.retired_schema("vistas", "p", vistas=[], text="cuerpo\n") == []
-    assert len(lint.retired_schema("vistas", "p", vistas=[],
-                                   text="## Extracción (LLM)\n\n- x\n")) == 1
-    # registro
-    assert lint.retired_schema("registro", "ica", reg={"busquedas": []}) == []
-    (f,) = lint.retired_schema("registro", "ica", reg={"busqueda": {"fecha": "2026-01-01"}})
-    assert f[0] == "ica" and "[old_registro · registros]" in f[1] and "--migrate-registros" in f[1]
-    # build: el `triage.json` (barrido PROPIO, aun sin `ads.json`) y las extracciones
-    assert lint.retired_schema("build") == []
-    d = cfg.ROOT / "build" / "ica"
-    (d / "extraccion").mkdir(parents=True)
-    (d / "extraccion" / "2001X.json").write_text("{}", encoding="utf-8")
-    (d / "extraccion" / "2002Y.json").write_text("{}", encoding="utf-8")
-    (d / "triage.json").write_text(json.dumps({"decisiones": {"a": 1, "b": 2}}), encoding="utf-8")
-    filas = lint.retired_schema("build")
-    assert [s for s, _m in filas] == ["build/", "ica"], filas
-    assert "2 extracción(es)" in filas[0][1] and "2 decisión(es)" in filas[1][1]
-    (d / "triage.json").write_text('{"decisiones": 3}', encoding="utf-8")
-    assert "? decisión(es)" in lint.retired_schema("build")[1][1], "forma inválida ⇒ `?`, no 0"
-    (d / "triage.json").write_text("no es json", encoding="utf-8")
-    assert "? decisión(es)" in lint.retired_schema("build")[1][1]
-    # la categoría: una, bloqueante, con población declarada — la unión de sus tres poblaciones,
-    # cada una con algo vigente adentro (#660 · AUD-674: `>= 0` no podía fallar)
-    mk_note(cfg.PAPERS, "2020P", {"bibcode": "2020P", "tags": ["paper"], "facets": ["rv"]})
-    mk_note(cfg.STARS, "s", {"tags": ["star"]}, "# s\n")
-    write_yaml(cfg.REGISTRO / "ica.yaml", {"busquedas": []})
+def test_669_vocabulario_cerrado_es_UNA_categoria_con_poblacion_por_campo(toy_vault):
+    """#669 (B3) · INV-46/INV-40 — los vocabularios cerrados son UNA categoría bloqueante; cada
+    hallazgo nombra `[campo · población]` y el denominador es la unión de las tres poblaciones
+    (papers, entidades, registros), cada una con algo adentro (AUD-674: `>= 0` no podía fallar).
+    @inv INV-46"""
+    mk_note(cfg.PAPERS, "2020P", {"bibcode": "2020P", "tags": ["paper"], "stars": ["tau Cet"],
+                                  "role": ["fundacinal"]})
+    mk_note(cfg.CONCEPTS / "hypotheses", "h", {"tags": ["hypothesis"], "status": "activa"}, "# h\n")
+    write_yaml(cfg.REGISTRO / "ica.yaml", {"busquedas": [], "decisiones": {
+        "2020Z": {"decision": "descartadx", "motivo": "m", "fecha": "2026-01-01"}}})
     res = lint.collect()
-    cat = res.por_clave("schema_retirado")
-    assert cat.severidad == lint.SEV_BLOQUEANTE and cat.poblacion == "schema_retirado"
-    n, quien = res.poblaciones["schema_retirado"]
-    assert len(cat) == 2 and n == 3, (n, quien)
-    assert "1 de `papers/` · 1 de entidad · 1 registros de sujeto" in quien, quien
+    cat = res.por_clave("vocabulario_cerrado")
+    assert cat.severidad == lint.SEV_BLOQUEANTE and cat.poblacion == "vocabulario_cerrado"
+    por_campo = {m.split("]")[0] + "]": st for st, m in cat.items}
+    assert por_campo == {"[role · papers]": "2020P", "[status · entidades]": "h",
+                         "[decision · registros]": "ica"}, cat.items
+    n, quien = res.poblaciones["vocabulario_cerrado"]
+    assert n == 1 + 1 + 1 and "1 de `papers/` · 1 de entidad · 1 registros de sujeto" in quien, quien
+
+
+def test_669_planet_disputes_cualquier_forma_es_UN_motivo_por_nota():
+    """#669 — `disputes` anidada en el planeta, en cualquier forma (lista, escalar, string), es un
+    solo motivo de `bad_disputes` por nota, que nombra los planetas: no N disputas inventadas.
+    @inv INV-13"""
+    assert lint.planet_disputes({}) == [] and lint.planet_disputes({"planets": [{"letter": "b"}]}) == []
+    (m,) = lint.planet_disputes({"planets": [
+        {"letter": "b", "disputes": [{"field": "K", "ref": "2020X"}]},
+        {"letter": "c", "disputes": 5}, {"letter": "d", "disputes": "abcdefg"}]})
+    assert "(planeta b, c, d)" in m and "a nivel nota" in m
+    (bad,), _refs = lint.check_note_disputes("s", {"planets": [{"letter": "b", "disputes": 5}]})
+    assert bad == ("s", m.replace("b, c, d", "b"))
 
 
 def test_623_cola_tema_y_no_sintetizado_en_lista_de_strings_son_fm_broken():
-    """#623 · D-58 — la forma dura bloquea también en `cola_tema` (cualquier forma no-mapa) y en la
-    lista de strings de `no_sintetizado`; el escalar de éste sigue siendo `schema_retirado` y no se
-    reporta dos veces ni se borra antes de que lo vea su detector."""
-    for fm in ({"cola_tema": "tema-x"}, {"cola_tema": ["tema-x"]}, {"no_sintetizado": ["poda"]}):
+    """#623 · D-58 — la forma dura bloquea también en `cola_tema` (cualquier forma no-mapa) y en
+    `no_sintetizado`, la lista de strings y el escalar (#669)."""
+    for fm in ({"cola_tema": "tema-x"}, {"cola_tema": ["tema-x"]}, {"no_sintetizado": ["poda"]},
+               {"no_sintetizado": "poda"}):
         assert lint.normalize_lists(dict(fm)), fm
-    escalar = {"no_sintetizado": "poda"}
-    assert lint.normalize_lists(escalar) == [] and escalar["no_sintetizado"] == "poda"
 
 
 def test_627_la_cita_de_una_VISTA_sin_wikilink_se_mira(toy_vault, capsys):
@@ -12319,7 +12051,7 @@ def test_636_decision_fuera_de_vocabulario_bloquea_y_nombra_slug_y_clave(toy_vau
         "2020ok.....1C": {"decision": "anulada", "fecha": "2026-01-01"},
         "2020typo...1D": {"decision": "descartada", "motivo": "ruido", "fecha": "2026-01-01"}}}),
         encoding="utf-8")
-    cat = lint.collect().por_clave("bad_decision_value")
+    cat = lint.collect().por_clave("vocabulario_cerrado")
     assert cat.severidad == lint.SEV_BLOQUEANTE
     assert [s for s, _m in cat.items] == ["test_star"], cat.items
     assert "2020typo...1D" in cat.items[0][1] and "descartada" in cat.items[0][1]

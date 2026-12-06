@@ -7,9 +7,9 @@ el lector ya no tolera (`planets[].disputes[]` pre-#71, `build/<slug>/triage.jso
 espejo #70 roto porque `planets[]` no traía `mass_earth`); (2) los estampadores
 (`make_notes.py --restamp-headers/--sync-mirror`) se corren; (3) el lint **cierra** el hallazgo — no
 sólo "el comando no tiró error", sino que el CONTEO baja a 0. Los migradores de un solo uso del schema
-viejo salieron de HEAD en #624 (viven en el tag de git `cfg.RETIRED_MIGRATORS_TAG`): lo que este
-archivo fija de ese lado es que el schema viejo **sigue bloqueando**, con la receta visible, y que
-ningún estampador vivo lo vuelve mudo. Ese tercer paso es el que fallaba en el propio framework hasta hace poco: el
+viejo salieron de HEAD en #624 y sus detectores en #669: lo que este archivo fija de ese lado es que
+la disputa anidada en `planets[]` **sigue bloqueando** en `bad_disputes`, y que ningún estampador
+vivo la vuelve muda. Ese tercer paso es el que fallaba en el propio framework hasta hace poco: el
 deadlock #69 (documentado en el docstring de `make_notes.stamp_header`) hacía que
 `--restamp-headers` informara "22 estampadas" en CADA corrida sin que el lint bajara nunca de 22 —
 el comando recetado por el propio mensaje del lint no cerraba el hallazgo que recetaba. `sembrar_corpus(vintage="1.11.0")` (`tests/poblada/generador.py`) reproduce ese schema viejo de
@@ -122,12 +122,12 @@ def _is_line_subsequence(old_lines: list[str], new_lines: list[str]) -> bool:
 
 def test_vintage_bloquea_con_categorias_de_schema_viejo_y_receta_visible(sembrar):
     """Caza el modo de falla "el schema viejo se volvió mudo": si algún día se agrega tolerancia de
-    lectura para `planets[].disputes[]` o `build/<slug>/triage.json` (la "capa de compatibilidad"
-    que CLAUDE.md prohíbe expresamente), este test es el primero en notarlo porque deja de bloquear.
+    lectura para `planets[].disputes[]` (la "capa de compatibilidad" que CLAUDE.md prohíbe
+    expresamente), este test es el primero en notarlo porque deja de bloquear.
     Los conteos NO se hardcodean (el plan pide no fijar números del corpus sintético): salen del
     propio `Censo.star_gt` — un planeta por dispute vieja, un planeta por contradicción de espejo —
     así que valen para cualquier seed/tamaño. Referencia del ensayo real (no el umbral de este
-    test): 16 bloqueantes, de los cuales 13 eran el espejo #70 y 2+1 el resto del schema viejo.  @inv INV-64"""
+    test): 16 bloqueantes, de los cuales 13 eran el espejo #70 y 2 las disputas anidadas (+1 `triage.json`, sin detector desde #669).  @inv INV-64"""
     paths, censo = sembrar(n_papers=60, n_stars=4, n_concepts=8, seed=100, vintage="1.11.0")
 
     n_planetas = sum(len(gt["planets"]) for gt in censo.star_gt.values())
@@ -139,16 +139,10 @@ def test_vintage_bloquea_con_categorias_de_schema_viejo_y_receta_visible(sembrar
     rc, reporte = _run_lint_reporte()
     assert rc == 1
 
-    n_ret, items_ret = _categoria(reporte, "Schema retirado")
-    old = [it for it in items_ret if "[old_disputes · entidades]" in it]
-    assert len(old) == n_estrellas_con_planeta
-    assert all("python scripts/make_notes.py --migrate-disputes" in it
-               and cfg.RETIRED_MIGRATORS_TAG in it for it in old), "receta visible, con su tag"
-    legacy = [it for it in items_ret if "[legacy_triage · registros]" in it]
-    assert len(legacy) == 1                  # un solo build/<slug>/triage.json sembrado
-    assert legacy[0].startswith(f"`{censo.star_slugs[0]}`") or censo.star_slugs[0] in legacy[0]
-    assert "python scripts/triage.py <slug> --migrate" in legacy[0]
-    assert n_ret == _n_retirado(paths, censo)
+    n_disp, items_disp = _categoria(reporte, "disputes mal formadas")
+    assert n_disp == n_estrellas_con_planeta == _n_anidadas(censo)
+    assert all("dentro de `planets[]`" in it and "a nivel nota" in it for it in items_disp), \
+        "salida viva visible"
 
     n_mirror, _ = _categoria(reporte, "Contradicciones ground-truth")
     # un `mass_earth` faltante por planeta (#70) **y** un `mass_msun` por estrella: la masa estelar
@@ -163,8 +157,8 @@ def test_vintage_bloquea_con_categorias_de_schema_viejo_y_receta_visible(sembrar
 
     # las categorías del schema NUEVO que el vintage no toca siguen mudas de verdad (no por
     # casualidad): confirma que lo de arriba lo dispara el VINTAGE, no un efecto de los params
-    n_bad_roles, _ = _categoria(reporte, "`role` fuera del vocabulario")
-    assert n_bad_roles == 0
+    n_voc, _ = _categoria(reporte, "Valor fuera de un vocabulario CERRADO")
+    assert n_voc == 0
 
 
 # ── 2. --sync-mirror cierra el espejo del corpus vintage y es idempotente ──────────────────────
@@ -285,31 +279,27 @@ def test_sync_mirror_es_add_only_nunca_pisa_ni_inventa(sembrar, capsys):
     assert front3["spectral_type"] == "K0V"
 
 
-# ── 4. el ciclo: bloquea → estampa → sólo queda el schema retirado → 2ª pasada no-op ──────────────
+# ── 4. el ciclo: bloquea → estampa → sólo queda la disputa anidada → 2ª pasada no-op ─────────────
 
 def _correr_ciclo(paths, censo) -> None:
-    """Los estampadores vivos, en el orden del deploy real (CLAUDE.md, plan §5). Los migradores del
-    schema viejo salieron de HEAD en #624: lo que queda de ellos acá es que `schema_retirado` siga
-    bloqueando con el mismo conteo."""
+    """Los estampadores vivos, en el orden del deploy real (CLAUDE.md, plan §5). Ninguno sube una
+    disputa anidada a nivel nota: `bad_disputes` sigue bloqueando con el mismo conteo (#669)."""
     make_notes.restamp_headers()
     make_notes.sync_mirror()
 
 
-def _n_retirado(paths, censo) -> int:
-    """Los hallazgos de `schema_retirado` que siembra el vintage: una ficha por estrella con
-    planeta (`planets[].disputes[]`), un `bearing:` por paper que lo lleve y el `triage.json`."""
-    return (sum(1 for gt in censo.star_gt.values() if gt["planets"])
-            + sum(1 for p in censo.paper_stems
-                  if _load_fm_body(paths.PAPERS / f"{p}.md")[0].get("bearing") is not None) + 1)
+def _n_anidadas(censo) -> int:
+    """Las disputas anidadas que siembra el vintage: una ficha por estrella con planeta."""
+    return sum(1 for gt in censo.star_gt.values() if gt["planets"])
 
 
-def test_ciclo_de_estampadores_deja_solo_el_schema_retirado_y_la_segunda_pasada_es_no_op(sembrar):
+def test_ciclo_de_estampadores_deja_solo_la_disputa_anidada_y_la_segunda_pasada_es_no_op(sembrar):
     """EL test del task: no alcanza con "el estampador corrió sin error" (eso es lo que ya fallaba en
     el propio framework con el deadlock #69 — "22 estampadas" en cada corrida sin que el lint
     bajara nunca de 22). Acá el criterio es el ciclo completo: bloquea con las categorías del
     schema viejo (conteo > 0) → se corren los estampadores en el orden del deploy → toda categoría
-    bloqueante queda en 0 salvo `schema_retirado`, que sigue con su conteo exacto (#624: su salida es
-    re-ingestar o el migrador del tag, no un estampador vivo) → se corren DE NUEVO → el árbol de
+    bloqueante queda en 0 salvo `bad_disputes`, que sigue con su conteo exacto (#669: la disputa
+    anidada se sube a mano, no la cierra un estampador vivo) → se corren DE NUEVO → el árbol de
     `vault/` es BYTE A BYTE idéntico al de la primera pasada (nada se reescribió).  @inv INV-22"""
     paths, censo = sembrar(n_papers=70, n_stars=5, n_concepts=8, seed=105, vintage="1.11.0")
 
@@ -319,24 +309,24 @@ def test_ciclo_de_estampadores_deja_solo_el_schema_retirado_y_la_segunda_pasada_
     _correr_ciclo(paths, censo)
 
     rc1, reporte1 = _run_lint_reporte()
-    assert rc1 == 1, "el schema retirado sigue bloqueando: ningún estampador vivo lo vuelve mudo"
+    assert rc1 == 1, "la disputa anidada sigue bloqueando: ningún estampador vivo la vuelve muda"
     for titulo in ("Wikilinks rotos", "Frontmatter no parseable", "Papers RETRACTADOS",
                   "Notas huérfanas", "Contradicciones ground-truth", "masa inconsistente con m",
                   "thesis_links sin página destino", "disputes: ref de una posición",
-                  "disputes mal formadas", "`role` fuera del vocabulario"):
+                  "Valor fuera de un vocabulario CERRADO"):
         n, _ = _categoria(reporte1, titulo)
         assert n == 0, f"{titulo!r} sigue con hallazgos después del ciclo completo"
-    n_ret, _ = _categoria(reporte1, "Schema retirado")
-    assert n_ret == _n_retirado(paths, censo)
+    n_ret, _ = _categoria(reporte1, "disputes mal formadas")
+    assert n_ret == _n_anidadas(censo)
     assert sum(len(lint.collect().en_alcance(c)) for c in lint.collect().bloquean()) == n_ret, \
-        "lo único que bloquea es el schema retirado"
+        "lo único que bloquea es la disputa anidada"
 
     hash1 = hash_tree(paths.VAULT)
 
     _correr_ciclo(paths, censo)                  # segunda pasada: nada más que hacer
 
     rc2, reporte2 = _run_lint_reporte()
-    assert rc2 == 1 and _categoria(reporte2, "Schema retirado")[0] == n_ret
+    assert rc2 == 1 and _categoria(reporte2, "disputes mal formadas")[0] == n_ret
     hash2 = hash_tree(paths.VAULT)
     assert hash1 == hash2, (
         "la segunda pasada de los estampadores reescribió algo en vault/ — no es no-op: "

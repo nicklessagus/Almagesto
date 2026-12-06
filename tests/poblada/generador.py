@@ -109,11 +109,9 @@ SOPORTADAS = frozenset({
     "identidad_duplicada",     # dos notas del mismo trabajo (mismo arxiv_id) — D-19
     "role_invalido",           # `role` fuera de fundacional|aplicacion|arbitro
     "paper_sin_destino",       # ni stars ni thesis_links ni methods — D-23
-    "topics_viejo",            # `topics:` en vez de `facets:` — R-5
     "inferencia_pelada",       # la marca sin nombrar premisas — D-42
     "status_invalido",         # `status` de hipótesis fuera del vocabulario — D-37
-    # 10.3 — las tres de la sesión 1.33–1.35, que nacieron sin corpus que las probara
-    "registro_viejo",          # `busqueda:` (mapa) en vez de `busquedas: []` — D-28
+    # 10.3 — las de la sesión 1.33–1.35, que nacieron sin corpus que las probara
     "alcance_sin_declarar",    # hipótesis sin el blockquote de alcance — D-34
     "capas_colgadas",          # registro/raw/build de un slug que no existe — INV-19
 })
@@ -283,7 +281,7 @@ def sembrar_corpus(paths, n_papers: int = 900, n_stars: int = 4, n_concepts: int
     if vintage_old and anomalias:
         raise NotImplementedError(
             "combinar vintage='1.11.0' con `anomalias` no está soportado: el schema viejo ya "
-            "dispara sus categorías bloqueantes (schema_retirado, contradicciones del "
+            "dispara sus categorías bloqueantes (disputas mal formadas, contradicciones del "
             "espejo #70) sobre TODO el corpus, así que 'inyectar exactamente K' del resto de las "
             "categorías dejaría de tener el significado que promete el Censo. Sembrá dos corpus "
             "separados (uno por vintage, otro por anomalias) si necesitás las dos cosas."
@@ -305,10 +303,8 @@ def sembrar_corpus(paths, n_papers: int = 900, n_stars: int = 4, n_concepts: int
     K_ident = anomalias.get("identidad_duplicada", 0)
     K_rol = anomalias.get("role_invalido", 0)
     K_sindest = anomalias.get("paper_sin_destino", 0)
-    K_topics = anomalias.get("topics_viejo", 0)
     K_infer = anomalias.get("inferencia_pelada", 0)
     K_status = anomalias.get("status_invalido", 0)
-    K_regviejo = anomalias.get("registro_viejo", 0)
     K_alcance = anomalias.get("alcance_sin_declarar", 0)
     K_colgadas = anomalias.get("capas_colgadas", 0)
 
@@ -407,7 +403,7 @@ def sembrar_corpus(paths, n_papers: int = 900, n_stars: int = 4, n_concepts: int
     legible_idx = set(legible_pool[:min(legible_target, len(legible_pool))])
 
     # roles/thesis_links/bearing de los extraídos (sólo lo NECESARIO para que el vocabulario
-    # cerrado nunca produzca un `bad_roles`/`dangling_thesis` accidental en el corpus limpio)
+    # cerrado nunca produzca un `vocabulario_cerrado`/`dangling_thesis` accidental en el corpus limpio)
     paper_roles: dict[int, list] = {}
     paper_thesis: dict[int, list] = {}
     paper_bearing: dict[int, str | None] = {}
@@ -807,10 +803,6 @@ _(ninguno relevante — corpus sintético)_
         anom_extra["paper_sin_destino"] = sorted(
             _paper_anom(f"2020Sind{k:03d}A", {"stars": [], "thesis_links": [], "methods": []})
             or f"2020Sind{k:03d}A" for k in range(K_sindest))
-    if K_topics:
-        anom_extra["topics_viejo"] = sorted(
-            _paper_anom(f"2020Top{k:03d}A", {"topics": ["rv"]}) or f"2020Top{k:03d}A"
-            for k in range(K_topics))
     if K_infer:
         stems = []
         for k in range(K_infer):
@@ -838,16 +830,6 @@ _(ninguno relevante — corpus sintético)_
         if K_alcance:
             anom_extra["alcance_sin_declarar"] = sorted(
                 f"hipotesis-alcance-{k:03d}" for k in range(K_alcance))
-    if K_regviejo:
-        # D-28: la clave `busqueda:` (mapa, una corrida). Va sobre un slug REAL, si no dispararía
-        # además *capas colgadas*.
-        stems = []
-        for k in range(min(K_regviejo, n_stars)):
-            write_yaml(paths.REGISTRO / f"{star_slugs[k]}.yaml",
-                       {"slug": star_slugs[k],
-                        "busqueda": {"fecha": "2026-01-01", "query": "q", "n_total": 3}})
-            stems.append(star_slugs[k])
-        anom_extra["registro_viejo"] = sorted(stems)
     if K_colgadas:
         # INV-19: un registro de un slug que no está en stars.yaml/themes.yaml. Sólo el registro
         # (una capa = una línea del reporte, que es lo que el conteo exacto necesita).

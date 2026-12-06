@@ -55,12 +55,13 @@ def move_verif_table_to_sidecar(nota: Path) -> Path:
 
     Test setup only: the one-use migrator that did this left HEAD in #624, and the tests that write a
     note with its table inline still need the on-disk shape the readers expect. Built from the same
-    `lib_blocks` primitives the writer uses (`verif_section`, `inline_verif_rows`, `verif_pointer`,
+    `lib_blocks` primitives the writer uses (`verif_section`, `verif_pointer`,
     `render_verif_sidecar`), so its contract is the writer's, not a copy of it (rule of method 2):
     the table moves verbatim, the header line and the sub-sections stay, the pointer replaces it."""
     import lib_blocks as lb
     text = nota.read_text(encoding="utf-8")
-    seccion, tabla = lb.verif_section(text), lb.inline_verif_rows(text)
+    seccion = lb.verif_section(text)
+    tabla = [ln.strip() for ln in seccion.split("\n") if ln.strip().startswith("|")]
     if not tabla:
         return nota
     fuera, puesto = [], False

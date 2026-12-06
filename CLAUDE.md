@@ -303,9 +303,8 @@ arbitra **sigue siendo el valor de verdad** y el frontmatter no se toca (espejo 
 Vale igual para **conceptos**, donde la disputa es simétrica por definición. Sólo taguear
 discrepancias **materiales** (mayores que el error). Reflejar la disputa también en la tabla/prosa.
 
-⚠ **El schema viejo** (`planets[].disputes[]` con `field`/`ref`/`note`/`alt`) no podía expresar
-paper↔paper ni colgar `P_rot`. **El lint no lo lee: lo detecta y bloquea**
-(`schema_retirado`, #624).
+⚠ **Anidadas en `planets[]` no se leen**: no expresan paper↔paper ni cuelgan `P_rot`; el lint las
+**bloquea** (`bad_disputes`).
 
 ### papers/
 
@@ -344,8 +343,7 @@ El fan-out pregunta *«¿qué dice **sobre {sujeto}**?»* y la nota es **una por
 **cerrado** `star | theme`, declarado), `fecha`, `txt` (de qué copia del `.txt` salió), `lente` (las
 facetas vigentes al leer) y `fuente`. La sección del cuerpo es `## Vista — <sujeto>` y **no** es
 estampada: es lo que `verify-citations` contrasta. El lint **bloquea** la incoherencia en los dos
-sentidos (vista sin sección; sección sin declarar) y el schema viejo (`## Extracción (LLM)` sin
-`vistas[]`). **Forma dura como `extra_core`** (D-58): el escalar y la lista de strings bloquean.
+sentidos (vista sin sección; sección sin declarar). **Forma dura como `extra_core`** (D-58): el escalar y la lista de strings bloquean.
 
 **`txt` se cruza contra el disco al estamparse (#230):** si el `.txt` vive bajo otro slug se apunta
 ahí; si no existe **la clave no se escribe** (*no consta*, nunca un puntero falso).
@@ -490,10 +488,6 @@ editor y lo no conseguido queda en `missing_pdf.json` (`publicado-no-conseguido`
 sólo con `acepta_preprint: [{bibcode, motivo, fecha}]` junto a `extra_core` (`triage.py <slug>
 --acepta-preprint <bib> --reason`), y vale por bibcode. arXiv-only y tesis: el eprint ES la fuente.
 
-⚠ **`symbols_lost` y `fulltext_layout` se RETIRARON (#205, #193, #194):** el lint
-**bloquea** la nota que los lleve. **`Read` rasteriza el PDF, así que
-el modelo *ve* la fórmula**.
-
 #### `keywords` (D-17)
 
 Son las del catálogo (ADS ya las devuelve). La lente matchea sobre **título + abstract + keywords**,
@@ -637,8 +631,7 @@ El cuerpo lleva **tres cosas propias**:
    hipótesis si quedó corta.
 2. **La tabla de evidencia** (D-21) — una fila por paper: `Paper | Postura | Qué dice (cita textual)
    | L | Régimen`. Acá vive la **postura** (`apoya`/`desafía`/`método`), **no** en la nota del paper
-   (depende de la tesis, y en la tabla es verificable). ⛔ `bearing` en una nota de paper es schema
-   viejo y **el lint lo bloquea** (`schema_retirado`).
+   (depende de la tesis, y en la tabla es verificable).
 3. **El veredicto global marcado `inferencia`** (D-36), con sus premisas: agregar N filas en una
    conclusión es juicio del agente, no algo que una fuente diga.
 
@@ -983,8 +976,7 @@ lo regenerable, el registro guarda lo que no lo es.** Secciones:
 La compuerta de triage **no se apaga por flag** (D-48: `--no-triage` se eliminó; su política es
 `chain_autoaccept`). Efectos: `make_notes` estampa en la cabecera **una línea** con fecha,
 universo→core, pendientes y la ruta al registro; el lint deja de dar **falso limpio** sin `build/`
-(*triage pendiente* y *corpus truncado* caen al registro, con fecha). El `build/<slug>/triage.json`
-viejo **ya no se lee**: mientras exista, el **lint lo bloquea** (`schema_retirado`).
+(*triage pendiente* y *corpus truncado* caen al registro, con fecha).
 
 ### Los cuatro cuadrantes de la curación — quién decidió y por qué (#111)
 
@@ -1086,8 +1078,8 @@ transcripciones, la **completitud** (afirma **de menos**).
 ⛔ **La TABLA vive en el HERMANO `<nota>.verif.md`, no en la nota (#344).** En la nota quedan **la
 línea de cabecera**, **las tres sub-secciones** de hallazgos y un **puntero**. ⚠ Hermano en el mismo
 directorio, **no** un `.verif/` con punto (Obsidian lo esconde). Las **anclas** hashean bloques **de
-la nota**. El par es un **iff** (INV-148): tabla todavía adentro (`schema_retirado`),
-cabecera sin hermano y hermano huérfano **bloquean**; cabecera
+la nota**. El par es un **iff** (INV-148): cabecera sin hermano
+legible y hermano huérfano **bloquean**; cabecera
 desincronizada de su tabla es R-1. **Una sola función resuelve dónde vive**
 (`lib_blocks.verif_rows`). Un hermano **no es una nota** (`cfg.note_paths` lo saca de todo
 enumerador), pero sus `[[bibcode]]` cuentan para los wikilinks rotos y los reescribe todo renombre;
@@ -1269,12 +1261,11 @@ se trabaja con `maintain`). No existe "informativo" (AUD-207): lo declarado-y-re
 **Bloqueantes** (0 para cerrar; la lista viva es `SEV_BLOQUEANTE` de `scripts/lint.py`, AUD-237, y
 el detalle con sus migradores está en `docs/lint.md` § *Bloqueantes*; el mapa por clave, en
 `docs/contrato.md` §3.L): wikilinks rotos, frontmatter inválido, fuentes retractadas (y citadas sin
-`⛔retractada`), huérfanas (`index.md` y matriz, estampados, NO cuentan como link entrante, #249), contradicciones con ground-truth, schemas retirados, vocabularios
+`⛔retractada`), huérfanas (`index.md` y matriz, estampados, NO cuentan como link entrante, #249), contradicciones con ground-truth, vocabularios
 cerrados violados, veredictos sin resolver, identidad duplicada, `inferencia` sin premisas, paper sin
 `## Abstract` o sin destino, par nota↔`.verif.md` roto, driver `merge=ours` registrado (#390) y
 `bibtex` sin `bibtex_source` (#397) o a la vez con `sin_bibtex` (#475). Si agregás una, va a esa
-lista. **El schema retirado bloquea siempre y su migrador sale de HEAD al tag de git (#624):** la
-receta dice *«re-ingestar, o migrar con el template en el tag vX»* (`cfg.retired_migrator_recipe`).
+lista.
 
 **La fuga de implementación** (regla #0) es **WARN**: heurística de alta señal, cada hit se revisa
 a mano. No mira las `SECCIONES_ESTAMPADAS` (#214), y la exención no alcanza a `## Vista — <sujeto>`.

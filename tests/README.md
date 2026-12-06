@@ -166,13 +166,13 @@ verlos. El caso claro es el deadlock #69: con una nota de juguete el fix pasaba;
 | `test_conteos_exactos.py` | **la forma canónica**: K anomalías entre ~900 notas ⇒ el lint reporta exactamente esas K y los **stems** coinciden con el censo; sin doble conteo ni contaminación cruzada | — |
 | `test_escala.py` | comportamiento cuadrático por **ratio** `t(800)/t(200)` (no tiempos absolutos, frágiles entre máquinas) + el hotspot del doble parseo YAML anclado para que no empeore | — |
 | `test_golden.py` | salida del lint congelada con seed fija; normalizador justificado midiendo (5 `PYTHONHASHSEED`) | regenerar: `UPDATE_GOLDEN=1 python -m pytest tests/poblada/test_golden.py -m poblada -q` |
-| `test_upgrade.py` | el **ciclo de los estampadores**: vintage bloquea → `--restamp-headers` y `--sync-mirror` → el lint **cierra sus categorías** y `schema_retirado` **sigue bloqueando** con su conteo y la receta del tag (los migradores salieron de HEAD en #624) → 2ª pasada byte a byte idéntica | — |
+| `test_upgrade.py` | el **ciclo de los estampadores**: vintage bloquea → `--restamp-headers` y `--sync-mirror` → el lint **cierra sus categorías** y la disputa anidada en `planets[]` **sigue bloqueando** en `bad_disputes` con su conteo (#669) → 2ª pasada byte a byte idéntica | — |
 
 ⚠ **El `Censo` es lo que hace útil al corpus grande**: devuelve los *stems* exactos de lo sembrado,
 no un conteo. Sin eso, más notas sólo agregan ruido.
 ⚠ **En `test_upgrade.py`, verificar que el estampador "corrió sin error" NO alcanza**: hay que verificar
-que el conteo de su categoría **baja a 0** (y que el de `schema_retirado` **no** baja: ningún estampador
-vivo lo vuelve mudo). El deadlock #69 informaba éxito en cada corrida mientras el lint seguía
+que el conteo de su categoría **baja a 0** (y que el de `bad_disputes` **no** baja: ningún estampador
+vivo sube una disputa anidada). El deadlock #69 informaba éxito en cada corrida mientras el lint seguía
 contando — dos veces.
 ⚠ `tests/poblada/__init__.py` **no es opcional**: sin él, pytest importa `tests/conftest.py` y
 `tests/poblada/conftest.py` los dos como módulo `conftest` y el segundo pisa al primero, rompiendo
@@ -180,9 +180,9 @@ los `from conftest import ...` de la suite vieja. Sólo se ve corriendo la suite
 
 ## Cuánto del lint vigila el corpus poblado (10.3)
 
-El lint tiene **165 categorías**; el generador sintético sabe sembrar **16 anomalías**, y
+El lint tiene **161 categorías**; el generador sintético sabe sembrar **14 anomalías**, y
 `test_conteos_exactos` puede afirmar *"reporta exactamente estos K, ni uno más"* sólo sobre esas.
-El resto queda cubierto de otra forma —el corpus limpio tiene que dar **cero en las 165** salvo cuatro
+El resto queda cubierto de otra forma —el corpus limpio tiene que dar **cero en las 161** salvo seis
 declaradas (`test_el_corpus_limpio_da_cero_en_TODAS_las_categorias`)—, que detecta el falso positivo
 pero no el falso negativo.
 
@@ -195,7 +195,7 @@ alcance, tres fichas con la tabla `## Papers` desactualizada, tres registros sin
 porque el generador no emitía el schema vigente, y sobre ese ruido de fondo **ninguna anomalía
 sembrada era distinguible**.
 
-Los tres números (165 categorías, 16 anomalías, 5 de ruido declarado) **salen del código, no de acá**,
+Los tres números (161 categorías, 14 anomalías, 6 de ruido declarado) **salen del código, no de acá**,
 así que agregar una categoría al lint sin sembrarla deja el desbalance a la vista en vez de
 esconderlo. ⛔ **Y se cruzan en DOS tiers, partidos por lo que cada uno puede decidir (#438):** el
 conteo de categorías en **tier 0** (`tests/test_conteos_publicados.py`, ~0,2 s) porque la lista de

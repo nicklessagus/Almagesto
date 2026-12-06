@@ -93,23 +93,24 @@ Deben quedar en **0**:
   concepto y lo acumulaba en el roll-up.
 - **`disputes` con la `ref` de una posición sin paper destino** (la disputa no es trazable),
   **`disputes` mal formadas** (#71: sin `field`, con menos de dos posiciones, con una posición que
-  no dice quién la sostiene, o `source` fuera del vocabulario). El schema viejo
-  (`planets[].disputes[]`) es una fila de *Schema retirado* (abajo).
-- **`role` fuera del vocabulario** (`fundacional|aplicacion|arbitro`): un typo deja el rol mudo
-  para el contraste cross-paper. La misma categoría (`bad_roles`) cubre **todo campo con
-  vocabulario cerrado** de la nota de paper: `unidad_cita` (`linea|pagina|seccion`, #80) y
-  `pending_source` (`cfg.PENDING_OK`).
-- **`pdf_source` / `fulltext_source` fuera de su vocabulario cerrado** (#296:
+  no dice quién la sostiene, o `source` fuera del vocabulario, o anidada en `planets[]`: ahí no se
+  lee, #669).
+- **Valor fuera de un vocabulario cerrado** (`vocabulario_cerrado`, INV-46; una categoría desde
+  #669, cada hallazgo con `[campo · población]` y la población compuesta de papers, entidades y
+  registros): `role` (`fundacional|aplicacion|arbitro` — un typo deja el rol mudo para el contraste
+  cross-paper), `unidad_cita` (`linea|pagina|seccion`, #80), `pending_source` (`cfg.PENDING_OK`),
+  los `*_source` (abajo), el `status` de hipótesis y `decisiones[].decision` (abajo).
+- **`pdf_source` / `fulltext_source` fuera de su vocabulario cerrado** (`vocabulario_cerrado`, #296:
   `eprint|ads|publisher|web` y `pdftotext|ocr|web`; `null`/ausente = **desconocido**, que es
   legítimo y no significa «publicado»). No es cosmético: el campo **decide lecturas** —`eprint` dice
   que las citas son contra el preprint— y un valor fuera de vocabulario cae por el `else` de todo
   `== "eprint"` en silencio (#363: ese `else` eximía además del chequeo de cita textual hasta
   1.111.0, y la doc lo siguió afirmando 59 versiones menores). Medido: 2 de 138
   notas llevaban **prosa** en el campo. Salida: el valor a `null` y la prosa **movida** a
-  `pending_motivo` o `salvedades` (a mano, o con el migrador del tag `v1.411.3`, #624).
+  `pending_motivo` o `salvedades` (a mano).
 - **Incoherencia `vistas[]` ↔ cuerpo** (#188) en los dos sentidos (vista declarada sin su
-  `## Vista — <sujeto>`; sección sin declarar). La extracción sin `vistas[]` es una fila de
-  *Schema retirado*.
+  `## Vista — <sujeto>`; sección sin declarar). Una nota sin `vistas[]` (con o sin la vieja
+  `## Extracción (LLM)`) no bloquea: su reclamo sin lectura es `reclamo_sin_vista`, backlog (#669).
 - **Fila de tabla con más celdas que su encabezado (#227)**: GFM descarta el excedente, así que el
   contenido queda **invisible para el lector** mientras toda herramienta que parsea el archivo lo
   sigue viendo — y puede estar certificado como par verificado. La fila con **menos** celdas no
@@ -138,24 +139,19 @@ Deben quedar en **0**:
   la resolvió), `no-soportada→corregida` no, `no-soportada→corregida→no-soportada` sí. El hallazgo
   **nombra el vigente** cuando la celda es una cadena, porque leída de izquierda a derecha dice lo
   contrario de lo que rige.
-- **El par nota ↔ hermano de auditoría** (#344/INV-148) — tres categorías, las tres bloqueantes.
+- **El par nota ↔ hermano de auditoría** (#344/INV-148) — dos categorías, las dos bloqueantes.
   Desde 1.165.0 la **tabla** del bloque vive en `<nota>.verif.md` (hermano, mismo directorio) y en la
   nota quedan la línea de cabecera, las tres sub-secciones y un puntero:
-  - **Tabla DENTRO de la nota** (schema anterior a 1.165.0): detector, nunca lector tolerante —
-    leerla de los dos lados dejaría dos casas para una tabla. Es la fila `verif_inline` de
-    *Schema retirado*.
-  - **Nota con cabecera de verificación y SIN su hermano**: la nota publica una línea que afirma N
-    pares y la tabla que la respalda no está en ningún lado — no es «cero vencidos», es una
-    afirmación que nadie puede evaluar (D-43).
+  - **Nota con cabecera de verificación y SIN su hermano legible** (`verif_sin_hermano`): la nota
+    publica una línea que afirma N pares y la tabla que la respalda no está en ningún lado, o el
+    hermano no tiene las columnas `Ancla`/`Hash fuente` (#669) — no es «cero vencidos», es una
+    afirmación que nadie puede evaluar (D-43). Se cierra re-corriendo `verify-citations`.
   - **Hermano `.verif.md` HUÉRFANO** (su nota ya no existe): un rastro de auditoría que no se puede
     cerrar contra nada. Lo llevan solos `entity.py delete|rename` (séptima capa, INV-19) y
     `--rename-paper`; aparece cuando algo movió la nota a mano.
 - **Celda `Hash fuente` sin prefijo `txt:`/`pdf:`** (#117): *no consta* no es `txt`; se cierra
-  re-verificando el par, o con el migrador del tag `v1.411.3` (#624), que deducía el archivo
-  del hash que la fila ya guardaba. Excepción nombrada (#223): la fila `no verificable por
+  re-verificando el par. Excepción nombrada (#223): la fila `no verificable por
   extracción` no declara archivo, porque no hay ninguno.
-- **Schema retirado** (`schema_retirado`, #624/INV-13): una categoría, once filas — ver la tabla
-  de abajo.
 - **Duplicado por identidad** (D-19: mismo `doi`/`arxiv_id` en dos notas) y **bibcode en
   `versions[]` con nota propia** (#229).
 - **Marca `inferencia` sin premisas** (D-42: sin al menos un `[[bibcode]]` no hay nada que
@@ -210,12 +206,12 @@ Deben quedar en **0**:
   interna del frontmatter —el PDF es del editor y la nota dice que leyó un preprint—, y manda a
   re-verificar contra el documento equivocado. Nace del REEMPLAZO de un PDF por otro de distinta
   procedencia, que #230 no cubría (cubre el borrado); hoy `stamp_pdf` lo detecta por `pdf_sha`.
-- **`status` de hipótesis fuera del vocabulario cerrado** (D-37, `bad_status`: `abierta |
+- **`status` de hipótesis fuera del vocabulario cerrado** (D-37, `vocabulario_cerrado`: `abierta |
   sostenida | disputada | refutada`, `lint.HYP_STATUS`): el consumidor lee ese campo para decidir
   si se apoya en la hipótesis, y la prosa libre lo deja mudo. Se cierra escribiendo el valor que
   la tabla de evidencia deriva (su hermano backlog, `status_vs_evidencia`, vigila esa derivación).
 - **`decisiones[].decision` del registro fuera del vocabulario cerrado** (#636,
-  `bad_decision_value`: `descartado | aceptado | anulada`, `cfg.DECISIONES`, D-52): los lectores
+  `vocabulario_cerrado`: `descartado | aceptado | anulada`, `cfg.DECISIONES`, D-52): los lectores
   comparan contra `descartado`, así que un typo (`descartada`) deja la curación muda y el paper
   vuelve a ser core. Nombra slug y clave; se cierra corrigiendo el valor a mano en
   `vault/config/registro/<slug>.yaml`. El escritor (`save_decisiones`) rehúsa el mismo valor.
@@ -254,32 +250,6 @@ Deben quedar en **0**:
   puesta contra `origin`. ⚠ Sin `origin` el chequeo **no aplica**: ahí el driver es pura
   protección. Se reporta **una vez** —es una decisión del clon, no de cada patrón— nombrando
   cuántos patrones abarca.
-
-### Schema retirado (`schema_retirado`, #624)
-
-Un schema que el lector ya no interpreta **se detecta y bloquea**, nunca se lee con un lector
-tolerante (INV-13). Los diez detectores son **una tabla** de once filas (`lint.RETIRED_SCHEMAS`:
-las extracciones en `build/` ya no se publican bajo el título de `busqueda:`, AUD-381) y **una
-función** (`lint.retired_schema`); el driver de verificación saltea la nota sobre lo que la tabla
-contestó. Cada hallazgo nombra su fila y su población (`[old_facets · papers] …`), y la
-categoría declara la suma de las tres poblaciones (INV-40). Los migradores de un solo uso salieron
-de HEAD en #624 —medido: ninguna instancia activa tenía nada que migrar— y viven en el tag
-**`v1.411.3`** (`cfg.RETIRED_MIGRATORS_TAG`): la receta es *«re-ingestar, o migrar con el
-template en el tag»*, con el comando que ese tag trae.
-
-| Fila | Mira | Población | Qué detecta | Salida (en el tag `v1.411.3`) |
-|---|---|---|---|---|
-| `old_facets` | frontmatter de paper | papers | `topics:` (pre-R-5; el vigente es `facets:`) | `make_notes.py --migrate-facets` |
-| `old_bearing` | frontmatter de paper | papers | `bearing:` (pre-D-21; la postura vive en la hipótesis) | `make_notes.py --migrate-bearing` |
-| `campos_txt_viejos` | frontmatter de paper | papers | `symbols_lost` / `fulltext_layout` (#205) | `make_notes.py --migrate-txt-fields` |
-| `old_no_sintetizado` | frontmatter de paper | papers | `no_sintetizado` escalar (#553: es por sujeto) | `make_notes.py --migrate-no-sintetizado` |
-| `vistas_schema_viejo` | cuerpo de paper | papers | `## Extracción (LLM)` sin `vistas[]` (#188) | `make_notes.py --migrate-vistas` |
-| `old_disputes` | frontmatter de toda nota | entidades | `planets[].disputes[]` (#71), y su forma inválida (`disputes` que no es lista) | `make_notes.py --migrate-disputes` |
-| `verif_inline` | nota con bloque de verificación | entidades | la tabla todavía DENTRO de la nota (#344) | `make_notes.py --migrate-verif-sidecar` |
-| `old_verif_template` | hermano `.verif.md` | entidades | plantilla sin `Ancla` / `Hash fuente`: nada evaluable | re-correr `verify-citations` (operación viva) |
-| `old_registro` | registro | registros | `busqueda:` (mapa, pre-D-28) | `make_notes.py --migrate-registros` (o re-correr la cadena) |
-| `extraccion_en_build` | `build/` | registros | extracciones en `build/*/extraccion/` (pre-#311): no viajan | `make_notes.py --migrate-extracciones` |
-| `legacy_triage` | `build/` | registros | `build/<slug>/triage.json` (pre-1.9.0), barrido propio; un JSON roto cuenta `?` | `triage.py <slug> --migrate` |
 
 ## WARN (se revisa a mano, no frena)
 
@@ -417,7 +387,7 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   `condition_resolved` esa celda es igual de muda —lee el token que sigue al **primer** separador y
   ahí encuentra la clase, no la resolución— así que la fila se resuelve, la celda lo dice, y el
   conteo la sigue contando como pendiente para siempre. Medido: 41 de 957 celdas, 7 de ellas
-  `acota`. Se cierra re-verificando el par, o con el migrador del tag `v1.411.3` (#624).
+  `acota`. Se cierra re-verificando el par.
   ⛔ **Y la celda puede ser una CADENA** (#451): `acota→resuelta: <dónde> · <vieja> ⟂ acota:
   <nueva>` — la clase, la resolución y el conteo se deciden por el **último eslabón**
   (`lb.current_condition`), igual que el veredicto de al lado (#450). Una fila así vuelve a contar
@@ -467,8 +437,7 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
 - **Veredicto que exigió acción y una ronda posterior limpió PELADO** (#522, misma categoría,
   backlog): `contradice→soportada` se cuenta como soportada y sale de «N contradicen» —medido: 47
   filas en 9 notas, siete publicando «0 contradicen»—. El escritor lo producía hasta 1.331.0; desde
-  1.332.0 anota `→corregida` (`lb.chained_verdict`). Se cierra re-verificando esos pares, o con el
-  migrador del tag `v1.411.3` (#624; conservaba la fecha del bloque).
+  1.332.0 anota `→corregida` (`lb.chained_verdict`). Se cierra re-verificando esos pares.
 - **Cabecera del bloque desincronizada de la tabla de su hermano** (#344/INV-148, **R-1**: backlog
   en la pasada periódica, **bloquea con `--cierre`**). INV-81 cruzando archivos: los conteos los da
   `lib_blocks.verif_summary`, el mismo código que lee la tabla, y desde #344 la tabla vive en OTRO
@@ -697,18 +666,11 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   (`cfg.axes_block_end`), la misma que usa `--restamp-lente` para insertar: cortando en la
   continuación, el detector daba por no contestados los ejes siguientes y el backfill los
   re-insertaba en medio del bullet.
-- **`## Vista` que sigue publicando la PLANTILLA del stub** (#398, backlog): hasta 1.211.0 el stub
-  estampaba las **instrucciones al extractor** en el cuerpo de toda nota de paper, como marcador de
-  posición para que el chequeo `vistas[]` ↔ cuerpo cerrara. No las lee nadie —el agente que lee el
-  paper recibe sus reglas de `extraction_prompt` y el cosechador pisa la sección con el JSON—, y
-  mientras la lectura no ocurre la nota le muestra al lector un **pedido como si fuera contenido**,
-  bajo un encabezado que ella misma presenta como síntesis de un LLM (#247). Medido: **47 notas**,
-  46 de ellas bajo un sujeto ya declarado `no_vista`. Hoy el stub lleva **una línea de estado** —
-  `_Reclamado por \`X\`; sin leer desde este sujeto._`, o `_No leído desde \`X\` (fecha): <motivo>._`
-  con `no_vista`—. La plantilla vieja la reporta `vista_con_plantilla` (backlog) y se cierra
-  re-cosechando la vista, o con el backfill del tag `v1.411.3` (#624), que **no tocaba la
-  entrada de `vistas[]`** (el frontmatter tiene que seguir diciendo que el sujeto reclama el paper,
-  #256) ni una vista con prosa redactada.
+- **La vista sin leer dice su ESTADO** (#398, INV-152): hasta 1.211.0 el stub estampaba las
+  instrucciones al extractor en el cuerpo de toda nota de paper; hoy lleva **una línea de estado**
+  —`_Reclamado por \`X\`; sin leer desde este sujeto._`, o `_No leído desde \`X\` (fecha):
+  <motivo>._` con `no_vista`— y el cosechador sólo pisa esa línea. La plantilla vieja ya no tiene
+  categoría (#669: 0 en la única bóveda activa, ningún escritor la produce).
   ⛔ **Y `vistas: []` ya no apaga el chequeo de reclamos** (#398): la rama corría bajo `if vistas:`,
   así que la nota que quedaba con la lista vacía —el estado que deja el operador que saca la entrada
   y la sección— salía del chequeo **entero**, ni deuda ni declarada. Medido: la categoría de
@@ -830,7 +792,7 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   **de `split_blocks`** (#528: párrafo, ítem de lista, blockquote o fila — el mismo que producen
   los pares; con el párrafo, una firma sobre un ítem eximía a la lista entera): si la prosa cambia,
   la firma deja de cubrir y el hit vuelve — lo juzgado ES la prosa. Las firmas pre-v1.339.0 se
-  re-firman, o con el migrador del tag `v1.411.3` (#624). Forma dura (D-58): sin `motivo` o con una categoría fuera de `WARN_REVISABLE`,
+  re-firman. Forma dura (D-58): sin `motivo` o con una categoría fuera de `WARN_REVISABLE`,
   no exime nada. Las WARN de higiene no se firman: se cierran arreglando.
 - **`warn_revisada` que no corresponde a ningún hit** (#502/#256, backlog): el bloque cambió
   (re-revisalo y firmá el ancla nueva) o el hit ya no dispara (sacá la entrada). Una de
@@ -980,8 +942,8 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   citado en ninguna ficha ni concepto — la extracción nunca llegó a la síntesis, y es el único paso
   salteable sin otro rastro (su modo de falla es omisión; `verify-citations` no lo ve: valida cada
   afirmación, no la cobertura del conjunto). Se cierra sintetizando o declarando
-  `no_sintetizado: [{sujeto, motivo}]` (#553: por sujeto, como `no_vista`; el escalar viejo es la
-  fila `old_no_sintetizado` de `schema_retirado`). Dos recortes de población: la cita debe estar en nota de **entidad**
+  `no_sintetizado: [{sujeto, motivo}]` (#553: por sujeto, como `no_vista`; el escalar bloquea en
+  `fm_broken`). Dos recortes de población: la cita debe estar en nota de **entidad**
   (una `queries/` es respuesta puntual) y la nota no-core (`relevance: low`) no entra. **Y por
   par (#559):** el paper que otro sujeto sí cita pero que un sujeto que lo reclama **directamente**
   (`stars`, `thesis_links`) no cita ni declara: el mismo universo que `## Papers` publica como

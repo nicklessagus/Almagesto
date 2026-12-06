@@ -220,9 +220,8 @@ de concepto) que se agregaría en cada caso, y **pedir aprobación**. Formato de
   **Esto es lo que antes no se podía escribir:** el schema viejo tenía el polo de verdad hardcodeado
   (el otro lado era el frontmatter), así que un desacuerdo **paper↔paper** —el caso normal cuando NEA
   calla— terminaba en prosa: no acumulable, no chequeable por el lint, invisible al consumidor
-  máquina. Y `P_rot`, que es de la estrella, no tenía dónde colgar. El lint **no lee** el schema
-  viejo: si la bóveda todavía lo tiene, lo reporta como bloqueante (`schema_retirado`) y hay que
-  salir de ahí —re-ingestar, o el migrador del tag de git, #624— antes de taguear nada nuevo.
+  máquina. Y `P_rot`, que es de la estrella, no tenía dónde colgar. El lint **no lee** una disputa
+  anidada en `planets[]`: la bloquea (`bad_disputes`) y hay que subirla a nivel nota.
 - **Concepto (mecanismo/signo/lag):** `disputes` a nivel nota **igual que en una ficha** (#71) —
   acá la disputa es **simétrica por definición**, no hay valor de frontmatter contra el cual poner un
   `alt`, así que las dos posiciones son `{ref: …, value: …}`. Más una línea en la prosa citando

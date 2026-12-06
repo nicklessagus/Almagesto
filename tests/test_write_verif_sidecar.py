@@ -96,7 +96,7 @@ def test_escribe_el_hermano_y_la_nota_con_los_hashes_que_el_lint_LEE(toy_vault):
 
     res = lint.collect()
     for cat in ("stale_pairs", "verif_sin_archivo", "verif_cabecera", "verif_sin_hermano",
-                "schema_retirado", "verif_estructura"):
+                "verif_estructura"):
         assert res.por_clave(cat).items == (), (cat, res.por_clave(cat).items)
 
 
@@ -1242,10 +1242,9 @@ def test_522_la_ronda_que_limpia_ANOTA_la_resolucion_y_el_lint_publica_la_pelada
     ws.restamp_section(nota)
     assert lb.verif_counts(lb.verif_rows(nota))["contradicen"] == 0, "la forma pelada blanquea"
     est = lint.collect().por_clave("verif_estructura").items
-    # #624 — la forma vieja la sigue publicando el lint, con su salida a la vista (el migrador vive
-    # en el tag de git)
-    assert any("revertidas" in str(x) or "sin anotar la resolución" in str(x) for x in est), est
-    assert any(cfg.RETIRED_MIGRATORS_TAG in str(x) for x in est), est
+    # la forma pelada la sigue publicando el lint, con su salida viva (re-verificar)
+    assert any("sin anotar la resolución" in str(x) and "verify-citations" in str(x)
+               for x in est), est
 
 
 def test_refutar_extraccion_ANOTA_add_only_idempotente_y_rehusa_lo_que_no_se_refuto(toy_vault):

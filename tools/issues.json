@@ -3330,6 +3330,16 @@
    "number": 668,
    "title": "El test de vocabularios cerrados re-tipea DISPUTE_SOURCES y quedó viejo (D-2)",
    "state": "OPEN"
+  },
+  {
+   "number": 669,
+   "title": "L11: se borran los detectores de schema retirado (el estado actual es el único)",
+   "state": "OPEN"
+  },
+  {
+   "number": 670,
+   "title": "L10: salen los tres lectores tolerantes residuales (busqueda:, bench.json, topics:)",
+   "state": "OPEN"
   }
  ]
 }

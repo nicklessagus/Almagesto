@@ -30,11 +30,8 @@ Los tres niveles:
   Las decisiones **persisten y viajan en git**: aceptado → `extra_core` en `stars.yaml` (override
   del clasificador, #39); descartado → `decisiones` de `vault/config/registro/<slug>.yaml` (con
   motivo y fecha) para que el próximo refresh no lo vuelva a proponer. Los dos lados del juicio
-  viven en config versionada (#51): hasta 1.8.x el descarte iba a `build/<slug>/triage.json`
-  —scratch gitignored— y en otra máquina el triage volvía a proponer todo lo descartado, sin el
-  motivo. Ese archivo viejo **ya no se lee** (sin capas de compatibilidad: son complejidad permanente
-  en el lector): se consolida con el migrador del tag de git (#624: `docs/lint.md` § *Schema retirado*), y mientras exista el **lint lo reporta como
-  bloqueante** — que quede mudo sería justamente el bug que #51 arregló.
+  viven en config versionada (#51): en scratch gitignored, en otra máquina el triage volvía a
+  proponer todo lo descartado, sin el motivo.
   Los candidatos que **ya tienen nota** en la bóveda (entraron por OTRO slug — papers de método
   curados a otra estrella) se marcan (#42): no se filtran, se etiquetan, porque la decisión sigue
   siendo por-slug. La marca distingue **tres** estados y no dos (#189): `◆` hay vista fechada de
@@ -144,9 +141,8 @@ def prioridad(slug: str) -> int:
 
 
 def triage_file(slug: str):
-    """Dónde vive el juicio: el registro VERSIONADO del sujeto (#51). Antes era
-    `build/<slug>/triage.json` —scratch gitignored—, así que en otra máquina (o tras limpiar
-    build/) el triage re-proponía todo lo descartado y el motivo se perdía con el archivo."""
+    """Dónde vive el juicio: el registro VERSIONADO del sujeto (#51) — en scratch gitignored, en
+    otra máquina (o tras limpiar build/) el triage re-proponía todo lo descartado sin el motivo."""
     return cfg.registro_path(slug)
 
 

@@ -1588,15 +1588,6 @@ def test_verif_rows_sin_hermano_no_es_cero_pares(tmp_path):
     assert lb.verif_rows(nota) is None
 
 
-def test_inline_verif_rows_detecta_el_schema_viejo_y_solo_en_su_seccion(tmp_path):
-    """#344 — detector del schema anterior a 1.165.0, nunca lector tolerante. Y mira SÓLO la
-    sección del bloque: una tabla de evidencia en el cuerpo no es la tabla de verificación."""
-    viejo = f"# ica\n\n| Paper | Postura |\n|---|---|\n\n{lb.VERIFY_HEADER}\n\n{_TABLA_344}\n"
-    assert len(lb.inline_verif_rows(viejo)) == 3
-    nuevo = _par_344(tmp_path).read_text(encoding="utf-8")
-    assert lb.inline_verif_rows(nuevo) == []
-
-
 def test_verif_summary_stated_compara_con_el_markdown_NORMALIZADO(tmp_path):
     """INV-148 — INV-81 cruzando archivos: la cabecera de la nota tiene que ser la que da la tabla
     del hermano. ⚠ Con el markdown normalizado (regla de método nº4): un fan-out que pone en negrita
