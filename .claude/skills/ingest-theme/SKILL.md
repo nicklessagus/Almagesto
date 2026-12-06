@@ -492,6 +492,10 @@ canónicos sin declarar nada, y ordena mejor que las citas globales. Es además 
 lo que ninguna keyword del tema alcanza — en ICA, la familia de **PCA con ruido** (el blanqueo), que
 un barrido por "independent component analysis" nunca ve.
 
+**Dedup por DOI, nunca por título** (`ident`/`dedup`): lo que no tiene DOI ni arXiv id vuelve
+**aparte, como no-deduplicable**, y cada registro acumula `found_in` —la procedencia **enruta**, la
+lente **decide**—. Citas que el backend no publica se muestran **`?`, no `0`**.
+
 Todo esto **propone**; no clasifica. Lo no-astro va al **triage** como candidato (INV-24: core
 sigue siendo función de `(paper, lente)`), y `--resolve` propone una URL sin tocar `sources:`.
 

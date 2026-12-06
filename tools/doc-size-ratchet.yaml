@@ -44,8 +44,8 @@
 #     parseadas, o una entrada sin `- fecha:` se anida en la anterior y la firma se pierde en
 #     silencio (pasó con #345: 44 `ancla:`, 43 entradas).
 medido_en: "2026-12-06"
-techo_lineas: 1236
-techo_bytes: 91946
+techo_lineas: 1096
+techo_bytes: 79286
 
 pendiente:            # aviso, no rojo: N subas firmadas dentro de una ventana móvil
   ventana_dias: 14
@@ -66,9 +66,9 @@ skills:               # techo en bytes por SKILL.md (#465); se ajusta como el de
   auditar: 18400
   find-contradictions: 21500
   ingest-star: 32266
-  ingest-theme: 52186
-  maintain: 34636
-  query-corpus: 6000
+  ingest-theme: 52456
+  maintain: 34677
+  query-corpus: 6342
   setup: 15300
   test-hypothesis: 15700
   verify-citations: 56229
@@ -217,6 +217,39 @@ crecimientos_skills:      # {fecha, skill, ancla, motivo, sale, techo_bytes} por
       Nada: son las dos claves del fence regenerado, que no se puede recortar a mano sin romper el
       test que lo compara con el generado.
     techo_bytes: 56229
+
+  - fecha: "2026-12-06"
+    skill: ingest-theme
+    ancla: "#672"
+    motivo: >-
+      La sección de descubrimiento sale de CLAUDE.md (se inyecta en cada sesión) a su casa, el paso
+      0b de este skill; lo único que el skill no tenía era la regla de dedup (por DOI, nunca por
+      título; lo no-deduplicable aparte; `found_in` enruta y la lente decide) y las citas `?`.
+    sale: >-
+      De CLAUDE.md sale la sección entera de discover (~3,5 KB) y queda una línea; acá entran
+      cuatro líneas. Del skill no sale nada: el resto del paso 0b ya era la mecánica.
+    techo_bytes: 52456
+
+  - fecha: "2026-12-06"
+    skill: maintain
+    ancla: "#672"
+    motivo: >-
+      Las propiedades de `--drop-core` salen de CLAUDE.md a este skill, que ya las tenía salvo una:
+      la vista y la extracción no se tocan.
+    sale: >-
+      Nada del skill: es media línea en el párrafo de `--drop-core`; de CLAUDE.md sale el bullet.
+    techo_bytes: 34677
+
+  - fecha: "2026-12-06"
+    skill: query-corpus
+    ancla: "#672"
+    motivo: >-
+      La receta `split_fm` (qué papers tiene una estrella, sin `grep` sobre el frontmatter, #60)
+      sale de CLAUDE.md al skill donde se consulta; éste no la tenía.
+    sale: >-
+      Nada del skill: es la receta y su porqué en cuatro líneas; de CLAUDE.md salen la receta, el
+      porqué y la implementación de `method_key`.
+    techo_bytes: 6342
 
 crecimientos:
   - fecha: "2026-08-31"
@@ -887,5 +920,5 @@ crecimientos:
       La frase «el dato en otro lugar es un hallazgo: el localizador está mal», reemplazada por el
       caso. El resto no puede salir: es la salida de los dos casos en el contrato de consumo; el
       detalle (por qué no se marca el frontmatter, qué barre el lint) va al Apéndice A.
-    techo_lineas: 1236    # bajado en #671 (duplicados y mecánica de código)
-    techo_bytes: 91946
+    techo_lineas: 1096    # bajado en #672 (la mecánica de cada script a su casa)
+    techo_bytes: 79286

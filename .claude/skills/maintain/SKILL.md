@@ -141,7 +141,8 @@ Y el lint tiene la red del otro lado: **capas colgadas** (registro / `raw/pdfs` 
      `python scripts/triage.py <slug> --drop-core <bibcode> --reason "<motivo>"` (#112): persiste
      la exclusión del par (paper, sujeto) en las `decisiones` del registro versionado, borra PDF y
      `.txt`, borra la nota **sólo** si el paper no pertenece a otro sujeto y no tiene extracción
-     (si no, avisa por qué), re-apunta `pdf:`/`fulltext:` por verdad de disco (#217) y el
+     (si no, avisa por qué), no toca la vista ni la extracción, re-apunta `pdf:`/`fulltext:` por
+     verdad de disco (#217) y el
      clasificador lo respeta en cada corrida. Es el simétrico de `extra_core`; los pasos 2 y 3 de
      arriba a mano quedan para lo que ese comando avisa y no hace (wikilinks rotos, #132). Ajustar la
      lente (sub-modo D) sigue siendo la salida cuando el descarte es de una **clase** de papers, no

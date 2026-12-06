@@ -66,6 +66,19 @@ pueden llevar una fecha de medición ni un conteo de precisión
 `tests/test_verify_fanout.py`), y los relatos «Medido…» de `.claude/skills/` tienen techo exacto
 que sólo baja (`medido_skills` en `tools/doc-size-ratchet.yaml`, `tests/test_doc_size.py`).
 
+## Salieron de `CLAUDE.md` en #672 (reglas de escribir framework)
+
+- **El `(#N)` se escribe después de crear el issue (#292).** Red:
+  `tests/test_docs_ejecutables.py::test_todo_numero_de_issue_que_el_repo_cita_existe` contra
+  `tools/issues.json` (`tools/refresh_issues.py` por tanda, del template; en una instancia rehúsa, #517).
+- **`CLAUDE.md` tiene ratchet** (`tools/doc-size-ratchet.yaml`): **toda suba declara qué sale, o por qué
+  nada puede salir** (`sale:`, #465).
+- **Regla de método 4, del lado del código:** vale para `docs/trazabilidad.md`, `docs/contrato.md` y
+  cualquier tabla estampada, y **todo chequeo que mire texto de una nota normaliza el markdown
+  primero** (#168, #276, #283, #309).
+- **Regla 6, el aplicador:** comparte la definición de «bloque» con quien produce los pares (#222); la
+  red barata es **contar los pares antes y después y abortar si bajaron**.
+
 ## Al escribir código: las diez redes (regla permanente)
 
 Toda función nueva de `scripts/` **y de `tools/`** pasa por esto **antes de cerrar el issue**; la 6
@@ -149,6 +162,9 @@ no verde. Detalle y ratchets en `tests/README.md`; el resumen operativo:
     dominante — **el fix se escribe contra el caso medido y no contra la relación que lo contiene**
     (45 de 100 en un tramo, ~50 en otro, 32 en el último). Su primer hallazgo fue una segunda
     implementación de `txt_slug`, idéntica línea por línea.
+
+    **Y todo issue —al reportarlo y al cerrarlo— contesta «¿quién más lleva esta regla?» (#409)**:
+    `--check` en 0 **no alcanza** si nadie enumeró; firmar en `portadores.yaml` es framework.
 
 Las 2, 5, 7, 8 y 10 corren solas en tier 0; la 1 y la 9 son a pedido (cuestan minutos). El motivo de la
 regla: en la sesión que la produjo, los bugs los encontraron agentes leyendo el código, no la suite

@@ -1176,7 +1176,22 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   del PDF de otra fuente) y la chequea el cosechador contra los mismos tres testigos; lo que queda
   acá es lo que no se pudo estructurar. La propuesta lista para pegar sale de
   `harvest_views.py <slug> --propose-pdf-leido`, que **propone y no escribe** (la extracción es
-  versionada y no regenerable, #311).
+  versionada y no regenerable, #311): entre `publisher` y `ads` **no elige** (#296), decide por la
+  **cláusula** que el ancla matcheó, con negación simétrica y `web` como clase, y **cruza el disco**
+  (saltea la nota sin PDF) antes de proponer. `replace_pdf` **avisa al firmar** cuántas líneas
+  quedaron diciendo preprint; avisa y no reescribe.
+  ⚠ **`pdf_leido` son dos ejes (#456):** `documento` = qué hay en disco (lo verifican los tres
+  testigos) y `leido` = de qué se construyó la vista (opcional; su testigo es la firma
+  `pdf_reemplazo`, #441). En un PDF **reemplazado** divergen: la vista es anterior al reemplazo y sus
+  localizadores son del documento viejo (como marca `_paginacion`, #436).
+  **Cobrarla no re-cosecha la vista: `harvest_views.py <slug> --restamp-salvedades [--paper <bib>]
+  [--dry-run]` (#453)** — `--force` **re-fecha la lectura** (#395). No toca `vistas[]` ni la prosa;
+  rehúsa el bloque con prosa ajena. La salvedad estructurada lleva **`evidencia`** (lo que el lector
+  vio; el JSON es su registro, #311). **Cruza el disco antes de escribir** (el JSON puede ser más
+  viejo que la nota): rehúsa la nota nombrándola, avisa la chequeada que dejó de serlo y **migra** el
+  bloque pre-#213. **Una salvedad en prosa ya escrita no se pierde** —agregar pasa; reescribirla y
+  borrarla se rehúsan; borrar una `⚙ verificada` pasa avisando; el bullet que se **estructuró** no es
+  un borrado (su texto sigue en `evidencia`).
 - **Artefacto reusado entre slugs sin chequear su versión, y pasada de red que nunca corrió**
   (#297): el reuso D-18 (copiar el PDF que ya estaba bajo otro slug) es correcto y se conserva, pero
   importa a un sujeto nuevo un archivo cuya **antigüedad nadie chequeó**; y la salida natural —«si

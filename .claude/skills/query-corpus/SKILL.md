@@ -19,6 +19,11 @@ usar `test-hypothesis`).
    en el **cuerpo, citado** — leelo antes de responder "no hay dato". Y si el eje está en disputa, la
    respuesta completa está en el **`## Inventario por eje`** (#72): ahí figura qué dice cada paper,
    con su método. La bóveda **no adopta** un valor; reportá el estado de la literatura igual.
+   **Qué papers tiene una estrella (#60): `split_fm`, nunca `grep`/`awk`** —las listas conviven en
+   bloque y en flow style, y el texto confunde `GJ 71` con `GJ 710`—:
+   ```bash
+   python -c "import sys,glob;sys.path.insert(0,'scripts');import lib_config as c;[print(f) for f in sorted(glob.glob('vault/wiki/papers/*.md')) if '<nombre>' in (c.split_fm(open(f,encoding='utf-8').read()).get('stars') or [])]"
+   ```
 
 2. **Si hace falta el texto**, grep sobre el texto completo local:
    ```bash

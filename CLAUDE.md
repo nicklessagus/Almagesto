@@ -82,12 +82,9 @@ por merge; editarlos en la instancia **da conflictos**. En la instancia sólo se
 (#377)**: anotá el nº en `vault/STATUS.md`/`log.md` y seguí; la instancia **no commitea framework**.
 *(En el repo template mismo, editar framework **es** la tarea.)*
 
-**Y todo issue —al reportarlo y al cerrarlo— contesta «¿quién más lleva esta regla?» (#409).** El
-issue nombra **la regla**, no sólo el síntoma (el fix contra el caso es la familia de defectos más
-grande del repo), y antes de cerrarlo se enumeran los portadores con
-`python tools/carriers.py --propose <mod>.<simbolo> --patron '<re>'` — `--check` en 0 **no alcanza**
-si nadie enumeró. Firmarlos en `tools/portadores.yaml` es **framework**: desde una instancia el
-hallazgo va al issue del template con la salida pegada.
+**Y todo issue nombra la regla, no el síntoma, y enumera quién más la lleva (#409)**:
+`python tools/carriers.py --propose <mod>.<simbolo> --patron '<re>'`; desde una instancia, la salida
+va pegada al issue del template.
 
 ## ⛔ Frontera dura — la bóveda es SÓLO bibliografía (regla #0, no negociable)
 
@@ -180,16 +177,11 @@ backlog; uno inventado se lee como verdad.
 > (`github.com/nicklessagus/Almagesto/issues`) tiene el caso y la medición; `docs/contrato.md`, el
 > invariante; `docs/mediciones.md`, la evidencia. **El issue se crea antes de escribir su número
 > (#292):** el `(#N)` escrito antes se lo lleva el issue siguiente: trazabilidad **mal atribuida**.
-> Red: `tests/test_docs_ejecutables.py::test_todo_numero_de_issue_que_el_repo_cita_existe` contra
-> `tools/issues.json` (`tools/refresh_issues.py` por tanda, **del template**: en una
-> instancia rehúsa, #517).
 
 **Criterio de admisión a este archivo (#465): entra la regla que un agente necesita antes de
 escribir o correr algo en cualquier sesión de una instancia.** Lo que sólo hace falta al escribir
 código del framework va a `docs/desarrollo.md`; el catálogo por categoría, a `docs/lint.md`; la
-mecánica de una operación, a su skill; el porqué largo, al issue y a `docs/mediciones.md`. Se
-inyecta entero en cada sesión, así que el ratchet (`tools/doc-size-ratchet.yaml`) exige que **toda
-suba declare qué sale, o por qué nada puede salir** (`sale:`).
+mecánica de una operación, a su skill; el porqué largo, al issue y a `docs/mediciones.md`.
 
 ### stars/
 
@@ -256,32 +248,14 @@ declaran en `methods`; `—` = *ninguno en este corpus lo declara*, afirmación 
 sección declara su alcance (D-34). ⚠ **No** espeja `methods_applied.literature` (sin clave de join):
 llenarla a mano publicaba **huecos falsos**.
 
-El motivo (#60): un bloque ```dataview``` le muestra a un agente **la query, no sus resultados**. El
-equivalente determinista parsea el frontmatter con el mismo parser que el tooling
-(`lib_config.split_fm`), desde la raíz del repo:
+**El frontmatter se consulta con `lib_config.split_fm`, nunca con `grep`/`awk` (#60)** (receta en el
+skill `query-corpus`): un bloque ```dataview``` le muestra a un agente la query, no sus resultados.
 
-```bash
-# papers de una estrella (equivale al roll-up `## Papers`); con `fm.get('methods')` en el print,
-# los métodos DE esos papers (no todo paper que use el método)
-python -c "import sys,glob;sys.path.insert(0,'scripts');import lib_config as c;[print(f) for f in sorted(glob.glob('vault/wiki/papers/*.md')) if '<nombre>' in (c.split_fm(open(f,encoding='utf-8').read()).get('stars') or [])]"
-```
-
-**No uses `grep`/`awk` sobre el frontmatter para esto.** Las listas conviven en **bloque** y en
-**flow style** (`stars: [tau Cet]`, como la deja `merge_frontmatter_list`), y el matcheo textual
-confunde `GJ 71` con `GJ 710`; `split_fm` compara por elemento.
-
-**El roll-up compara `methods` por clave normalizada, no por string exacto (#243):** `casefold` +
-NFKD + `[^a-z0-9]+ → -` (`lib_config.method_key`), compartida por roll-up y lint — el campo lo puebla
-un LLM con vocabulario abierto (`PCA`/`pca`) y el string crudo subdeclara el universo. Se
-normaliza al **comparar**, nunca al escribir (la grafía del extractor es información). Los
-**sinónimos** (`gls` / `periodograma-gls`) **no** se juntan solos: es juicio, va a un backlog que
-propone y no aplica.
-
-⚠ **El roll-up de métodos linkea `[[método]]` sólo si la nota existe —por stem **o por `aliases`**
-del concepto (#245)— y si no, lo estampa como código**: las notas de `concepts/methods/` las crea
-`ingest-theme`, otra operación, y el link incondicional dejaba wikilinks rotos bloqueantes. El lint
-lo reporta como backlog *«`methods` sin página destino»* (a diferencia de `thesis_links`, que
-bloquea: ése lo crea la misma operación que lo siembra).
+**El roll-up compara `methods` por clave normalizada (#243)**: se normaliza al **comparar**, nunca
+al escribir (la grafía del extractor es información); los **sinónimos** no se juntan solos.
+**Linkea `[[método]]` sólo si la nota existe (#245)** —si no, backlog *«`methods` sin página
+destino»*—, a diferencia de `thesis_links`, que **bloquea**: ése lo crea la misma operación que lo
+siembra.
 
 #### Disputas (`disputes`, a nivel nota, con posiciones explícitas — #71)
 
@@ -313,16 +287,9 @@ sin exportación deja el campo **VACÍO** — un hueco es correcto, una cita inv
 la exportación del sitio del venue (JMLR, NeurIPS, PMLR) (#484): la pega una persona, así que exige
 `bibtex_url`** y no se re-baja. El lint **bloquea** el `bibtex` sin `bibtex_source` y reporta el
 drift frontmatter ↔ exportación, y `pages` contra Crossref (#593).
-**Y el hueco se declara: `sin_bibtex: <motivo>` + `bibtex_accessed` del intento (#467)**; lo estampa
-`fetch_bibtex` y **lo borra** al cerrarse. ⚠ Antes de declararlo pregunta si el DOI existe, en **dos
-etapas** (#466), y a **HAL**, que propone el bloque y no lo escribe (#505).
-**Y se pide en la forma en que se pega: un bloque que no se pega no está cerrado (#471/#473).** ADS
-se pide con `journalformat: 3` (sin macros AASTeX). **No se post-procesa** (sería redactar la
-cita), y **cada forma de no pegarse declara su consecuencia** (`cfg.BIBTEX_NO_PEGABLE`, #473):
-`pendiente` se re-baja · **`descartable` NO se guarda** y la cascada sigue (el cascarón sin
-`author`/`editor`/`title` imprime una cita **VACÍA**) · `residuo` se **nombra** y no se re-baja. ⚠ La
-**clave de cita repetida** entre dos notas se **nombra y no se toca** (backlog): `bibtex` saltea la
-segunda **en silencio**.
+**Y el hueco se declara: `sin_bibtex: <motivo>` (#467).** **Se pide en la forma en que se pega y
+no se post-procesa** (sería redactar la cita, #471/#473); la clave de cita repetida se nombra y no se
+toca. Cascada, formas no pegables y sus consecuencias: `docs/lint.md`.
 
 ⛔ **Toda nota de paper pertenece a alguna ENTIDAD (D-23).** Al menos uno de `stars`,
 `thesis_links` o `methods` poblado; sin ninguno la extracción pagada queda invisible para todo
@@ -362,30 +329,10 @@ verificadas (#213)** — no llevan `[[bibcode]]`, así que `verify-citations` no
   tira). El chequeo que **no pudo correr** sale **no evaluable con su motivo** (D-43).
 - Todo lo demás va en su **propio bloque**, marcado *«⚠ NO VERIFICADAS — juicio del extractor»*.
 
-**`pdf_leido` son dos ejes (#456): `documento` = qué hay en disco (lo verifican los tres
-testigos) y `leido` = de qué se construyó la vista** (opcional; su testigo es la firma
-`pdf_reemplazo`, #441). En un PDF **reemplazado** divergen: la vista es anterior al reemplazo y sus
-localizadores son del documento viejo (como marca `_paginacion`, #436).
-
-**Y la que dice qué documento hay en disco se cruza contra el disco (#449):** marca de arXiv del
-`.txt`, firma `pdf_reemplazo` y `pdf_source` son tres testigos. Lo levanta el lint (backlog: cuál
-mitad está mal lo decide quien lee) y `replace_pdf` **avisa al firmar** cuántas líneas quedaron
-diciendo preprint; avisa y **no reescribe**. **El ancla es el documento, no la palabra** (frases
-que predican sobre el archivo; frontmatter, `SECCIONES_ESTAMPADAS` (#214) y bloques que nombran otro
-`[[bibcode]]` quedan afuera; unidad = **bloque**, #224). **La salida es emitirla estructurada
-(`pdf_leido`, #452)**; la categoría del lint queda como **residuo**. Propuesta lista para pegar:
-`harvest_views.py <slug> --propose-pdf-leido` — **propone y no escribe** (#311), entre `publisher` y
-`ads` **no elige** (#296), decide por la **cláusula** que el ancla matcheó, con negación simétrica,
-`web` como clase, y **cruza el disco** y saltea la nota sin PDF antes de proponer.
-**Cobrarla no re-cosecha la vista:
-`harvest_views.py <slug> --restamp-salvedades [--paper <bib>] [--dry-run]` (#453)** — `--force`
-**re-fecha la lectura** (#395). No toca `vistas[]` ni la prosa; rehúsa el bloque con prosa ajena. ⚠ La
-salvedad estructurada lleva **`evidencia`** (lo que el lector vio; el JSON es su registro, #311).
-**Y cruza el disco antes de escribir** (el JSON puede ser más viejo que la nota): rehúsa la nota
-nombrándola, avisa la chequeada que dejó de serlo y **migra** el bloque pre-#213. **Regla
-estructural y simétrica: una salvedad en prosa ya escrita no se pierde** —agregar pasa; reescribirla
-y **borrarla** se rehúsan; borrar una `⚙ verificada` pasa avisando; el bullet que se **estructuró**
-no es un borrado (su texto sigue en `evidencia`).
+**La que dice qué documento hay en disco se emite `pdf_leido` y se cruza contra el disco
+(#449/#452):** `harvest_views.py <slug> --propose-pdf-leido` la propone y no escribe;
+`--restamp-salvedades` (#453) la cobra sin re-cosechar la vista (mecánica en `docs/lint.md`).
+**Una salvedad en prosa ya escrita no se pierde** (reescribirla o borrarla se rehúsa).
 
 **La lectura puede retractar el reclamo que la trajo: `refuta: [<sujeto>]` (#212)** —único canal
 en esa dirección (típico: **polisemia**)—. El cosechador **registra y propone, no aplica**: deja
@@ -420,12 +367,9 @@ canónica** y los bibcodes viejos viven en `versions[]`; el lint bloquea el dupl
 resultados distintos»* se declara en **prosa o en `salvedades`**. ⚠ **El alias de `versions[]` NO
 se vuelve a bajar** (D-19): lo filtran los dos fetchers, junto con los descartes de curación.
 
-El ciclo se resuelve con `python scripts/make_notes.py --rename-paper VIEJO NUEVO`: mueve la nota y
-sus artefactos (`raw/pdfs/`, `raw/fulltext/` **y la extracción** — #228/#374: la identidad de una
-extracción es el `bibcode` **de adentro**), **re-estampa la cabecera y re-apunta `pdf:`/`fulltext:`
-por verdad de disco (#356)**, deja `bibstem` en `null`, agrega el alias —con `--fix-key` no: la clave
-vieja era ERRÓNEA y el rastro va al `log` (#355)— y **reescribe los wikilinks de toda la bóveda**.
-Alcance declarado: `vault/`.
+El ciclo se resuelve con `python scripts/make_notes.py --rename-paper VIEJO NUEVO` (mueve nota,
+artefactos y extracción y reescribe los wikilinks de `vault/`; con `--fix-key` la clave vieja era
+errónea y no queda como alias, #355).
 
 **El duplicado sin `doi` ni `arxiv_id` lo reporta otra categoría (#216, backlog)**, por el
 **arranque del `## Abstract` verbatim** normalizado. **No se deduplica por título**, y **reporta,
@@ -551,10 +495,7 @@ typo aborta la cadena y el lint lo nombra.
 linea|pagina|seccion` (default `linea`) y **`alcance`** (qué entró; obligatorio si la unidad no es
 la línea), **en `sources:` o en `extra_core` (#382)** — sin `alcance`, el chequeo de completitud no
 distingue un recorte deliberado de una omisión. Eje distinto del `txt:`/`pdf:` de #117.
-**Se re-sincronizan: la autoridad es la config (#312):** `make_notes.py --restamp-alcance`; el lint
-reporta el desfasaje. **Y llegan al extractor (#241):** `extraction_prompt` ramifica por
-`unidad_cita` (índice primero, `alcance` pegado textual sin ampliarlo —lo de afuera se declara en
-`salvedades`—, `conclusiones` vacío, cita **por página**; sin `alcance` dice *«NO DECLARADO»*).
+Se re-sincronizan desde la config (#312) y llegan al extractor (#241).
 
 ### concepts/
 
@@ -680,19 +621,12 @@ con valor → ése · `null` → no acota). El registro guarda el **resuelto** y
 **El tema de método que no lo declara recibe un aviso (#351)** —probe y backlog del lint—: con
 `database:astronomy` heredado la puerta fundacional **no abre nunca**. Sólo aviso: un `null`
 **declarado** lo calla.
-**La re-clasificación del tema va sobre el corpus completo, no sólo sobre la query directa
-(#455)** —la segunda pasada por fecha (#79) y el chaining clasifican con la lente global—: corre
-después de todo lo que suma registros y **antes** de la exclusión declarada (#112); **`relevant:
-True` con `puertas: []` es un estado IMPOSIBLE** para un tema con faceta propia y se reporta.
 **El preview de un tema se corre con esa lente (#208):**
 `python scripts/query_ads.py <slug> --theme --probe` —con la global el veredicto es el opuesto—.
 Cada fila lleva **por qué puerta entró**; con un slug inexistente o sin `facet:`, **rehúsa**.
 **El probe dice por qué quedó afuera cada no-core (#289):** *sin la faceta propia* (apretala) vs
 *pasa la faceta y muere en la puerta* (`extra_core` o `fundacional_min_citas`); el segundo bloque es
 de donde sale `extra_core`.
-**El delta de re-clasificación de un tema también (#447):** `query_ads.py <slug> --theme
---dry-run` y la *Lente desincronizada* del lint aplican la regla del tema (`cfg.theme_core`) y
-eximen la curación **por bibcode**.
 **Para una estrella la query también se deriva (#248): `python scripts/query_ads.py <slug>
 --probe`** — la tipeada a mano no expande variantes de espaciado ni alias, y el universo
 previsualizado no es el ingestado.
@@ -701,8 +635,6 @@ previsualizado no es el ingestado.
 en el registro** —lo único que distingue **sin leer** un fundamento de una aplicación astro—. Con eso
 `triage.py <slug> --prioridad` agrupa los core por política y el recorte de lectura se decide **una
 vez** (`--extraccion subconjunto --reason`). Lista vacía = no es core; el campo existe siempre.
-**`manual` es la procedencia de la curación y la escriben las dos ramas del merge de `extra_core`
-(#303)**; el `via` del registro es siempre el **declarado** en la config.
 
 ⚠ **`fundacional_min_citas` no tiene default** (depende del campo): sin declararlo la puerta 2 **no
 abre** y el motivo va a `why_excluded`. **Compara contra el contador de ADS (#357)**, que en otra
@@ -710,46 +642,14 @@ disciplina mide cuánto lo cita astro; el probe muestra el rango y avisa. *(Abie
 `docs/decisiones-abiertas.md`.)*
 
 **La puerta 1 («lo cita tu corpus») propone, no clasifica**: alimenta los candidatos del triage
-con `via: citado-por-corpus`, nunca marca core (INV-24). La sostiene `scripts/citation_index.py`
-(índice invertido obra→citadores, lookup **offline**, vive en `build/`), que se construye aparte. Los
-backends fuera de ADS son `scripts/search_arxiv.py` (⚠ `ingest_theme.py` no lo corre solo: lo alcanza
-`discover.cascade`, paso manual del skill —`discover.py --theme <slug>`—, #144) y
-`scripts/openalex.py` (lo usa `citation_index`); los tres normalizan al **mismo schema de registro**
-que `query_ads.to_record`, fijado por `tests/test_backends_schema.py`.
+con `via: citado-por-corpus`, nunca marca core (INV-24).
 
 ### Descubrimiento multi-backend y anclado (`scripts/discover.py`, #104)
 
-**Un tema de método no se descubre con un solo buscador** (medido: el canon de ICA/BSS está en ADS
-0/8, arXiv 0/8, OpenAlex 8/8). `discover.py` corre la cascada y **propone**; nunca clasifica.
-
-- **La cascada** (`cascade`, CLI `discover.py --theme <slug>`) corre **los tres** y mergea; cada
-  backend recibe la query **en su idioma**: ADS el Solr de `query:`, arXiv los términos de
-  `aliases:`, OpenAlex el `topic:`. **Declará `topic:` en `themes.yaml`** (inferido del `title`
-  en castellano no matchea la taxonomía inglesa). **`topic:` acepta una lista (#293)**, buscada en
-  OR (`topics.id:T1|T2`). ⚠ `ingest_theme.py` no corre la cascada solo: es el paso 0b del skill.
-- **La cobertura distingue tres estados** (`print_cobertura`): corrió con N, **FALLÓ** y **NO
-  CORRIÓ** con motivo. **El anclaje también, con fila `anclaje` en el registro; y el lint reporta
-  el tema off-ADS/mixto cuya cascada nunca corrió, corrió vacía o con backends caídos (#361).** Citas
-  que el backend no publica se muestran **`?`, no `0`**. **`--topics` declara sus dos ceros
-  (#290)**: «la taxonomía no tiene nada parecido» vs **FALLÓ**.
-- **Dedup por DOI, nunca por título** (`ident`/`dedup`); lo que no tiene DOI ni arXiv id se devuelve
-  **aparte, como no-deduplicable**. Cada registro acumula `found_in`: la procedencia **enruta**, la
-  lente **decide**.
-- **Rankear sin filtro estructural amplifica, no filtra**: `topics` antes de `seed`.
-- **Descubrimiento ANCLADO** (`anchored_records`) — el de más apalancamiento: las **referencias de
-  la mitad astro del propio tema**, rankeadas por cuántos papers las citan (la puerta 1 para un tema
-  **nuevo**).
-- **La cola especialista se alcanza con `seed_terms`** (slice de texto por término dentro del topic,
-  #107): canje cobertura ↔ costo de triage, **opt-in** por tema; avisa por término. **El aviso manda
-  subir una perilla que existe y el slice se pagina (#294):** `rows_por_termino` (campo del tema y
-  flag `--rows-por-termino`). **El filtro por topic se decide por término, con el conteo, y se
-  declara (#293).** Capítulos, actas y papers sin los términos del tema van por curación a mano,
-  registrando **por qué** (`extra_core` con `via`/`motivo`, o `sources`).
-- **Encontrar ≠ conseguir** (`resolve_pdf`): la cascada del archivo es **OpenAlex → Unpaywall →
-  Europe PMC → HAL → arXiv por título EXACTO** (#313/#358/#505) y **propone una URL y para** (no reescribe un
-  `pending:` ni edita `sources:`). **El carril ADS de `fetch_pdf` la recorre entera al agotar los
-  `esource` (#358)** y el residuo distingue «sin copia libre» de «bloqueada» (`estado`). Nunca por
-  título **aproximado**; el motivo enumera **lo consultado**.
+**Un tema de método no se descubre con un solo buscador:** `discover.py --theme <slug>` corre ADS,
+arXiv y OpenAlex (declará `topic:` en `themes.yaml`), deduplica **por DOI, nunca por título**, y
+**propone; nunca clasifica**. `ingest_theme.py` no la corre solo: es el paso 0b de `ingest-theme`,
+donde vive la mecánica (cobertura, anclaje, `seed_terms`, `resolve_pdf`).
 
 ### Ingest (una fuente → cascada de páginas)
 
@@ -912,11 +812,9 @@ lo regenerable, el registro guarda lo que no lo es.** Secciones:
 
 - **`descubrimientos`** — lo que trajo la cascada de `discover`, **con sus identificadores** (#231).
 - **`busquedas`** — una entrada por corrida, **acumulativo** (D-28: el universo es la **unión**; cada
-  entrada distingue `n_nuevos` de `n_ya_estaban`). La escribe `query_ads`: `fecha`, `query` efectiva,
-  **`fq`** resuelto (#238/#295; la pantalla lo imprime SIEMPRE con procedencia, #354), `rows` y
-  **`traidos`** (#458: ADS topea en 2000 por request y `query_ads` **pagina**), `n_found`, `n_total`,
-  `n_core`, `n_candidates`, `n_dropped`, `truncated`, `almagesto_version`, **`bibcodes`** y
-  **`lente`** (contra lo que se detecta la lente desincronizada).
+  entrada distingue `n_nuevos` de `n_ya_estaban`). La escribe `query_ads`, con el `fq` resuelto
+  (#238/#295) y la `lente` (contra la que se detecta la lente desincronizada); campos en
+  `docs/operacion.md`.
 - **`cadena`** — qué pasos corrieron, con fecha, versión, `via: orquestador|suelto` y escotillas;
   **cada script se estampa a sí mismo** (D-57) y el lint **nombra el paso** donde se cortó — ⚠ **sólo
   para ESTRELLAS** (AUD-209): el orden de un tema depende de su `source`.
@@ -943,10 +841,7 @@ Toda decisión de curación deja registro **versionado**, en los cuatro casos:
 que el clasificador ignora en silencio es peor que no tomarla. Propiedades del carril:
 - **El carril es `sujeto`, no global**: la exclusión es del par `(paper, sujeto)`.
 - **El paper excluido queda VISIBLE**, con `via: manual-drop` y el motivo en `why_excluded`.
-- **Los artefactos se borran** (PDF y `.txt`; si quedan, #108 los reporta para siempre). **En la nota que se conserva, `drop_core` re-apunta
-  `pdf:`/`fulltext:` por verdad de disco (#217).** **La vista y la extracción no se tocan** (el lint
-  dice que ya no hay contra qué re-verificar). La **nota** se borra **sólo si el paper no pertenece a
-  otro sujeto Y no tiene extracción**. Los `[[wikilink]]` rotos **no se reparan** (#132).
+- **Los artefactos se borran**; la nota, sólo si no es de otro sujeto ni tiene extracción (mecánica en `maintain`).
 - **El diff de re-clasificación lo respeta** (`lens_diff_offline`, `reclass_diff`).
 
 INV-24: core es `f(paper, lente)` **módulo curación declarada** —motivo obligatorio, fechada,
@@ -962,10 +857,9 @@ PDF que cierra un `pending_source` no necesita `via` propio.
 **Lo declarado se cruza contra su `doi` o la primera página del PDF al ingestar (`check_sources`,
 #353):** autor/año desmentidos por Crossref **bloquean**, el resto es backlog; no reescribe `sources:`.
 **Cuando el equivocado es el catálogo se firma, no se corrige el dato correcto (#463):
-`metadata_revisada: [{campo, declarado, catalogo, motivo, fecha}]`**, que
-`check_sources.py <slug> --firmar <key> --campo <c> --motivo "<por qué>"` imprime listo para pegar.
-**El drift `bibtex` ↔ frontmatter (#397) lleva la misma firma, en la nota** (#483), vía
-`fetch_bibtex.py --paper <bib> --firmar --campo <c> --motivo`. **Cubre un estado, no un campo:** si
+`metadata_revisada: [{campo, declarado, catalogo, motivo, fecha}]`** (`check_sources.py --firmar`);
+el drift `bibtex` ↔ frontmatter lleva la misma firma en la nota (`fetch_bibtex.py --firmar`, #483).
+**Cubre un estado, no un campo:** si
 `declarado` o `catalogo` cambian, vuelve; la firma vieja o rota **no se ignora** (D-4, #71).
 
 **El carril off-ADS tiene salida hacia la ingesta** (#111): `python scripts/triage.py <slug>
@@ -974,13 +868,8 @@ PDF que cierra un `pending_source` no necesita `via` propio.
 Ninguno escribe `themes.yaml`.
 
 ### Append (plegar UNA fuente puntual a una entidad existente — skill `append-knowledge`)
-El usuario trae **una fuente concreta** (bibcode ADS, PDF local o URL) para una ficha/concepto que
-**ya existe**: plomería mínima según el tipo (bibcode → `extra_core` + cadena idempotente; off-ADS →
-item en `sources:` + `ingest_theme.py`, o `fetch_web`/`make_notes --web`), extracción enfocada en el
-eje del destino, síntesis a la nota viva (rige la regla de poda y `disputes`) y cierre estándar
-(autosuficiencia + verify-citations + lint + log). **No crea entidades** (eso es Ingest) **ni barre
-por query lo nuevo** (eso es Mantenimiento/refrescar); un dato suelto sin fuente citable no entra
-(regla #0). Detalle en el skill.
+Una fuente concreta para una ficha/concepto que **ya existe**: plomería mínima, extracción enfocada,
+síntesis y cierre estándar. **No crea entidades ni barre por query lo nuevo**. Detalle en el skill.
 
 ### Query / hipótesis (pregunta → respuesta; archivar SÓLO si el usuario lo pide)
 1. Para búsqueda general o test de hipótesis: `grep` sobre `vault/raw/fulltext/`, leé los hits, sintetizá
@@ -1063,26 +952,14 @@ no se verifican contra papers (su consistencia la chequea el lint). El lint repo
 conceptos e hipótesis sin ninguna cita.
 
 ### Auditoría de una FICHA (skill `audit-note`)
-**El eje que ninguna otra capa mira: ¿esta ficha dice la verdad y se sostiene sola?** (el lint mira
-estructura, `verify-citations` claim ↔ su fuente, `find-contradictions` claim ↔ claim, `auditar` el
-framework). **Cuándo:** a pedido explícito, **nunca** como paso de cierre — es caro por diseño.
-**Qué hace:** siete frentes en paralelo —estándar de la nota (con la prueba de *escribir el
-pseudocódigo desde la nota y anotar dónde se traba*), la nota contra sí misma, integridad del
-artefacto, aritmética, cadena de verdad, coherencia con el mundo declarado, y la nota contra su
-cadena—, cada uno declarando **su población**; barrera; corrección **serial** volviendo a la fuente;
-y **re-verificación de lo tocado** (#203). **Lo que no se pudo cerrar sale marcado en la nota** con
-la cuarta marca en línea (abajo), no en un reporte que se pierde.
+**¿Esta ficha dice la verdad y se sostiene sola?** A pedido explícito, **nunca** como paso de cierre
+(es caro); lo que no se pudo cerrar sale marcado en la nota con `⚠verificar en el PDF`. Detalle en el
+skill.
 
 ### Contradicciones (desacuerdo claim↔claim — skill `find-contradictions`)
-**Complementa Verify en el eje ortogonal:** Verify chequea claim ↔ **su propia** fuente;
-`find-contradictions` chequea claim ↔ claim **entre** fuentes (¿dos papers discrepan sobre el mismo
-hecho?). **Cuándo:** auditoría **explícita** (a pedido, o tras un ingest grande) — **no** es paso de
-cierre automático. **Qué hace:** barre un eje (estrella/parámetro o concepto), confirma cada desacuerdo
-candidato con un subagente por par (lee los **dos** fulltext, `real|aparente|no-concluyente` + cita de
-ambos lados) y **propone** disputas —`disputes` a nivel nota con posiciones explícitas (#71); si NEA
-arbitra, una posición es `{source: ground_truth}` y sigue siendo la verdad—,
-línea citando ambos `[[bibcode]]` para conceptos— que **el usuario aprueba** antes de escribir. Detalle
-en el skill.
+Claim ↔ claim **entre** fuentes (Verify mira claim ↔ su propia fuente). Auditoría **explícita**, no
+paso de cierre; **propone** `disputes` (#71) y **el usuario aprueba** antes de escribir. Detalle en el
+skill.
 
 ### Pasada de red (lo que cambia AFUERA — `scripts/sweep_external.py`)
 **Seis** caducidades se miran en **una sola pasada**: retracciones, correcciones, **versiones** (el
@@ -1091,17 +968,8 @@ preprint salió publicado, D-19), **snapshot web** (el modo más silencioso: ni 
 **El hallazgo de versiones sobrevive a la corrida (#298): `versions_disponible: <bibcode>`
 estampado en la nota** + backlog del lint con el `--rename-paper`; declara su población. ⚠ La nota
 con bibcode publicado que igual lee el preprint es backlog aparte.
-**Ese backlog se cierra con un comando (#436): `python scripts/replace_pdf.py <bibcode>
-<ruta.pdf> --source publisher --reason "<motivo>"`.** Copia a **todos** los slugs, re-extrae **sólo
-ese** `.txt` (`extract_fulltext --bibcode`), anula `eprint_version` y **emite el alcance de la
-re-verificación**. La extracción queda **marcada** `_paginacion` y se **re-pagina RELEYENDO el PDF**
-(`repaginate.py`, #494), nunca con la página que el `.txt` deduce. **Firma `pdf_reemplazo` en la
-nota, add-only, y avisa si el entrante tiene menos páginas (#437)** — avisa, no rehúsa.
-**Los slugs son la unión de PDF y `.txt` (#448).**
-**El reuso entre slugs (D-18) deja una pregunta hecha, no una respuesta (#297):** la línea del
-reuso declara `pdf_source`, fecha y que la antigüedad **no se chequeó** (con bibcode de revista,
-la cubre #298, #549; preprint y publicado no colisionan por DOI, #216); el detector se corre
-acotado con `sweep_external.py --bibcodes b1,b2` (no registra la pasada), y el lint lo levanta como backlog, junto con *«`_red.yaml` no existe»*.
+**Ese backlog se cierra con `replace_pdf.py` (#436)** (mecánica en `maintain`); el reuso entre
+slugs sin chequear su versión es backlog aparte (#297).
 **Reporta, no aplica solo — con una excepción nombrada** (AUD-206): **`retracciones`**
 (`check_retractions` estampa `retracted:` / `corrections:` **sin preguntar**: una fuente retractada
 citada rompe la frontera dura, y lo que escribe es metadata). Versiones y web proponen el comando,
@@ -1141,12 +1009,8 @@ corrección lista para pegar, #355).
 ### Mantenimiento (cuidar lo ya ingestado — skill `maintain`)
 **No crea entidades** (eso es Ingest); opera sobre estrellas/conceptos que **ya existen**. Sub-modos:
 **refrescar** (papers nuevos → re-sintetizar sólo lo nuevo), **borrar** y **renombrar** una entidad
-—`python scripts/entity.py delete|rename` (INV-19): las **ocho** capas de `CAPAS` (registro,
-ground-truth, `raw/pdfs`, `raw/fulltext`, extracción, nota, su hermano `.verif.md` (#344),
-`build/`) más la clave del YAML, dry-run sin `--yes` porque el registro es
-el único artefacto no regenerable. Lo que no hace solo lo **avisa**: no borra el paper compartido, no
-repara los `[[wikilink]]` rotos ni la nota que queda sin destino; del otro lado, el lint reporta las
-**capas colgadas** de un slug que ya no existe—, **re-clasificar** tras cambiar `relevance.facets`,
+—`python scripts/entity.py delete|rename` (INV-19, dry-run sin `--yes`; lo que no hace solo lo
+**avisa**)—, **re-clasificar** tras cambiar `relevance.facets`,
 **resolver el backlog del lint** (P_rot sin documentar, drift PDF↔disco, cobertura — los
 **huérfanos no**: son bloqueantes, se arreglan al cierre de la operación que los creó), y la
 **pasada periódica de red** (`python scripts/sweep_external.py`, toda la bóveda — la cadena de
@@ -1203,16 +1067,12 @@ explícita del template; una instancia no edita framework (#377). La numeración
 que siguen rigen **operaciones de bóveda** y por eso se quedan:
 
 4. **Un mapa que atribuye mal es peor que uno vacío**: el vacío se ve, la atribución falsa se lee
-   como verdad. Vale para `docs/trazabilidad.md`, `docs/contrato.md` y cualquier tabla estampada.
-   **Todo chequeo que mire texto de una nota normaliza el markdown primero** (#168, #276, #283,
-   #309).
+   como verdad.
 5. **Cuando dos mediciones no reconcilian y no se puede re-medir, se DECLARA la discrepancia**; elegir en silencio es cómo un documento empieza a mentir.
 6. **Fan-out para LEER, aplicador serial para ESCRIBIR, barrera antes de CONSUMIR — y lo escrito se
    RE-VERIFICA.** Dos correctores sobre el mismo bloque lo corrompen en cadena (#197) y derivar
    trabajo de una etapa que todavía corre deja hallazgos que no mira nadie (#199). **Un solo
    escritor, y una barrera antes de que algo consuma resultados.**
-   - **El aplicador comparte la definición de «bloque» con quien produce los pares (#222)**: la red
-     barata es **contar los pares antes y después y abortar si bajaron**.
    - **La cuarta cláusula (#203): el ciclo cierra en *corregir → re-verificar lo tocado*** — un
      aplicador no valida lo que aplica.
    - ⚠ **Y ese ciclo NO CONVERGE solo (#282):** la salida **no es aflojar el ancla** (#224): es
