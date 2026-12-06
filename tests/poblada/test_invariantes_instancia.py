@@ -217,26 +217,19 @@ def test_todo_paper_en_papers_lleva_tag_paper(instancia_real):
 
 
 def test_vocabularios_cerrados_en_todo_el_corpus(instancia_real):
-    """Barrido directo (no vía lint) de CADA vocabulario cerrado que CLAUDE.md documenta y que el
-    lint no valida con una categoría propia: `bearing` (supports/challenges/method), `relevance`
-    (high/medium/low), `confidence` (high/medium/low), `status` de planeta (siempre `confirmed`: es
-    lo único que `fetch_ground_truth.py` escribe — NEA sólo entrega planetas confirmados) y `source`
-    de las posiciones de una disputa (`ground_truth`, o ausente cuando la posición la sostiene un
-    `ref`). Un valor fuera de vocabulario en cualquiera de estos deja mudo el consumidor que lo lee
-    (el roll-up por `bearing`, el corte core/no-core por `relevance`, el árbitro de una disputa) sin
-    que el lint lo vea — por eso el chequeo es propio, no un espejo de una categoría existente."""
-    BEARINGS = {"supports", "challenges", "method"}
+    """Barrido directo (no vía lint) de los vocabularios cerrados del frontmatter: `relevance` y
+    `confidence` (high/medium/low), `status` de planeta (siempre `confirmed`: es lo único que
+    `fetch_ground_truth.py` escribe) y `source` de las posiciones de una disputa. Un vocabulario
+    que ya tiene definición en `scripts/` se IMPORTA, no se re-tipea (#668): la copia propia de
+    `DISPUTE_SOURCES` quedó en `{ground_truth}` cuando D-2 sumó `nea`/`simbad`."""
     RELEVANCES = {"high", "medium", "low"}
     CONFIDENCES = {"high", "medium", "low"}
     STATUSES = {"confirmed"}
-    DISPUTE_SOURCES = {"ground_truth"}
+    DISPUTE_SOURCES = lint.DISPUTE_SOURCES
 
     malos = []
     for p in cfg.note_paths(cfg.PAPERS):
         fm = cfg.split_fm(p.read_text(encoding="utf-8"))
-        b = fm.get("bearing")
-        if b is not None and str(b) not in BEARINGS:
-            malos.append((p.stem, "bearing", b))
         rel = fm.get("relevance")
         if rel is not None and str(rel) not in RELEVANCES:
             malos.append((p.stem, "relevance", rel))

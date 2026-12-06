@@ -5343,3 +5343,12 @@ hermano `.verif.md` se parsea una vez (antes seis), `lb.body_and_offset` (antes 
 cuatro copias del idioma cuerpo/offset y sale el retorno muerto `vista_solo_abstract` de
 `check_paper_reading_aids`. El mensaje de un registro con YAML roto nombra ahora el archivo en vez de
 `<unicode string>`.
+
+## #668 — el test de vocabularios cerrados importa `DISPUTE_SOURCES` (v1.415.67)
+
+Medido por el validador contra la Tesis: tier 1+2 de poblada, 1 falla en 77 —
+`test_vocabularios_cerrados_en_todo_el_corpus` rechazaba las 5 posiciones `source: nea` de
+`tau_ceti`, válidas desde D-2—. El test tenía su propia copia `{ground_truth}`, anterior a D-2;
+ahora usa `lint.DISPUTE_SOURCES`. Sale además su chequeo de `bearing` (schema retirado: el lint
+bloquea cualquier `bearing:`). `relevance`/`confidence`/`status` de planeta no tienen otra
+definición en `scripts/`.

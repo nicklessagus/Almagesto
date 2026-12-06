@@ -3319,11 +3319,16 @@
   {
    "number": 666,
    "title": "INV-169: dos modos o un modificador sin su modo se descartan en silencio (make_notes, triage, harvest_views)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 667,
    "title": "Lint: una lectura de config por corrida (290 s → ~130 s) y la población de corrections",
+   "state": "CLOSED"
+  },
+  {
+   "number": 668,
+   "title": "El test de vocabularios cerrados re-tipea DISPUTE_SOURCES y quedó viejo (D-2)",
    "state": "OPEN"
   }
  ]
