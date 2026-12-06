@@ -1073,6 +1073,7 @@ que siguen rigen **operaciones de bóveda** y por eso se quedan:
    RE-VERIFICA.** Dos correctores sobre el mismo bloque lo corrompen en cadena (#197) y derivar
    trabajo de una etapa que todavía corre deja hallazgos que no mira nadie (#199). **Un solo
    escritor, y una barrera antes de que algo consuma resultados.**
+   - **Red del aplicador, también del ad hoc (#222):** contá los pares antes y después; si bajaron, abortá.
    - **La cuarta cláusula (#203): el ciclo cierra en *corregir → re-verificar lo tocado*** — un
      aplicador no valida lo que aplica.
    - ⚠ **Y ese ciclo NO CONVERGE solo (#282):** la salida **no es aflojar el ancla** (#224): es

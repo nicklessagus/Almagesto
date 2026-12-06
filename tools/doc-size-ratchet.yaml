@@ -44,8 +44,8 @@
 #     parseadas, o una entrada sin `- fecha:` se anida en la anterior y la firma se pierde en
 #     silencio (pasó con #345: 44 `ancla:`, 43 entradas).
 medido_en: "2026-12-06"
-techo_lineas: 1096
-techo_bytes: 79286
+techo_lineas: 1097
+techo_bytes: 79398
 
 pendiente:            # aviso, no rojo: N subas firmadas dentro de una ventana móvil
   ventana_dias: 14
@@ -922,3 +922,14 @@ crecimientos:
       detalle (por qué no se marca el frontmatter, qué barre el lint) va al Apéndice A.
     techo_lineas: 1096    # bajado en #672 (la mecánica de cada script a su casa)
     techo_bytes: 79286
+  - fecha: "2026-12-06"
+    ancla: "#672"
+    motivo: >-
+      Devolución del validador al cerrar #672: la red de #222 (contar los pares antes y después y
+      abortar si bajaron) quedó sólo en `docs/desarrollo.md`, pero la necesita también un agente de
+      instancia que escribe un aplicador ad hoc, y la regla 6 vive en este archivo.
+    sale: >-
+      Nada: es una línea que vuelve tras el recorte de 20 KB de #671/#672; la mecánica de código
+      de la regla 6 sigue en `docs/desarrollo.md`.
+    techo_lineas: 1097
+    techo_bytes: 79398
