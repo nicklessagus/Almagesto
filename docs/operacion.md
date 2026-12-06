@@ -546,6 +546,7 @@ grafo lleno de nodos ajenos a la bóveda (reportes de lint de `outputs/`, README
    que un agente que abre el `.md` vea los resultados y no el código de una query. El plugin sólo
    hace falta si vos escribís queries propias en tus notas.
 
-La config compartible del vault se commitea (`vault/.obsidian/app.json`, `appearance.json`, etc.); lo volátil
-por máquina (`workspace.json`, `cache`) y los plugins de comunidad (`vault/.obsidian/plugins/`) están
+La config compartible del vault se commitea (`vault/.obsidian/app.json`, `core-plugins.json`,
+`community-plugins.json`, `graph.json`); lo volátil por máquina (`workspace.json`, `cache`), el
+gusto personal (`appearance.json`, #665) y los plugins de comunidad (`vault/.obsidian/plugins/`) están
 gitignored — instalá Dataview desde Obsidian (paso 2 de arriba).

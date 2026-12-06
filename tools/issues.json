@@ -3310,6 +3310,11 @@
    "number": 664,
    "title": "Borrar el Apéndice A de operacion.md: el porqué largo vive en el issue",
    "state": "OPEN"
+  },
+  {
+   "number": 665,
+   "title": "vault/.obsidian/appearance.json está versionado vacío y Obsidian lo ensucia solo: es preferencia personal, va al .gitignore",
+   "state": "OPEN"
   }
  ]
 }

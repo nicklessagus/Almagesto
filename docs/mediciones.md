@@ -5299,3 +5299,11 @@ la fecha del «Hallazgo para la bóveda» (#599), mudados a `CLAUDE.md` § Front
 encontrados en el apéndice: 8 (ancla de fuente sobre el `.txt`, `triage --migrate`,
 `classify_offline`, confirmar con `grep` en vez del PDF, entre otros). `operacion.md`: 2433 → 551
 líneas.
+
+## #665 — `appearance.json` sale del índice (v1.415.64)
+
+Lo midió la Tesis: Obsidian reescribe `vault/.obsidian/appearance.json` (`{"showRibbon": true}`,
+el default) con la app abierta, y `git checkout` no lo deja limpio. De los 5 archivos versionados
+de `vault/.obsidian/`, sólo ése es por-persona (era `{}` en el template). El comentario del
+`.gitignore` listaba además como commiteados `plugins/`, `snippets/`, `themes/` y `hotkeys.json`:
+`plugins/` ya estaba ignorado y los otros tres no existen; ahora lista los cuatro reales.
