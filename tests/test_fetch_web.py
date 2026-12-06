@@ -131,7 +131,7 @@ def test_main_idempotente_reusa_fecha_del_snapshot(toy_vault, fake_defuddle, mon
 
 
 def test_main_no_note(toy_vault, fake_defuddle, monkeypatch):
-    assert run_main(monkeypatch, [*ARGS, "--no-note"]) == 0
+    assert run_main(monkeypatch, [*ARGS[:3], "--no-note"]) == 0
     assert not (toy_vault.PAPERS / "2006RasmussenWilliams.md").exists()
 
 

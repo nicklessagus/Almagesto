@@ -754,7 +754,7 @@ def test_cli_sin_slug_ni_backfill_es_error_amigable(toy_vault, monkeypatch):
             run_main(monkeypatch, [flag])
         except SystemExit:
             pass
-        if not (errores and errores[-1] == falta):
+        if not errores:      # #666: a modifier alone (`--fix-key`) refuses with its own error
             corren_solos.add(flag)
     assert corren_solos == nombrados & flags
     assert nombrados - flags == {"--rename-paper"}         # nargs=2: despacha antes del guard
@@ -5388,7 +5388,8 @@ def _modos_de_make_notes() -> list:
     from pathlib import Path
     src = Path(mn.__file__).read_text(encoding="utf-8")
     src = src[src.index("def main("):]
-    flags = [m.group(1) for m in re.finditer(r'ap\.add_argument\("(--[\w-]+)"(.*?)\)\n', src, re.S)
+    flags = [m.group(1) for m in re.finditer(r'(?:ap|modos)\.add_argument\("(--[\w-]+)"(.*?)\)\n',
+                                             src, re.S)
              if "store_true" in m.group(2) and m.group(1) not in ("--dry-run", "--fill-abstracts")]
     assert len(flags) > 12, "el parseo del fuente dejó de ver los modos"   # #624: 16 tras retirar migradores
     return [[f] for f in flags] + [["test_star"], ["--rename-paper", "2020A", "2020B"]]

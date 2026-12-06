@@ -512,9 +512,9 @@ def test_slug_notes_no_mata_el_proceso(toy_vault):
 
 
 def test_main_slug_y_paper_excluyentes(toy_vault, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as e:   # #666: el grupo excluyente de argparse
         run_main(monkeypatch, ["--slug", "x", "--paper", "y"])
-    assert "excluyentes" in capsys.readouterr().err
+    assert e.value.code == 2 and "not allowed with" in capsys.readouterr().err
 
 
 # ── issue 0.1 · el exit code deja de estar sobrecargado (0 limpio / 1 retractados / 2 no pudo) ──

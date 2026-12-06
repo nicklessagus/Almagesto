@@ -811,22 +811,34 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=" ".join(__doc__.split("\n\n")[0].split()))
     ap.add_argument("archivos", nargs="*", help="archivos de scripts/ o tools/ a mutar")
     ap.add_argument("--diff", action="store_true", help="los que cambiaron vs HEAD")
-    ap.add_argument("--todo", action="store_true", help="todo scripts/ + tools/")
+    # #666 — one mode per run: the cascade ran the first and dropped the rest with rc 0.
+    modos = ap.add_mutually_exclusive_group()
+    modos.add_argument("--todo", action="store_true", help="todo scripts/ + tools/")
     ap.add_argument("--ratchet", action="store_true", help="comparar contra el techo y salir 1 si sube")
-    ap.add_argument("--dirigida", action="store_true",
+    modos.add_argument("--dirigida", action="store_true",
                     help="modo barato: muta UN módulo y corre SÓLO su archivo de tests (no es el gate)")
-    ap.add_argument("--guardas", action="store_true",
+    modos.add_argument("--guardas", action="store_true",
                     help="AUD-213: muta cada CONDICIÓN (no el cuerpo) de UN módulo contra su "
                          "archivo de tests — mide si algún test ejercita el caso que la guarda "
                          "ataja. No toca el ratchet.")
     ap.add_argument("--solo", default="",
                     help="con --dirigida/--guardas: nombres de función separados por coma; con "
                          "--trazabilidad: ids de invariante (default: todos)")
-    ap.add_argument("--trazabilidad", action="store_true",
+    modos.add_argument("--trazabilidad", action="store_true",
                     help="AUD-212: audita la ATRIBUCIÓN del mapa — vacía la implementación marcada "
                          "`@inv` y corre SÓLO el test marcado. Si pasa, esa fila afirma una "
                          "cobertura que no existe.")
     args = ap.parse_args()
+    # #666 — a knob the chosen mode does not read is refused, not ignored (INV-169)
+    barrido = not (args.dirigida or args.guardas or args.trazabilidad)
+    ajenos = [f for f, dado, lee in (
+        ("--diff", args.diff, (barrido and not args.todo) or args.trazabilidad),
+        ("--ratchet", args.ratchet, barrido),
+        ("--solo", bool(args.solo), not barrido),
+        ("archivos", bool(args.archivos), args.dirigida or args.guardas
+         or (barrido and not args.todo and not args.diff))) if dado and not lee]
+    if ajenos:
+        ap.error(f"{', '.join(ajenos)}: este modo no lo lee; rehúso en vez de ignorarlo (INV-169)")
 
     if args.ratchet:
         # #517 — the ceiling is framework; in an instance it is not editable (golden rule, #377).

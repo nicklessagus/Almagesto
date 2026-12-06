@@ -437,6 +437,8 @@ def main(argv=None) -> int:
                          "nuevo cuya antigüedad nadie chequeó— y son unidades, no el corpus. No "
                          "registra la pasada: mirar 7 papers no es haber mirado la bóveda.")
     args = ap.parse_args(argv if argv is not None else sys.argv[1:])
+    # #666 — `--bibcodes` only reports versions and applies nothing: `--yes` went nowhere
+    cfg.refuse_unhonored(ap, [("--yes", args.yes, "la pasada completa", not args.bibcodes)])
 
     if args.bibcodes:
         pedidos = {b.strip() for b in args.bibcodes.split(",") if b.strip()}

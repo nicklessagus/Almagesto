@@ -4527,3 +4527,57 @@ def test_659_el_comando_que_quita_la_caratula_cita_las_rutas(tmp_path, monkeypat
     assert shlex.split(cfg.strip_cover_command(src, out)) == [
         "mutool", "merge", "-o", str(out), str(src), "2-12"]
     assert cfg.strip_cover_command(src).startswith("mutool merge -o <salida.pdf> ")
+
+
+@pytest.mark.parametrize("mod, argv", [
+    # C1 — two exclusive modes: the cascade ran the first and dropped the other with rc 0
+    ("make_notes", ["--restamp-index", "--restamp-matrix"]),
+    ("make_notes", ["--restamp-headers", "--rename-paper", "A", "B"]),
+    ("triage", ["test_star", "--sintesis", "--extraccion", "subconjunto", "--reason", "r"]),
+    ("triage", ["test_star", "--drop", "X", "--drop-source", "Y", "--reason", "r"]),
+    ("triage", ["test_star", "--prioridad", "--drop-core", "X", "--reason", "r"]),
+    ("harvest_views", ["test_star", "--restamp-salvedades", "--propose-pdf-leido"]),
+    ("check_retractions", ["--paper", "X", "--slug", "test_star"]),
+    # C2 — a modifier without the mode that reads it was ignored with rc 0
+    ("make_notes", ["--restamp-index", "--url", "http://x", "--title", "t"]),
+    ("make_notes", ["--restamp-index", "--fix-key"]),
+    ("triage", ["test_star", "--prioridad", "--pointer", "p"]),
+    ("triage", ["test_star", "--prioridad", "--n-papers", "3"]),
+    ("triage", ["test_star", "--prioridad", "--bibcode", "B"]),
+    ("triage", ["test_star", "--prioridad", "--reason", "r"]),
+    ("harvest_views", ["test_star", "--propose-pdf-leido", "--paper", "B"]),
+    ("harvest_views", ["test_star", "--restamp-salvedades", "--force"]),
+    ("check_sources", ["test_star", "--campo", "year", "--motivo", "m"]),
+    ("fetch_bibtex", ["--motivo", "m"]),
+    ("fetch_bibtex", ["--paper", "X", "--slug", "test_star"]),
+    # the other carriers `carriers.py --propose` enumerated (#409)
+    ("contrast", ["--validar", "--preflight"]),
+    ("contrast", ["--validar", "--filas"]),
+    ("discover", ["--topics", "x", "--resolve", "10.1/x"]),
+    ("discover", ["--resolve", "10.1/x", "--seed-terms", "a"]),
+    ("repaginate", ["--list", "--apply", "r.json"]),
+    ("sweep_external", ["--bibcodes", "X", "--yes"]),
+    ("fetch_web", ["gp", "2006X", "https://example.org", "--no-note", "--title", "t"]),
+    ("carriers", ["--check", "--propose", "lib_config.refuse_unhonored"]),
+    ("carriers", ["--check", "--patron", "x"]),
+    ("mutar", ["--todo", "--dirigida", "scripts/triage.py"]),
+    ("mutar", ["--dirigida", "scripts/triage.py", "--ratchet"]),
+    ("mutar", ["--todo", "--solo", "main"]),
+])
+def test_666_dos_modos_o_un_modificador_sin_su_modo_REHUSAN(toy_vault, monkeypatch, mod, argv):
+    # @inv INV-169
+    """#666 — `make_notes`, `triage` y `harvest_views` (y los otros portadores) despachaban en
+    cascada: con dos modos corría el primero y el otro se descartaba con rc 0; y un modificador
+    sin el modo que lo lee
+    (`--url` sin `--web`, `--pointer` sin `--drop-source`, `--campo` sin `--firmar`…) no hacía
+    nada. Exit 2 de argparse, sin escribir."""
+    import importlib
+    from conftest import tree_digest
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "tools"))
+    m = importlib.import_module(mod)
+    antes = tree_digest(toy_vault.ROOT)
+    monkeypatch.setattr(__import__("sys"), "argv", [f"{mod}.py", *argv])
+    with pytest.raises(SystemExit) as e:
+        m.main()
+    assert e.value.code == 2
+    assert tree_digest(toy_vault.ROOT) == antes

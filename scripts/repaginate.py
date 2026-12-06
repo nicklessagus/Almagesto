@@ -754,9 +754,11 @@ def main(argv=None) -> int:
     """`--list` la deuda, `--out` el paquete de relectura, `--apply` el resultado del lector."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("bibcode", nargs="?", help="la fuente a repaginar")
-    ap.add_argument("--list", action="store_true", help="la deuda abierta, por fuente")
-    ap.add_argument("--out", help="directorio del paquete de relectura")
-    ap.add_argument("--apply", help="el resultado del lector, a escribir en la extracción")
+    # #666 — one mode per run: the cascade ran the first and dropped the rest with rc 0.
+    modos = ap.add_mutually_exclusive_group()
+    modos.add_argument("--list", action="store_true", help="la deuda abierta, por fuente")
+    modos.add_argument("--out", help="directorio del paquete de relectura")
+    modos.add_argument("--apply", help="el resultado del lector, a escribir en la extracción")
     ap.add_argument("--dry-run", action="store_true", help="no escribe nada")
     args = ap.parse_args(argv)
     if args.list or not args.bibcode:

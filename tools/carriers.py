@@ -416,11 +416,14 @@ def propose(ref: str, patron: str | None, root: Path = ROOT, path: Path = DECLAR
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true", help="gatea la declaración contra el código")
-    ap.add_argument("--propose", metavar="MODULO.SIMBOLO", default=None,
+    modos = ap.add_mutually_exclusive_group()   # #666: with both, `--check` was dropped silently
+    modos.add_argument("--check", action="store_true", help="gatea la declaración contra el código")
+    modos.add_argument("--propose", metavar="MODULO.SIMBOLO", default=None,
                     help="enumera quién llama y quién matchea el patrón, para escribir la entrada")
     ap.add_argument("--patron", default=None, help="con --propose: cómo se reconoce a un portador")
     args = ap.parse_args(argv)
+    if args.patron and not args.propose:
+        ap.error("`--patron` va con `--propose`: rehúso en vez de ignorarlo (INV-169, #666)")
 
     if args.propose:
         try:

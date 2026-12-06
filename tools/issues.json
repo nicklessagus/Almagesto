@@ -3309,11 +3309,21 @@
   {
    "number": 664,
    "title": "Borrar el Apéndice A de operacion.md: el porqué largo vive en el issue",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 665,
    "title": "vault/.obsidian/appearance.json está versionado vacío y Obsidian lo ensucia solo: es preferencia personal, va al .gitignore",
+   "state": "CLOSED"
+  },
+  {
+   "number": 666,
+   "title": "INV-169: dos modos o un modificador sin su modo se descartan en silencio (make_notes, triage, harvest_views)",
+   "state": "OPEN"
+  },
+  {
+   "number": 667,
+   "title": "Lint: una lectura de config por corrida (290 s → ~130 s) y la población de corrections",
    "state": "OPEN"
   }
  ]

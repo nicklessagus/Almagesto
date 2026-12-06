@@ -641,14 +641,11 @@ def main(argv=()) -> int:
     # @inv INV-169
     # #657 · AUD-649 — each mode reads its own arguments; one it does not read is refused, never
     # ignored: the requested slug and the declared sha used to go nowhere, with rc 0.
-    ajenos = ([n for n, v in (("el PDF entrante", args.pdf), ("`--slug`", args.slug)) if v]
-              if args.backfill else ["`--sha-anterior`"] if args.sha_anterior is not None else [])
-    if ajenos:
-        cfg.print_seguro(f"⛔ {' y '.join(ajenos)} no aplica"
-                         + (" a `--backfill`" if args.backfill else
-                            ": es de `--backfill` (el reemplazo lee el sha del PDF en disco)")
-                         + ": rehúso en vez de ignorarlo (#657)")
-        return 2
+    cfg.refuse_unhonored(ap, [
+        ("el PDF entrante", args.pdf, "el reemplazo (sin --backfill)", not args.backfill),
+        ("--slug", args.slug, "la primera copia (sin --backfill)", not args.backfill),
+        ("--sha-anterior", args.sha_anterior,
+         "--backfill (el reemplazo lee el sha del PDF en disco)", args.backfill)])
     if args.slug and (copias := pdf_copies(args.bibcode)):
         cfg.print_seguro(f"⛔ `--slug {args.slug}` instala la PRIMERA copia y {args.bibcode} ya tiene "
                          f"en {', '.join(c.parent.name for c in copias)}: esto es un reemplazo de "

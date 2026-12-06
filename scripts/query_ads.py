@@ -1631,21 +1631,15 @@ def main() -> int:
         # AUD-504 — the `--probe` branch returns before `args.dry_run` is read.
         # @inv INV-59
         cfg.refuse_dry_run(ap, "`--registrar` appendea a `probes:` del registro")
-    if args.criterio and not args.registrar:
-        # #616 · AUD-570 — sin `--registrar` el criterio no va a ningún lado (INV-169)
-        ap.error("--criterio va con --registrar: sin registro, el criterio no se guarda en ningún lado")
-    if args.dry_run and (_ajenos := [f for f, v in (("--sweep", args.sweep),
-                                                     ("--extra-only", args.extra_only),
-                                                     ("--probe", args.probe is not None)) if v]):
-        # #616 · AUD-570 — `--dry-run` es la re-clasificación OFFLINE de `build/`: no consulta ADS,
-        # así que no honra ningún flag de la búsqueda, y antes los ignoraba en silencio (INV-169).
-        ap.error(f"--dry-run (re-clasificación offline de build/) no honra {', '.join(_ajenos)}: "
-                 f"rehúso en vez de ignorarlo")
-    if args.probe is not None and (_ajenos := [f for f, v in (("--sweep", args.sweep),
-                                                               ("--extra-only", args.extra_only)) if v]):
-        # #616 — el preview corre la query cruda y retorna: tampoco honra los flags de la corrida
-        ap.error(f"--probe (preview de la query) no honra {', '.join(_ajenos)}: rehúso en vez de "
-                 f"ignorarlo")
+    # #616 · AUD-570 — sin `--registrar` el criterio no va a ningún lado; `--dry-run` es la
+    # re-clasificación OFFLINE de `build/` y `--probe` el preview de la query cruda: ninguno honra
+    # los flags de la búsqueda, y antes los ignoraban en silencio (INV-169).
+    sin_busqueda = args.dry_run or args.probe is not None
+    cfg.refuse_unhonored(ap, [
+        ("--criterio", args.criterio, "--registrar", args.registrar),
+        *((f, v, "la búsqueda (sin --dry-run ni --probe)", not sin_busqueda)
+          for f, v in (("--sweep", args.sweep), ("--extra-only", args.extra_only))),
+        ("--probe", args.probe is not None, "una corrida sin --dry-run", not args.dry_run)])
     if args.probe is not None:
         # #208 — `--probe` previsualizaba SIEMPRE con la lente global, o sea con la que D-26 declara
         # «activamente dañina» para un tema de método, y sobre exactamente la población que el tema

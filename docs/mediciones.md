@@ -5307,3 +5307,20 @@ el default) con la app abierta, y `git checkout` no lo deja limpio. De los 5 arc
 de `vault/.obsidian/`, sólo ése es por-persona (era `{}` en el template). El comentario del
 `.gitignore` listaba además como commiteados `plugins/`, `snippets/`, `themes/` y `hotkeys.json`:
 `plugins/` ya estaba ignorado y los otros tres no existen; ahora lista los cuatro reales.
+
+## #666 — dos modos o un modificador sin su modo rehúsan (v1.415.65)
+
+Reproducido en la copia del template (test paramétrico `test_666_…`, 30 casos): en HEAD, 22 de los
+24 que corren sin red ni mutación salían por la cascada (corría el primer modo, o el modificador no
+hacía nada) y sólo 2 rehusaban (los chequeos a mano de `triage --drop/--drop-source` y
+`check_retractions --paper/--slug`, que ahora son grupos de argparse). Portadores
+(`carriers.py --propose lib_config.refuse_unhonored --patron 'parse_args\('`): 35 `main` con
+argparse; con el mismo defecto, además de los tres del issue: `contrast` (`--validar/--preflight/
+--parafrasis` y los modificadores del listado), `discover` (4 modos), `repaginate` (`--list/--out/
+--apply`), `fetch_web` (campos de la nota con `--no-note`), `sweep_external` (`--yes` con
+`--bibcodes`), `fetch_bibtex` (`--paper` con `--slug`), `tools/carriers.py` y `tools/mutar.py`.
+Los bloques a mano de `write_verif_sidecar`, `query_ads` ×2, `replace_pdf`, `verify_fanout` y
+`make_notes` pasan por `cfg.refuse_unhonored`; se quedan el chequeo de `--resolver/--reclasificar`
+(modo combinado) y el de `--dry-run` + slug de `make_notes`. Cambio de forma: los rechazos de
+`replace_pdf` que no leen disco salen ahora por el exit 2 de argparse (stderr), no por `return 2`.
+Ningún escritor cambia lo que escribe: no se midió en la Tesis.

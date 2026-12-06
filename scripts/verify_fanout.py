@@ -275,8 +275,7 @@ def main(argv=None) -> int:
         return 2
     if args.muestra is not None and (not args.clase or args.muestra < 1):
         ap.error("`--muestra N` va con `--segunda-clase` y N ≥ 1")
-    if args.fixes is not None and not args.solo_nuevos:
-        ap.error("`--fixes` va con `--solo-nuevos` (#646)")
+    cfg.refuse_unhonored(ap, [("--fixes", args.fixes, "--solo-nuevos (#646)", args.solo_nuevos)])
     if args.fixes is not None and not args.fixes.is_dir():
         ap.error(f"`--fixes` no es un directorio: {args.fixes}")
     if args.clase:

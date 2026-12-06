@@ -1118,13 +1118,12 @@ def main(argv=None) -> int:
                             ("--resolver/--reclasificar", args.resolver or args.reclasificar)) if v]
     if len(modos) > 1:
         ap.error(f"{' y '.join(modos)} son modos distintos: uno por corrida (#616)")
-    for flag, puesto, modo in (("--todo", args.todo, args.restamp),
-                               ("--descartar-anclas-muertas", args.descartar, args.fanout),
-                               ("--fixes", args.fixes, args.reanclar or args.fanout),
-                               ("--texto", args.texto, args.refutar),
-                               ("--reason", args.reason, args.refutar)):
-        if puesto and not modo:
-            ap.error(f"`{flag}` no aplica a este modo: rehúso en vez de ignorarlo (#616)")
+    cfg.refuse_unhonored(ap, [
+        ("--todo", args.todo, "--restamp-section", args.restamp),
+        ("--descartar-anclas-muertas", args.descartar, "--from", args.fanout),
+        ("--fixes", args.fixes, "--reanclar o --from", args.reanclar or args.fanout),
+        ("--texto", args.texto, "--refutar-extraccion", args.refutar),
+        ("--reason", args.reason, "--refutar-extraccion", args.refutar)])
     if args.todo and args.nota:
         ap.error("`--todo` barre la bóveda: no lleva nota (rehúso en vez de ignorarla, #616)")
     if args.refutar:

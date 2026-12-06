@@ -210,6 +210,11 @@ def main() -> int:
     ap.add_argument("--force-note", action="store_true",
                     help="además, REGENERA la nota de paper: PISA la extracción LLM")
     args = ap.parse_args()
+    # #666 — `--no-note` writes only the snapshot: the note's fields went nowhere with rc 0
+    cfg.refuse_unhonored(ap, [(f"--{d.replace('_', '-')}", getattr(args, d),
+                               "la nota (sin --no-note)", not args.no_note)
+                              for d in ("concept", "title", "author", "year", "n_authors", "doi",
+                                        "venue", "force_note")])
 
     if shutil.which("npx") is None:
         sys.exit(

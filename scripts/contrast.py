@@ -992,19 +992,26 @@ def main(argv=()) -> int:
                     help="mostrar TAMBIÉN las extracciones de los papers que `--drop-core` sacó del "
                          "sujeto (#329). Por default no entran al 3b: son curación declarada, y "
                          "cada una sale con su banner para que no se mezclen con el material")
-    ap.add_argument("--validar", nargs="?", const="", metavar="SLUG|NOTA",
+    # #666 — one mode per run: the cascade ran the first and dropped the rest with rc 0.
+    modos = ap.add_mutually_exclusive_group()
+    modos.add_argument("--validar", nargs="?", const="", metavar="SLUG|NOTA",
                     help="cruza las citas contra las extracciones: la que aparece bajo OTRO "
                          "bibcode, o cuya cola diverge, se alteró al sintetizar (#317/#321). Sin "
                          "valor, toda la bóveda (gate, #323); con un slug, las notas del sujeto; "
                          "con la ruta de una nota (`….md`), esa nota línea a línea (#629)")
-    ap.add_argument("--preflight", nargs="?", const="HEAD", metavar="REF",
+    modos.add_argument("--preflight", nargs="?", const="HEAD", metavar="REF",
                     help="#490: chequea las líneas AGREGADAS bajo vault/wiki/ contra REF "
                          "(default HEAD), ANTES del fan-out")
-    ap.add_argument("--parafrasis", metavar="NOTA",
+    modos.add_argument("--parafrasis", metavar="NOTA",
                     help="#555: por cada fuente que cita la NOTA, sus afirmaciones al lado de la "
                          "`## Vista` de la nota del paper para este sujeto — para ver la deriva de "
                          "la síntesis ANTES del fan-out; no da veredicto (con --paper, una fuente)")
     args = ap.parse_args(list(argv) or None)
+    listado = args.validar is None and not args.preflight and not args.parafrasis
+    cfg.refuse_unhonored(ap, [(f, v, "el listado de un slug", listado) for f, v in (
+        ("--campo", args.campo), ("--grep", args.grep), ("--eje", args.eje),
+        ("--filas", args.filas), ("--cita", args.cita), ("--incluir-dropeados", args.incluir_dropeados))]
+        + [("--paper", args.paper, "el listado o --parafrasis", listado or bool(args.parafrasis))])
 
     if args.preflight:
         return preflight(args.preflight)

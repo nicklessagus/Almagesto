@@ -272,13 +272,12 @@ def main() -> int:
     código que la cadena leía como veredicto sobre la frontera dura."""
     cfg.stdout_tolerante()  # Tolera encoding no-UTF8 en argparse --help
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--paper", help="chequear un solo bibcode (default: todos los de papers/)")
-    ap.add_argument("--slug", help="chequear sólo los papers de un ingest (modo de la cadena; "
+    alcance = ap.add_mutually_exclusive_group()   # uno puntual vs los de un ingest
+    alcance.add_argument("--paper", help="chequear un solo bibcode (default: todos los de papers/)")
+    alcance.add_argument("--slug", help="chequear sólo los papers de un ingest (modo de la cadena; "
                                    "el barrido completo, sin --slug, es la pasada periódica)")
     ap.add_argument("--force", action="store_true", help="re-chequear también los ya marcados")
     args = ap.parse_args()
-    if args.paper and args.slug:
-        ap.error("--paper y --slug son excluyentes (uno puntual vs los de un ingest)")
 
     if not cfg.PAPERS.exists():
         cfg.print_seguro("⛔ no pudo chequear: no hay vault/wiki/papers/ (rc 2). Un 0 acá se lee "

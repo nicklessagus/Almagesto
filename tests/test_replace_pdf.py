@@ -669,9 +669,12 @@ def test_657_el_argumento_que_el_modo_no_usa_REHUSA_nombrandolo(toy_vault, tmp_p
     _paginas(monkeypatch)
     monkeypatch.setattr(rp.subprocess, "run", _ok)
     argv = [a.replace("{pdf}", str(_entrante(tmp_path))) for a in extra]
-    assert rp.main(["2010D", *argv, "--source", "publisher", "--reason", "x"]) == 2
-    out = capsys.readouterr().out
-    assert nombrado in out and "rehúso" in out, out
+    try:   # #666: the static refusal is argparse's exit 2; the one that reads disk returns 2
+        rc = rp.main(["2010D", *argv, "--source", "publisher", "--reason", "x"])
+    except SystemExit as e:
+        rc = e.code
+    out = "".join(capsys.readouterr())
+    assert rc == 2 and nombrado in out and "rehúso" in out, out
     assert nota.read_bytes() == antes and not (cfg.PDFS / "test_star" / "2010D.pdf").exists()
 
 

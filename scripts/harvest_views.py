@@ -1710,14 +1710,20 @@ def main() -> int:
     ap.add_argument("--paper", default=None, metavar="BIBCODE",
                     help="acota la cosecha a esa extracción — el alcance por unidad que `--force` "
                          "necesita para no re-estampar las vistas ya verificadas del slug (#420)")
-    ap.add_argument("--restamp-salvedades", action="store_true",
+    # #666 — one mode per run: the cascade below ran the first and dropped the other with rc 0.
+    modos = ap.add_mutually_exclusive_group()
+    modos.add_argument("--restamp-salvedades", action="store_true",
                     help="re-estampa SÓLO el bloque de salvedades de cada vista desde su JSON "
                          "(#453). No toca `vistas[]` ni la prosa: la lectura no volvió a ocurrir.")
     ap.add_argument("--dry-run", action="store_true", help="no escribe: dice qué cambiaría")
-    ap.add_argument("--propose-pdf-leido", action="store_true",
+    modos.add_argument("--propose-pdf-leido", action="store_true",
                     help="lista las salvedades en PROSA que dicen qué documento se leyó, con la "
                          "entrada estructurada lista para pegar (#452). No escribe nada.")
     args = ap.parse_args()
+    cfg.refuse_unhonored(ap, [("--force", args.force, "la cosecha", not (args.restamp_salvedades
+                                                                       or args.propose_pdf_leido)),
+                              ("--paper", args.paper, "la cosecha o --restamp-salvedades",
+                               not args.propose_pdf_leido)])
     if args.restamp_salvedades:
         print_restamp_salvedades(
             restamp_salvedades(args.slug, paper=args.paper, dry_run=args.dry_run),

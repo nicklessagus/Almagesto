@@ -4595,3 +4595,117 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Re-exporta `txt_accuses`; no decide nada."
+  - issue: 666
+    regla: >-
+      Un flag que el modo elegido no lee rehúsa (exit 2), no se ignora (INV-169): dos modos
+      excluyentes van en `add_mutually_exclusive_group` (la cascada corría el primero y descartaba
+      el resto con rc 0) y el modificador sin su modo pasa por UN helper, `refuse_unhonored`, con
+      pares `(flag, dado, modo, honrado)`. Portador = todo `main` con argparse.
+    funcion: lib_config.refuse_unhonored
+    patron: 'parse_args\('
+    consumidores:
+      - modulo: scripts/check_sources.py
+        estado: usa
+        motivo: "`--campo`/`--motivo` sin `--firmar` rehúsan."
+      - modulo: scripts/contrast.py
+        estado: usa
+        motivo: "`--validar`/`--preflight`/`--parafrasis` en un grupo; los modificadores del listado (`--campo`, `--grep`, `--eje`, `--filas`, `--cita`, `--incluir-dropeados`, `--paper`) rehúsan fuera de él."
+      - modulo: scripts/discover.py
+        estado: usa
+        motivo: "`--topics`/`--seed`/`--resolve`/`--theme` en un grupo; `--seed-terms`/`--rows-por-termino` sin `--theme` rehúsan. `--rows`/`--min-citadores` tienen default y no se distinguen del no dado."
+      - modulo: scripts/fetch_bibtex.py
+        estado: usa
+        motivo: "`--paper`/`--slug` en un grupo; `--campo`/`--motivo` sin `--firmar` y `--force` con `--firmar` rehúsan."
+      - modulo: scripts/fetch_web.py
+        estado: usa
+        motivo: "Con `--no-note` los campos de la nota (`--concept`, `--title`, …, `--force-note`) rehúsan."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`--restamp-salvedades`/`--propose-pdf-leido` en un grupo; `--force` fuera de la cosecha y `--paper` con `--propose-pdf-leido` rehúsan. `--theme` queda: es afirmación del tipo de slug (Decisión 3), no perilla."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "Los 13 `--restamp-*`/`--fill-abstracts`/`--sync-mirror`, `--rename-paper` y `--web` en un grupo; `--dry-run` sin `--fill-abstracts`, `--fix-key` sin `--rename-paper` y los campos de `--web` rehúsan. Queda el bloque `--dry-run` + slug/`--force`/`--theme`."
+      - modulo: scripts/query_ads.py
+        estado: usa
+        motivo: "`--criterio` sin `--registrar` y `--sweep`/`--extra-only`/`--probe` bajo `--dry-run` o `--probe` (los dos bloques `_ajenos`)."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "El PDF/`--slug` con `--backfill` y `--sha-anterior` sin él; el `--slug` con copia previa lee disco y sigue con `return 2`."
+      - modulo: scripts/sweep_external.py
+        estado: usa
+        motivo: "`--yes` con `--bibcodes` (que sólo reporta versiones) rehúsa."
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: "Los 10 modos en un grupo (sale el chequeo a mano `--drop`/`--drop-source`); `--pointer`, `--n-papers`, `--bibcode`, `--report` y `--reason` sin el modo que los lee rehúsan. `--via` tiene default y no se distingue."
+      - modulo: scripts/verify_fanout.py
+        estado: usa
+        motivo: "`--fixes` sin `--solo-nuevos`; el alcance ya era un grupo."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "Los cinco modificadores ajenos; el chequeo de modos queda a mano porque `--resolver`/`--reclasificar` son un modo combinado."
+      - modulo: scripts/check_retractions.py
+        estado: fuera-de-alcance
+        motivo: "`--paper`/`--slug` pasan a un grupo de argparse (salió el chequeo a mano); no tiene modificador de modo."
+      - modulo: scripts/repaginate.py
+        estado: fuera-de-alcance
+        motivo: "`--list`/`--out`/`--apply` pasan a un grupo de argparse; `--dry-run` ya rehúsa por `refuse_dry_run`."
+      - modulo: tools/carriers.py
+        estado: fuera-de-alcance
+        motivo: "`--check`/`--propose` en un grupo y `--patron` sin `--propose` rehúsa con `ap.error` propio: `tools/` no importa `lib_config`."
+      - modulo: tools/mutar.py
+        estado: fuera-de-alcance
+        motivo: "`--todo`/`--dirigida`/`--guardas`/`--trazabilidad` en un grupo; `--diff`, `--ratchet`, `--solo` y los archivos fuera del modo que los lee rehúsan con `ap.error` propio (`tools/` no importa `lib_config`). `--trazabilidad --diff` es combinación válida (#491)."
+      - modulo: scripts/apply_fixes.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--write` lo modula."
+      - modulo: scripts/bench_verify.py
+        estado: fuera-de-alcance
+        motivo: "Subcomandos de argparse: excluyentes por construcción."
+      - modulo: scripts/entity.py
+        estado: fuera-de-alcance
+        motivo: "Subcomandos de argparse: excluyentes por construcción."
+      - modulo: scripts/check_verify_fanout.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--esperados` lo lee siempre."
+      - modulo: scripts/citation_index.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo (`--out`)."
+      - modulo: scripts/extract_fulltext.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--force`, `--ocr` y `--bibcode` los lee siempre."
+      - modulo: scripts/extraction_prompt.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--theme`, `--out-dir`, `--enfasis` y `--ejes` los lee siempre."
+      - modulo: scripts/fetch_arxiv.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--limit`/`--force` los lee siempre."
+      - modulo: scripts/fetch_ground_truth.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo (`--force`)."
+      - modulo: scripts/fetch_pdf.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--limit`/`--force` los lee siempre."
+      - modulo: scripts/ingest_star.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo (`--yes`)."
+      - modulo: scripts/ingest_theme.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo (`--force`, `--yes`)."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--cierre` lo modula."
+      - modulo: scripts/proposals.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo, sin flags."
+      - modulo: scripts/reverify_subset.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo; `--umbral`, `--banda`, `--json` y `--fixes` los lee siempre."
+      - modulo: scripts/search_arxiv.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo."
+      - modulo: scripts/trace_invariants.py
+        estado: fuera-de-alcance
+        motivo: "`--check` modula la escritura; `--root` lo leen los dos caminos."
+      - modulo: tools/refresh_issues.py
+        estado: fuera-de-alcance
+        motivo: "Sin flags."

@@ -23,7 +23,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.64"
+ALMAGESTO_VERSION = "1.415.65"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -6144,3 +6144,18 @@ def refuse_dry_run(ap, modo: str) -> None:
     threads the flag through its writers or calls this; ignoring it reads as «nothing was written»
     over a run that wrote."""
     ap.error(f"`--dry-run` no está soportado en este modo ({modo}): rehúso en vez de escribir (#507)")
+
+
+def refuse_unhonored(ap, pairs) -> None:
+    # @inv INV-169
+    """Refuse every modifier given without the mode that reads it: argparse's exit 2 (#666).
+
+    `pairs` are `(flag, given, mode, honored)`: `mode` names who reads the flag, `honored` says
+    whether that mode is the one running; `None`/`False` mean «not given» (a flag whose default
+    is `""` passes `bool(...)`: `--eje` with no value is `""` and IS given). Two exclusive modes go
+    in `add_mutually_exclusive_group`; this is the other half of the rule — a knob no mode reads
+    used to do nothing with rc 0."""
+    ajenos = [f"`{flag}` (va con {mode})" for flag, given, mode, honored in pairs
+              if given is not None and given is not False and not honored]
+    if ajenos:
+        ap.error(f"{', '.join(ajenos)}: este modo no lo lee; rehúso en vez de ignorarlo (INV-169)")

@@ -4036,10 +4036,12 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
 def main() -> int:
     cfg.stdout_tolerante()  # Tolera encoding no-UTF8 en argparse --help
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    # #666 — one mode per run: the cascade below ran the first and dropped the rest with rc 0.
+    modos = ap.add_mutually_exclusive_group()
     ap.add_argument("--fix-key", action="store_true", dest="fix_key",
                     help="con --rename-paper: la clave vieja era ERRÓNEA (no un alias D-19), así que "
                          "no va a `versions[]`; el rastro va al log (#355)")
-    ap.add_argument("--rename-paper", nargs=2, metavar=("VIEJO", "NUEVO"),
+    modos.add_argument("--rename-paper", nargs=2, metavar=("VIEJO", "NUEVO"),
                     help="renombra una nota de paper y sus artefactos, agrega el bibcode viejo a "
                          "`versions[]` y reescribe los wikilinks de la bóveda (ciclo "
                          "preprint→publicado, D-19). No requiere slug.")
@@ -4047,22 +4049,22 @@ def main() -> int:
                     help="slug de estrella/tema; en --web es la CLAVE de cita (AAAA+Autor). "
                          "Opcional con los backfills que abajo dicen «sin slug» / "
                          "«no requiere slug».")
-    ap.add_argument("--restamp-pdf-links", action="store_true", dest="restamp_pdf_links",
+    modos.add_argument("--restamp-pdf-links", action="store_true", dest="restamp_pdf_links",
                     help="backfill #47: barre TODAS las notas de papers y re-estampa el link "
                          "[📄 PDF] de la cabecera desde el frontmatter `pdf` (agrega/corrige/quita). "
                          "No toca la extracción LLM; no requiere slug.")
-    ap.add_argument("--restamp-keywords", action="store_true", dest="restamp_keywords",
+    modos.add_argument("--restamp-keywords", action="store_true", dest="restamp_keywords",
                     help="backfill D-17: estampa `keywords:` en las notas de paper que nacieron "
                          "sin ellas, desde build/*/ads.json. Add-only (no pisa las que ya están); "
                          "declara cuántas quedaron sin cubrir por falta de build/. No requiere slug.")
-    ap.add_argument("--restamp-index", action="store_true", dest="restamp_index",
+    modos.add_argument("--restamp-index", action="store_true", dest="restamp_index",
                     help="#237: materializa las tablas de `vault/wiki/index.md` por verdad de "
                          "frontmatter (estrellas, conceptos, papers). El catálogo era el único "
                          "artefacto 100%% Dataview —lo que #60 prohibió para los roll-ups— y el paso "
                          "de bookkeeping mandaba «agregar el concepto» a un archivo sin una sola "
                          "línea estática. Idempotente, cirugía: no toca `## Matrices` ni la prosa. "
                          "No requiere slug.")
-    ap.add_argument("--restamp-matrix", action="store_true", dest="restamp_matrix",
+    modos.add_argument("--restamp-matrix", action="store_true", dest="restamp_matrix",
                     help="#429: materializa `vault/wiki/matrices/method_star.md` desde la "
                          "EXTRACCIÓN (fila = método por clave normalizada, columna = estrella, "
                          "celda = los papers de esa estrella que lo declaran en `methods`). La "
@@ -4070,39 +4072,39 @@ def main() -> int:
                          "`methods_applied.literature` y `methods` son dos vocabularios sin clave "
                          "de join, y llenarla publicaba huecos FALSOS. Idempotente, cirugía. "
                          "No requiere slug.")
-    ap.add_argument("--restamp-headers", action="store_true", dest="restamp_headers",
+    modos.add_argument("--restamp-headers", action="store_true", dest="restamp_headers",
                     help="backfill #69: barre TODAS las fichas, conceptos y notas de paper (#247) "
                          "y estampa la cabecera "
                          "(aviso de capa LLM + línea del generador) a las que nacieron sin ella. "
                          "La versión sale del `generator` del frontmatter, no se inventa. No toca "
                          "la síntesis LLM; no requiere slug.")
-    ap.add_argument("--restamp-sources-meta", action="store_true", dest="restamp_sources_meta",
+    modos.add_argument("--restamp-sources-meta", action="store_true", dest="restamp_sources_meta",
                     help="#353: re-sincroniza title/first_author/year/doi/n_authors del stub off-ADS "
                          "desde su item de `sources:` (la corrección de la config no llegaba a la "
                          "nota). No requiere slug.")
-    ap.add_argument("--restamp-lente", action="store_true", dest="restamp_lente",
+    modos.add_argument("--restamp-lente", action="store_true", dest="restamp_lente",
                     help="#395: re-estampa `vistas[].lente` y backfillea las líneas de eje desde la "
                          "extracción versionada (la lente son los ejes que se PREGUNTARON, no los "
                          "vigentes al cosechar). No requiere slug.")
     ap.add_argument("--dry-run", action="store_true", dest="dry_run",
                     help="sólo con --fill-abstracts: dice qué llenaría y no escribe nada")
-    ap.add_argument("--fill-abstracts", action="store_true", dest="fill_abstracts",
+    modos.add_argument("--fill-abstracts", action="store_true", dest="fill_abstracts",
                     help="#413: completa el `## Abstract` con el placeholder desde el CATÁLOGO "
                          "(OpenAlex por `doi`, red). Para una nota `pending_source` es el único "
                          "camino: sin PDF no hay extracción que lo complete. No requiere slug.")
-    ap.add_argument("--restamp-alcance", action="store_true", dest="restamp_alcance",
+    modos.add_argument("--restamp-alcance", action="store_true", dest="restamp_alcance",
                     help="#312: re-estampa `alcance`/`unidad_cita` de las notas desde `sources[]` de "
                          "themes.yaml (la config es la autoridad). No requiere slug.")
-    ap.add_argument("--clean-catalog-markup", action="store_true", dest="clean_catalog_markup",
+    modos.add_argument("--clean-catalog-markup", action="store_true", dest="clean_catalog_markup",
                     help="backfill #271: saca el markup crudo de catálogo (`<SUB>`, `<ASTROBJ>`, "
                          "`<A href>`…) de `## Abstract` en las notas de paper. ⚠ Cambia bytes que "
                          "leen el detector de duplicados (#216) y el diff de lente (D-49): "
                          "re-medilos después. Sin slug.")
-    ap.add_argument("--restamp-abstracts", action="store_true", dest="restamp_abstracts",
+    modos.add_argument("--restamp-abstracts", action="store_true", dest="restamp_abstracts",
                     help="backfill #277: escribe el `## Abstract` que falte en una nota de paper "
                          "(contenido `_(no disponible)_` — lo completa la próxima extracción). La "
                          "sección es obligatoria: es la capa auditable del cuerpo. Sin slug.")
-    ap.add_argument("--sync-mirror", action="store_true", dest="sync_mirror",
+    modos.add_argument("--sync-mirror", action="store_true", dest="sync_mirror",
                     help="backfill: rellena en `stars/` los campos espejo de NEA (#70) que están en "
                          "null y el ground-truth sí trae (spectral_type/teff_K/dist_pc/P_rot_days y "
                          "los cinco de cada planeta). Add-only: nunca pisa un valor existente ni "
@@ -4110,7 +4112,7 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="pisar notas existentes")
     ap.add_argument("--theme", action="store_true",
                     help="el slug es un TEMA de vault/config/themes.yaml: genera concept en vez de ficha de estrella")
-    ap.add_argument("--web", action="store_true",
+    modos.add_argument("--web", action="store_true",
                     help="modo off-ADS: el positional es la CLAVE de cita de una fuente web/PDF sin ADS; crea sólo la nota de paper (stub)")
     ap.add_argument("--url", help="(--web) URL fuente del snapshot")
     ap.add_argument("--slug-hint", dest="slug_hint", help="(--web) tema al que pertenece, para el puntero al .txt")
@@ -4137,10 +4139,15 @@ def main() -> int:
     ap.add_argument("--reason", dest="pending_motivo",
                     help="(--web --pending) POR QUÉ está pendiente y quién la consigue (obligatorio)")
     args = ap.parse_args()
-    if args.dry_run and not args.fill_abstracts:
-        # Una perilla que sólo aplica a un modo lo DICE, en vez de no hacer nada en los otros: un
-        # `--dry-run` ignorado en silencio se lee como «no escribió» sobre una corrida que escribió.
-        cfg.refuse_dry_run(ap, "sólo aplica a --fill-abstracts")
+    # Una perilla que sólo aplica a un modo lo DICE, en vez de no hacer nada en los otros: un
+    # `--dry-run` ignorado en silencio se lee como «no escribió» sobre una corrida que escribió.
+    cfg.refuse_unhonored(ap, [("--dry-run", args.dry_run, "--fill-abstracts", args.fill_abstracts),
+                              ("--fix-key", args.fix_key, "--rename-paper", args.rename_paper),
+                              ("--reason", args.pending_motivo, "--web --pending",
+                               bool(args.web and args.pending))]
+                         + [(f"--{d.replace('_', '-')}", getattr(args, d), "--web", args.web)
+                            for d in ("url", "slug_hint", "concept", "title", "author", "year",
+                                      "n_authors", "doi", "venue", "accessed", "pending")])
     if args.dry_run:
         # #507 — `--fill-abstracts` se despachaba DESPUÉS de trece modos que escriben: con
         # `--restamp-index --fill-abstracts --dry-run` el re-estampado corría y escribía. Y el

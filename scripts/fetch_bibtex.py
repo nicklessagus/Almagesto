@@ -570,8 +570,9 @@ def _print_cruce(n: int, no_evaluadas: list) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--paper", help="un solo bibcode (default: todas las notas de `papers/`)")
-    ap.add_argument("--slug", help="sólo los papers de un ingest (modo de la cadena)")
+    alcance = ap.add_mutually_exclusive_group()   # #666: con los dos, `--slug` se ignoraba
+    alcance.add_argument("--paper", help="un solo bibcode (default: todas las notas de `papers/`)")
+    alcance.add_argument("--slug", help="sólo los papers de un ingest (modo de la cadena)")
     ap.add_argument("--force", action="store_true",
                     help="re-bajar también las notas que ya tienen `bibtex` — salvo "
                          "`bibtex_source: venue|institucional`, que pegó una persona y ningún "
@@ -582,6 +583,9 @@ def main() -> int:
     ap.add_argument("--campo", choices=cfg.METADATA_CAMPOS, help="qué campo firma `--firmar`")
     ap.add_argument("--motivo", help="por qué el catálogo se equivoca (obligatorio con `--firmar`)")
     args = ap.parse_args()
+    cfg.refuse_unhonored(ap, [("--campo", args.campo, "--firmar", args.firmar),
+                              ("--motivo", args.motivo, "--firmar", args.firmar),
+                              ("--force", args.force, "la bajada (sin --firmar)", not args.firmar)])
     if args.firmar:
         if not args.paper or not args.campo:
             ap.error("`--firmar` necesita `--paper <bibcode>` y `--campo` (el chequeo compara "

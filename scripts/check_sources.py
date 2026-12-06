@@ -466,6 +466,8 @@ def main(argv=None) -> int:
     ap.add_argument("--campo", choices=SIGNABLE, help="qué campo firma `--firmar`")
     ap.add_argument("--motivo", help="por qué el catálogo se equivoca (obligatorio con `--firmar`)")
     args = ap.parse_args(argv)
+    cfg.refuse_unhonored(ap, [(f, getattr(args, f[2:]), "--firmar", args.firmar)
+                              for f in ("--campo", "--motivo")])
     if args.firmar:
         if not args.campo:
             ap.error("`--firmar` necesita `--campo` (el chequeo compara campo por campo)")

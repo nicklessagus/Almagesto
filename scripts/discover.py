@@ -926,11 +926,13 @@ def _preview_theme(slug: str, rows: int = 25, min_citadores: int = 2,
 def main(argv=()) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--topics", metavar="TEXTO", help="buscar el subtema en la taxonomía de OpenAlex")
-    ap.add_argument("--seed", metavar="TOPIC_ID", help="top works de ese topic, por citas")
+    # #666 — one mode per run: the cascade ran the first and dropped the rest with rc 0.
+    modos = ap.add_mutually_exclusive_group()
+    modos.add_argument("--topics", metavar="TEXTO", help="buscar el subtema en la taxonomía de OpenAlex")
+    modos.add_argument("--seed", metavar="TOPIC_ID", help="top works de ese topic, por citas")
     ap.add_argument("--rows", type=int, default=25)
-    ap.add_argument("--resolve", metavar="DOI", help="buscar una copia libre del PDF de ese DOI")
-    ap.add_argument("--theme", metavar="SLUG",
+    modos.add_argument("--resolve", metavar="DOI", help="buscar una copia libre del PDF de ese DOI")
+    modos.add_argument("--theme", metavar="SLUG",
                     help="cascada completa para un tema de themes.yaml (ADS + arXiv + OpenAlex, "
                          "más el anclaje si el tema ya bajó papers con DOI)")
     ap.add_argument("--min-citadores", type=int, default=2,
@@ -949,6 +951,8 @@ def main(argv=()) -> int:
                          "cubre el resto del slice, que es lo que el aviso de truncamiento pide. "
                          "Por default sale de `rows_por_termino:` de la entrada del tema.")
     args = ap.parse_args(list(argv) or None)
+    cfg.refuse_unhonored(ap, [("--seed-terms", args.seed_terms, "--theme", args.theme),
+                              ("--rows-por-termino", args.rows_por_termino, "--theme", args.theme)])
 
     if args.topics:
         return print_topics(args.topics)
