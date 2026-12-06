@@ -1336,7 +1336,7 @@ def test_estado_line_sin_registro_o_sin_ancla_no_toca_nada(toy_vault):
 def test_estado_line_con_busqueda_no_mapa_no_crashea(toy_vault):
     """El lector (`load_registro`) es tolerante y sus dos consumidores no."""
     cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
-    cfg.registro_path("test_star").write_text("busqueda: 2026-08-22\n", encoding="utf-8")
+    cfg.registro_path("test_star").write_text("busquedas: 2026-08-22\n", encoding="utf-8")
     assert isinstance(mn.estado_line("test_star", cfg.STARS / "test_star.md"), str)
 
 

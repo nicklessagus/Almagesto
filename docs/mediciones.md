@@ -5375,3 +5375,12 @@ el reclamo de la nota sin la clave (INV-153): en la Tesis, 192 notas no tienen l
 tiene reclamo, así que el efecto es 0. En el corpus sintético de poblada, cuyos papers nacen sin
 `vistas`, el golden pasa de 0 a 69 reclamos sin vista (backlog), declarados como ruido deliberado
 en `test_conteos_exactos`: el silencio anterior era el recorte.
+
+## #670 — salen los tres lectores tolerantes residuales (v1.415.69)
+
+Lote de borrado (INV-13; decisión 2026-12-06: el estado actual es el único posible). Población en
+la Tesis, las tres formas en **0**: 0 de 39 registros con `busqueda:`, ningún `build/verify_bench/bench.json`
+(ni en el template ni en la Tesis), `objective.yaml` sin `topics:`. Salen el plegado de `busqueda:`
+en `cfg.save_busqueda`, `bench_verify.legacy_bench_path` con sus dos ramas (el `@inv INV-75` pasa
+al reporte atado a su condición) y la pista `topics:` del mensaje de `lente_rota` (el chequeo de
+lente vacía, INV-150, queda). Ningún reporte del lint sobre la Tesis cambia: no se midió aparte.

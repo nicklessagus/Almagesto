@@ -314,7 +314,6 @@ def test_exam_no_contiene_la_clave(toy_vault, monkeypatch):
     ids = [p["id"] for p in exam["pairs"]]
     assert len(set(ids)) == len(ids), "los ids tienen que seguir siendo únicos"
     assert all(re.fullmatch(r"p\d{3}", i) for i in ids), f"ids que codifican la clase: {ids}"
-    assert not bv.legacy_bench_path().exists(), "el archivo único pre-D-55 no puede sobrevivir"
     # la clave sí tiene todo, y sólo la lee `score`
     clave = json.loads(bv.key_path().read_text(encoding="utf-8"))
     assert set(clave["key"]) == set(ids) and "sembrada" in clave["key"].values()
@@ -340,17 +339,6 @@ def test_score_rechaza_examen_y_clave_de_corridas_distintas(toy_vault, monkeypat
     exam["pairs"][-1].pop("label")
     bv.exam_path().write_text(json.dumps(exam), encoding="utf-8")
     with pytest.raises(SystemExit, match="p999"):
-        run(monkeypatch, "score")
-
-
-def test_bench_json_viejo_no_se_lee_se_manda_a_resembrar(toy_vault, monkeypatch):
-    """Sin capa de retrocompatibilidad: el archivo único pre-D-55 se DETECTA y se rechaza. Leerlo
-    "por las dudas" repondría exactamente la fuga que la partición cierra."""
-    bv.bench_dir().mkdir(parents=True, exist_ok=True)
-    bv.legacy_bench_path().write_text(
-        json.dumps({"n_real": 1, "n_seeded": 1,
-                    "pairs": [pair("r000", "real", "soportada")]}), encoding="utf-8")
-    with pytest.raises(SystemExit, match="pre-D-55"):
         run(monkeypatch, "score")
 
 

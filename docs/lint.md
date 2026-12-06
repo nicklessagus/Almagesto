@@ -226,11 +226,11 @@ Deben quedar en **0**:
   chequeo con cero hallazgos), y la **misma clave** declarando dos fuentes distintas (las dos
   escriben `papers/<key>.md` y comparten `.txt`: desambiguar con sufijo). En off-ADS todo entra
   por decisión de alguien; el snippet correcto lo arma `triage.py <slug> --accept-source <doi>`.
-- **Lente vacía o incoherente** (`lente_rota`): `relevance.facets` vacío en `objective.yaml`
-  (típico: `topics:`, el schema pre-R-5), `relevance.require` exigiendo una faceta que no existe,
+- **Lente vacía o incoherente** (`lente_rota`): `relevance.facets` vacío en `objective.yaml`,
+  `relevance.require` exigiendo una faceta que no existe,
   o cualquier otra perilla que `combination_rule` rechaza —`min_facets` mayor que las facetas, una
   faceta vacía o que no compila— (AUD-411) → **nada** puede ser core, y eso se ve igual que «no hay papers»; `query_ads` lo agarraba recién
-  al correr. Se cierra migrando `topics:` → `facets:` o con el skill `setup`.
+  al correr. Se cierra con el skill `setup`.
 - **Mismo bibcode con `.txt` DISTINTO entre slugs** (#190/INV-135, `divergent_txt`): las copias
   de D-18 tienen que coincidir byte a byte; dos hashes significan que alguien re-extrajo bajo un
   slug y no bajo el otro (`--force`, el upgrade a OCR o el backfill de la marca no se propagan), y

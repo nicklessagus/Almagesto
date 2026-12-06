@@ -8702,9 +8702,9 @@ def test_check_lens_broken_distingue_sus_tres_estados(toy_vault):
         "con el objetivo ilegible NO se opina: eso lo dice `not_evaluated` (D-43)"
 
     obj = cfg.load_objective()
-    write_yaml(cfg.OBJECTIVE_YAML, {**obj, "relevance": {"topics": {"rv": "radial"}}})
+    write_yaml(cfg.OBJECTIVE_YAML, {**obj, "relevance": {"facets": {}}})
     filas = lint.check_lens_broken(None)
-    assert len(filas) == 1 and "`facets:`" in filas[0][1] and "topics:" in filas[0][1]
+    assert len(filas) == 1 and "`relevance.facets` está vacío" in filas[0][1]
 
     write_yaml(cfg.OBJECTIVE_YAML, {**obj, "relevance": {
         "facets": {"rv": "radial velocit"}, "require": ["rv", "fantasma"]}})

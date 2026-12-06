@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.68"
+ALMAGESTO_VERSION = "1.415.69"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -5435,21 +5435,6 @@ def save_busqueda(slug: str, busqueda: dict) -> None:
     data.setdefault("slug", slug)
     crudas = as_entries(data.get("busquedas"))       # #604/#662: what is WRITTEN keeps every entry
     previas = [b for b in crudas if isinstance(b, dict)]
-    # D-28: la clave vieja `busqueda:` (mapa, UNA corrida) es el schema pre-1.26. El lector nuevo
-    # no la entiende y el lint la bloquea — pero **borrarla destruye la única corrida que ese
-    # registro documenta**, y el registro es el único artefacto no regenerable de la bóveda
-    # (INV-53: "escribir un registro nuevo no borra el juicio ya registrado, y la historia es
-    # reconstruible"). Se PLIEGA al frente de la lista, marcada, en vez de perderse: así la
-    # migración no cuesta información y el universo acumulado la puede contar.
-    # ⚠ AUD-172 / INV-89 — el plegado va ANTES de computar `conocidos`. Al revés, los bibcodes de la
-    # corrida migrada no contaban como conocidos y la primera corrida post-migración reportaba como
-    # `n_nuevos` todo lo que ya estaba: justo el número que D-28 introdujo para distinguir «traje
-    # 40» de «traje 40 y 38 ya estaban», mintiendo en la única corrida donde importa.
-    vieja = data.pop("busqueda", None)
-    if isinstance(vieja, dict) and not previas:
-        vieja = {**vieja, "schema": "pre-D-28 (plegada al migrar; una sola corrida)"}
-        previas = [vieja]
-        crudas = [vieja] + crudas
     conocidos: set = set()
     for b in previas:
         conocidos.update(as_list(b.get("bibcodes")))

@@ -79,11 +79,6 @@ def key_path():
     return bench_dir() / "key.json"
 
 
-def legacy_bench_path():
-    """El archivo único pre-D-55. No se lee: se DETECTA y se manda a re-sembrar (el framework no
-    lleva capas de compatibilidad, y un lector tolerante acá reintroduciría justo la fuga)."""
-    return bench_dir() / "bench.json"
-
 CATCH = ("no-soportada", "contradice")                # veredictos que CAZAN una sembrada
 # `parcial` salió del vocabulario en 1.39.0 (ver `lib_blocks.VEREDICTOS`): fusionaba el eje textual
 # con el de grado, y las tres divergencias entre dos corridas independientes del fan-out caían
@@ -287,9 +282,6 @@ def cmd_seed(max_pairs: int) -> int:
              "origen": {p["id"]: {"note": p["note"], "line": p["line"]} for p in pairs}}
     cfg.write_text_atomic(exam_path(), json.dumps(exam, indent=2, ensure_ascii=False))
     cfg.write_text_atomic(key_path(), json.dumps(clave, indent=2, ensure_ascii=False))
-    # Un `bench.json` de una corrida pre-D-55 quedaría al lado del examen nuevo, con las etiquetas
-    # adentro: dejarlo sería reponer la fuga que esta partición cierra.
-    legacy_bench_path().unlink(missing_ok=True)
     print(f"{len(real)} pares reales + {len(seeded)} sembrados → {exam_path()}")
     print(f"clave (NO abrirla para juzgar) → {key_path()}")
     print("Siguiente (skill verify-citations, modo benchmark): verificar cada par A CIEGAS "
@@ -307,13 +299,6 @@ def _origen(origen: dict, p: dict) -> str:
 def cmd_score(modelo: str = "") -> int:
     exam, key = exam_path(), key_path()
     if not exam.exists():
-    #  @inv INV-75
-        if legacy_bench_path().exists():
-            raise SystemExit(
-                f"{legacy_bench_path()} es el archivo único pre-D-55 (examen y clave juntos): el "
-                f"lector ya no lo mira. Re-sembrá con `bench_verify.py seed` — los veredictos que "
-                f"tenga adentro se pierden, que es más barato que puntuar una corrida cuya ceguera "
-                f"no está garantizada.")
         raise SystemExit(f"no existe {exam} — corré primero `bench_verify.py seed`.")
     if not key.exists():
         raise SystemExit(f"no existe {key} — el examen no se puede puntuar sin su clave; "
@@ -343,7 +328,7 @@ def cmd_score(modelo: str = "") -> int:
     # framework. La fecha y el tamaño de muestra ya estaban; el **modelo** —que es la variable que
     # más lo mueve— no, y el corpus tampoco se nombraba. El modelo lo DECLARA quien corrió el
     # fan-out (el script no puede saberlo), y si no lo declara se dice «no declarado»: un número sin
-    # su condición no se puede comparar con otro.
+    # su condición no se puede comparar con otro.  @inv INV-75
     lines = [f"# Benchmark del verificador de citas — {dt.date.today().isoformat()}", "",
              f"**Condición de esta medición** — corpus: `{cfg.VAULT}` "
              f"(notas de `stars/`, `concepts/` y `queries/`) · modelo: "

@@ -2288,11 +2288,10 @@ def check_lens_broken(obj_err) -> list:
     """
     lente_rota: list = []
     # ── LENTE VACÍA: el objetivo parsea, tiene nombre propio, y no clasifica NADA (AUD-56) ────────
-    # Un `objective.yaml` de schema viejo: `relevance` usa
-    # `topics:` (schema pre-R-5, hoy `facets:`), así que `lens_current()` da `facets: {}` mientras
-    # `require: [rv]` exige una faceta que no existe — ninguna cosa podría ser core. `objective_error`
-    # dice `None` (el YAML está sano), el WARN del placeholder no dispara (el nombre es real), el
-    # detector de `topics:` mira NOTAS DE PAPER y no el objetivo, y el lint cerraba en **exit 0**.
+    # Un `objective.yaml` sin `relevance.facets` da `facets: {}` mientras `require: [rv]` exige
+    # una faceta que no existe — ninguna cosa podría ser core. `objective_error` dice `None` (el
+    # YAML está sano), el WARN del placeholder no dispara (el nombre es real), y el lint cerraba en
+    # **exit 0**.
     # O sea: el falso limpio exacto que esta herramienta existe para no producir, en el archivo del
     # que depende la definición de "core". Lo agarra `query_ads` recién al correr, pero para entonces
     # ya migraste la bóveda. Bloqueante: sin lente no hay corpus, y con `require` colgando de una
@@ -2304,11 +2303,10 @@ def check_lens_broken(obj_err) -> list:
         _rel = cfg.as_map(cfg.load_objective().get("relevance"))
         _lente = cfg.lens_current()
         if not _lente.get("facets"):
-            _viejo = " (usa `topics:`, el schema pre-R-5 — el campo vigente es `facets:`)" if _rel.get("topics") else ""
             lente_rota.append(
                 ("vault/config/objective.yaml",
-                 f"`relevance.facets` está vacío{_viejo}: ningún paper puede clasificar como core. "
-                 f"Migrá `topics:` → `facets:` o corré el skill `setup`"))
+                 "`relevance.facets` está vacío: ningún paper puede clasificar como core. "
+                 "Corré el skill `setup`"))
         elif (_faltan := [f for f in (_lente.get("require") or []) if f not in _lente["facets"]]):
             lente_rota.append(
                 ("vault/config/objective.yaml",
