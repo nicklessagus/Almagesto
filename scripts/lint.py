@@ -1663,6 +1663,15 @@ def check_papers_table_stale(paper_fms: dict, todos_fm: dict | None = None,
     return papers_table_stale, no_evaluados
 
 
+def prose_links(note) -> set:
+    """The `[[…]]` targets a subject's note cites in PROSE (`cfg.solo_prosa`); empty when the note
+    does not exist. ONE definition of «the subject's note cites this paper» for the four checks
+    that ask it (#667: it was the same expression written four times, the family of #324/#337)."""
+    if not (note and Path(note).exists()):
+        return set()
+    return set(LINK_RE.findall(cfg.solo_prosa(Path(note).read_text(encoding="utf-8"))))
+
+
 def check_sintesis_no_declarada(paper_fms: dict) -> tuple:
     """`(findings, no_evaluados)` — subjects whose roll-up has >=1 `sintetizado` paper and whose registro has no `sintesis:` (#523).
 
@@ -1680,9 +1689,7 @@ def check_sintesis_no_declarada(paper_fms: dict) -> tuple:
         # Cheap YAML-free gate first (the lint's parse budget is ratcheted by `test_escala`): no
         # paper note cited in the note's prose means no `sintetizado`, by `_estado_paper` (#574:
         # the citation decides before any reading test).
-        dest = mn.subject_note(slug, kind)
-        prosa = cfg.solo_prosa(dest.read_text(encoding="utf-8")) if dest and dest.exists() else ""
-        if not any(stem in paper_fms for stem in LINK_RE.findall(prosa)):
+        if not any(stem in paper_fms for stem in prose_links(mn.subject_note(slug, kind))):
             continue
         try:
             n_sint = sum(1 for r in mn.papers_universe(slug, kind, paper_fms)
@@ -3188,7 +3195,7 @@ def check_unsynthesized_by_subject(paper_fms: dict, ya: set, sujetos=None) -> tu
         # claim THIS subject directly, go uncited in its prose and undeclared for it. ⚠ An atajo
         # `--guardas` reports as a survivor: the loop below decides the same, only slower.
         nombres = {slug, str(nombre), concept}
-        citados = set(LINK_RE.findall(cfg.solo_prosa(dest.read_text(encoding="utf-8"))))
+        citados = prose_links(dest)
         if not any(cfg.note_has_reading(fm) and stem not in citados and stem not in ya
                    and nombres & {str(x) for k in ("stars", "thesis_links")
                                   for x in cfg.as_list(fm.get(k))}
@@ -3238,7 +3245,7 @@ def check_no_sintetizado_citado(paper_fms: dict, sujetos=None) -> list:
         # ⚠ `not suyos` is an atajo `--guardas` reports as a survivor: the loop decides the same.
         if not suyos or not dest.exists():
             continue
-        citados = set(LINK_RE.findall(cfg.solo_prosa(dest.read_text(encoding="utf-8"))))
+        citados = prose_links(dest)
         for stem in suyos:
             if stem in citados:
                 filas.append((stem, f"declara `no_sintetizado` para `{nombre}` y la nota de "
@@ -3274,7 +3281,7 @@ def check_theme_pairs(paper_fms: dict, sujetos=None) -> tuple:
             continue
         concept = str(cfg.as_map(meta).get("concept") or slug)
         nombres = {slug, str(nombre), concept}
-        citados = set(LINK_RE.findall(cfg.solo_prosa(dest.read_text(encoding="utf-8"))))
+        citados = prose_links(dest)
         # ⚠ An atajo `--guardas` reports as a survivor: the loop below decides the same, slower.
         decl = lambda fm: nombres & ({str(cfg.as_map(d).get("sujeto"))  # noqa: E731
                                       for d in cfg.as_list(fm.get("no_sintetizado"))}
@@ -3351,7 +3358,16 @@ def check_dangling_thesis(thesis_refs: dict, dangling) -> list:
     return dangling_thesis
 
 
-def check_contraste_pendiente(extracted) -> list:
+def entity_texts(anchor_bodies: dict, dirs=("stars", "concepts")) -> list:
+    """`[(file, text)]` of the entity notes `collect` already read, in the order the old globs gave
+    — `STARS/*.md`, `CONCEPTS/*/*.md` (one area below, never deeper), `QUERIES/*.md`, each sorted —
+    so a check filters what the sweep holds instead of globbing and reading it again (#667)."""
+    bases = {"stars": (cfg.STARS, 0), "concepts": (cfg.CONCEPTS, 1), "queries": (cfg.QUERIES, 0)}
+    return [(f, anchor_bodies[f]) for d in dirs for f in sorted(anchor_bodies)
+            if Path(f).parents[bases[d][1]] == bases[d][0]]
+
+
+def check_contraste_pendiente(extracted, anchor_bodies: dict) -> list:
     """`contraste_pendiente` — step 3b left the template row untouched (#101).
 
     Extracted from `lint.collect` by #396; the block computes and the caller accumulates. Only asked
@@ -3359,16 +3375,8 @@ def check_contraste_pendiente(extracted) -> list:
     there is nothing to contrast against and the finding would be fixed noise.
     """
     contraste_pendiente: list = []
-    # Contraste cross-paper (3b) sin rastro (#101): la sección está con la fila de la plantilla.
-    # Sólo se pide donde el contraste es POSIBLE — hacen falta al menos dos papers extraídos del
-    # sujeto; con uno solo no hay contra qué contrastar y el hallazgo sería ruido fijo.
-    contraste_pendiente: list = []
-    for f in sorted(glob.glob(str(cfg.STARS / "*.md"))) + sorted(glob.glob(str(cfg.CONCEPTS / "*" / "*.md"))):
+    for f, texto in entity_texts(anchor_bodies):
         stem = basename(f)[:-3]
-        try:
-            texto = Path(f).read_text(encoding="utf-8")
-        except OSError:
-            continue
         if not inventario_sin_llenar(texto):
             continue
         extraidos = {s for s, _ in extracted}
@@ -3382,7 +3390,7 @@ def check_contraste_pendiente(extracted) -> list:
     return contraste_pendiente
 
 
-def check_inventory_notation() -> list:
+def check_inventory_notation(anchor_bodies: dict) -> list:
     """`notacion_cruda` — an `## Inventario por eje` row with math outside `$…$` (#525, backlog).
 
     The row comes from `contrast --filas`, which copies the extraction verbatim (#322/#330), so the
@@ -3390,11 +3398,7 @@ def check_inventory_notation() -> list:
     (never inside «…», which is the source's text); the `## Vista` tables are left out on purpose:
     they are a copy of an immutable extraction (#311) and the prompt now asks for `$…$`."""
     out: list = []
-    for f in sorted(glob.glob(str(cfg.STARS / "*.md"))) + sorted(glob.glob(str(cfg.CONCEPTS / "*" / "*.md"))):
-        try:
-            texto = Path(f).read_text(encoding="utf-8")
-        except OSError:
-            continue
+    for f, texto in entity_texts(anchor_bodies):
         seccion = cfg.section_text(texto, INVENTARIO_HEADER)
         if not seccion:
             continue
@@ -3408,7 +3412,7 @@ def check_inventory_notation() -> list:
     return out
 
 
-def check_regimen_roles() -> list:
+def check_regimen_roles(anchor_bodies: dict) -> list:
     """`rol_regimen` — a `## Régimen de validez` row whose `Rol` its `Fuente` paper does not declare
     (#575, backlog).
 
@@ -3418,14 +3422,7 @@ def check_regimen_roles() -> list:
     (`contrast.role_mismatches`: cells by header, key-normalised spelling)."""
     import contrast
     out: list = []
-    for f in (sorted(glob.glob(str(cfg.STARS / "*.md")))
-              + sorted(glob.glob(str(cfg.CONCEPTS / "*" / "*.md")))
-              + sorted(glob.glob(str(cfg.QUERIES / "*.md")))):
-        # The `.verif.md` sibling falls in the glob and is harmless: it has no `## Régimen`.
-        try:
-            texto = Path(f).read_text(encoding="utf-8")
-        except OSError:
-            continue
+    for f, texto in entity_texts(anchor_bodies, ("stars", "concepts", "queries")):
         for i, seccion, bibs, rol, dec in contrast.role_mismatches(texto):
             if seccion == "Régimen de validez":
                 out.append((basename(f)[:-3], f"L{i}: la fila de `## Régimen de validez` le pone "
@@ -3813,7 +3810,7 @@ def check_verif_row_pairs(stem: str, texto: str, filas, evidencia_hash_de, pares
     return stale_pairs, verif_sin_archivo, verif_localizador, verif_sin_resolver, verif_sin_localizador, verif_truncada, cond_sin_clasificar
 
 
-def check_verification_pairs(anchor_notes, evidencia_hash_de, fms: dict | None = None) -> tuple:
+def check_verification_pairs(anchor_notes, rows: dict, evidencia_hash_de, fms: dict | None = None) -> tuple:
     """The whole `## Verificación de citas` sweep, one note at a time (#396).
 
     Returns `(stale_pairs, schema_retirado, verif_sin_archivo, verif_localizador,
@@ -3849,7 +3846,7 @@ def check_verification_pairs(anchor_notes, evidencia_hash_de, fms: dict | None =
         if (sin_hermano := check_verif_sidecar_missing(stem, ruta)):
             verif_sin_hermano += sin_hermano
             continue
-        filas = lb.verif_rows(ruta)
+        filas = rows[ruta]
         if (plantilla := retired_schema("hermano_verif", stem, filas=filas, ruta=ruta)):
             schema_retirado += plantilla
             continue
@@ -3884,7 +3881,7 @@ def regimen_rows_citing(texto: str, bibcode: str, seccion: str = "## Régimen de
     return any(ln.strip().startswith("|") and link.search(ln) for ln in seccion.split("\n"))
 
 
-def check_wrong_locator(anchor_notes) -> list:
+def check_wrong_locator(anchor_notes, rows: dict) -> list:
     """`localizador_ajeno` — a supported pair whose judge found the fact somewhere other than the
     locator the note declares, or no locator of its own (#594, backlog).
 
@@ -3894,7 +3891,7 @@ def check_wrong_locator(anchor_notes) -> list:
     re-verified row comes back `ok`."""
     out: list = []
     for stem, _texto, ruta in sorted(anchor_notes):
-        for fila in lb.verif_rows(ruta) or []:
+        for fila in rows[ruta] or []:
             cabeza = (fila.locator or "").split(":")[0].strip()
             if cabeza in ("otro_lugar", "sin_localizador") and \
                     lb.current_verdict(fila.verdict) == "soportada":
@@ -3903,7 +3900,7 @@ def check_wrong_locator(anchor_notes) -> list:
     return out
 
 
-def check_condition_destinations(anchor_notes) -> list:
+def check_condition_destinations(anchor_notes, rows: dict) -> list:
     """`cond_destino` — `acota→resuelta: <dónde>` whose destination does not hold (#576, backlog).
 
     Two findings, one rule: the resolution is a claim ABOUT THE NOTE, so it is crossed against it.
@@ -3916,7 +3913,7 @@ def check_condition_destinations(anchor_notes) -> list:
     the same cell (`cond_sin_clasificar`, #221)."""
     out: list = []
     for stem, texto, ruta in sorted(anchor_notes):
-        for fila in lb.verif_rows(ruta) or []:
+        for fila in rows[ruta] or []:
             enlaces = lb.condition_links(fila.condition)
             for i, enlace in enumerate(enlaces):
                 if (res := lb.condition_resolution(enlace)) is None:
@@ -3936,7 +3933,7 @@ def check_condition_destinations(anchor_notes) -> list:
     return out
 
 
-def check_open_bounds(anchor_notes) -> list:
+def check_open_bounds(anchor_notes, rows: dict) -> list:
     """`acota_abierta` — a condition in force that bounds its claim and nobody resolved (#651).
 
     An `acota` is resolved no matter what (#221/#576): outside its condition the claim is false. The
@@ -3946,7 +3943,7 @@ def check_open_bounds(anchor_notes) -> list:
     is open. SEV_CIERRE: backlog in the periodic pass, blocking with `--cierre`, like `stale_pairs`.  @inv INV-79"""
     out: list = []
     for stem, _texto, ruta in sorted(anchor_notes):
-        for fila in lb.verif_rows(ruta) or []:
+        for fila in rows[ruta] or []:
             if lb.condition_kind(fila.condition) == "acota" and not lb.condition_resolved(fila.condition):
                 out.append((stem, f"[[{fila.bibcode}]] par {fila.n}: «{lb.condition_split(fila.condition)[1][:120]}» "
                                   f"→ resolvela y declarala: `python scripts/write_verif_sidecar.py <nota> "
@@ -4960,7 +4957,7 @@ def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf
     """The three LAYERS a paper note publishes: auditable, translation, lensed synthesis (#124/#247).
 
     Returns `(sin_abstract, sin_conclusiones, sin_conclusiones_ok, sin_aviso_llm,
-    vista_solo_abstract)`. Extracted from the paper sub-block of `lint.collect` by #396; the blocks
+    solo_abstract_ok)`. Extracted from the paper sub-block of `lint.collect` by #396; the blocks
     compute and the caller accumulates.
 
     `## Abstract` is the auditable layer of the body —a catalogue copy, not a synthesis— and it
@@ -4971,7 +4968,6 @@ def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf
     sin_conclusiones: list = []
     sin_conclusiones_ok: list = []
     sin_aviso_llm: list = []
-    vista_solo_abstract: list = []
     solo_abstract_ok: list = []
     # @inv INV-156
     if cfg.section_start(text, "## Abstract") < 0:
@@ -5009,8 +5005,7 @@ def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf
             (stem, "sin el aviso de **capa LLM**: la nota de paper es la que más contenido "
                    "generado tiene y no dice cuál de sus tres capas es auditable → "
                    "`python scripts/make_notes.py --restamp-headers`"))
-    return (sin_abstract, sin_conclusiones, sin_conclusiones_ok, sin_aviso_llm, vista_solo_abstract,
-            solo_abstract_ok)
+    return sin_abstract, sin_conclusiones, sin_conclusiones_ok, sin_aviso_llm, solo_abstract_ok
 
 
 def check_paper_citation_unit(stem: str, fm: dict) -> tuple:
@@ -7251,7 +7246,7 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
     add("corrections", _r2)
     # #277 — los tres ⛔ del schema de nota de paper que no tenía ningún detector.
     for key, items in zip(("sin_abstract", "sin_conclusiones", "sin_conclusiones_ok",
-                           "sin_aviso_llm", "vista_solo_abstract", "solo_abstract_ok"),
+                           "sin_aviso_llm", "solo_abstract_ok"),
                           check_paper_reading_aids(stem, fm, text, body_full, sweep.pdf_on_disk)):
         add(key, items)
     # `segunda_mano` (#279) es el índice que la nota alimenta, no un hallazgo suyo.
@@ -7369,9 +7364,7 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
     # El cuerpo sin frontmatter y su offset: los hallazgos se publican como `L{i}` en la
     # numeración de `grep -n` sobre el ARCHIVO (AUD-190, #29) — un frontmatter entrecomillado que
     # lleve `---` (H-11) corría el offset si se contaba de otra forma.
-    _partes = cfg.frontmatter_span(text)
-    body_full = _partes[1] if _partes else text
-    _offset = len(text[:len(text) - len(body_full)].split("\n")) - 1 if _partes else 0
+    body_full, _offset = lb.body_and_offset(text)
     # #214 — las SECCIONES ESTAMPADAS quedan fuera del scan de fuga (una traducción «no es una
     # afirmación de la bóveda»); `## Vista — <sujeto>` NO es estampada y ahí una fuga es real.
     # log/index/README son historia/navegación, no fichas.
@@ -7494,7 +7487,7 @@ def is_verifiable(f) -> bool:
 
 def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext_files: list,
                      vistos_gt, gt_marca, sweep: NoteSweep, dep_poblacion: int, n_pares_sm: int,
-                     stars_slugs: set) -> dict:
+                     stars_slugs: set, rows: dict) -> dict:
     """INV-40 — the denominators, counted over what the sweep really looked at (not re-derived
     afterwards, which is where a population comes loose from the check it claims to describe)."""
     # #442 — las notas de paper con `versions_disponible`: la marca la estampa sólo
@@ -7533,7 +7526,7 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
         # incluye lo que el barrido no mira es exactamente lo que INV-40 existe para evitar.
         "registros": (_n_registros, "registros de sujeto"),
         "citas": (sweep.n_citas[0], "citas «…» de ≥40 caracteres con fuente chequeable"),
-        "filas_condicion": (sum(1 for _s, _t, ruta in sweep.anchor_notes for fila in lb.verif_rows(ruta) or []
+        "filas_condicion": (sum(1 for filas in rows.values() for fila in filas or []
                                 if fila.condition.strip()), "filas de verificación con condición"),
         "huecos": (sweep.n_huecos[0], "notas con `## Huecos` escrito"),
         "extracciones": (dep_poblacion, "extracciones de `raw/extraccion/` (#311)"),
@@ -7559,6 +7552,7 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
     }
 
 
+@cfg.config_read_once()           # #667: each config YAML parsed once per run (#396)
 def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     """Barre la bóveda entera y devuelve lo que encontró, **sin renderizar nada**.
 
@@ -7641,9 +7635,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
             paper_abstracts[stem] = _abstract_norm(text)
             paper_lens_text[stem] = cfg.note_lens_text(fm or {}, text)
             # #648 — the view lines, kept for `vista_comparativa`, which needs every paper's fm
-            _pt = cfg.frontmatter_span(text)
-            _body = _pt[1] if _pt else text
-            _off = len(text[:len(text) - len(_body)].split("\n")) - 1 if _pt else 0
+            _body, _off = lb.body_and_offset(text)
             _dentro = lb.in_view(_body)
             paper_views[stem] = [(i + _off, ln) for i, ln in enumerate(_body.split("\n"), 1)
                                  if _dentro(i)]
@@ -7670,14 +7662,17 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     found["sweep_pendiente"] += _sweep_pendiente
     found["not_evaluated"] += _log_no_eval
     # Pares de verificación vencidos (D-4 / D-20 / INV-78): las DOCE categorías del bloque.
+    # #667 · each sidecar read and parsed ONCE (`verif_rows` stays the single entry point, INV-148)
+    _filas = {ruta: lb.verif_rows(ruta) for _s, _t, ruta in sweep.anchor_notes}
     (found["stale_pairs"], _verif_retirado, found["verif_sin_archivo"],
      found["verif_localizador"], found["verif_sin_resolver"], found["verif_estructura"],
      found["verif_sin_hermano"], found["verif_cabecera"],
      found["verif_sin_localizador"], found["verif_truncada"],
-     found["cond_sin_clasificar"]) = check_verification_pairs(sweep.anchor_notes, evidencia_hash_de, todos_fm)
-    found["cond_destino"] = check_condition_destinations(sweep.anchor_notes)
-    found["acota_abierta"] = check_open_bounds(sweep.anchor_notes)
-    found["localizador_ajeno"] = check_wrong_locator(sweep.anchor_notes)       # #594
+     found["cond_sin_clasificar"]) = check_verification_pairs(sweep.anchor_notes, _filas,
+                                                              evidencia_hash_de, todos_fm)
+    found["cond_destino"] = check_condition_destinations(sweep.anchor_notes, _filas)
+    found["acota_abierta"] = check_open_bounds(sweep.anchor_notes, _filas)
+    found["localizador_ajeno"] = check_wrong_locator(sweep.anchor_notes, _filas)       # #594
     found["extraccion_despaginada"], _dep_poblacion = check_depaginated_extractions()
     # #279/#350 · la prosa que levanta un valor de SEGUNDA MANO sin decirlo.
     _sm_hallazgos, _n_pares_sm, _sm_revisados, _sm_huerfanas = check_second_hand_lifted(
@@ -7691,9 +7686,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         if not (in_dir(f_, "stars") or in_dir(f_, "concepts") or in_dir(f_, "queries")):
             continue
         _st = basename(f_)[:-3]
-        _pt = cfg.frontmatter_span(t_)
-        _body = _pt[1] if _pt else t_
-        _off = len(t_[:len(t_) - len(_body)].split("\n")) - 1 if _pt else 0
+        _body, _off = lb.body_and_offset(t_)
         _aj, _rev, _hu = split_reviewed_warn(
             _st, todos_fm.get(_st) or {}, _body, _off,
             {"autor_ajeno": check_foreign_author(_st, _body, _off, paper_fms)}, ("autor_ajeno",))
@@ -7718,9 +7711,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     found["localizador_solo_pagina"] = []
     for f_, t_ in anchor_bodies.items():
         if in_dir(f_, "stars") or in_dir(f_, "concepts") or in_dir(f_, "queries"):
-            _pt = cfg.frontmatter_span(t_)
-            _body = _pt[1] if _pt else t_
-            _off = len(t_[:len(t_) - len(_body)].split("\n")) - 1 if _pt else 0
+            _body, _off = lb.body_and_offset(t_)
             found["localizador_solo_pagina"] += check_page_only_locator(basename(f_)[:-3], _body, _off, _idx598)
     found["prosa_retractada"], found["prosa_retractada_marcada"] = check_prosa_retractada(
         anchor_bodies, paper_fms)                                          # D-47
@@ -7766,9 +7757,9 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     def _dangling(n):
         return is_dangling(n, _stems_norm, sweep.alias_idx)
     found["dangling_thesis"] = check_dangling_thesis(sweep.thesis_refs, _dangling)
-    found["contrast_missing"] = check_contraste_pendiente(sweep.extracted)
-    found["notacion_cruda"] = check_inventory_notation()
-    found["rol_regimen"] = check_regimen_roles()
+    found["contrast_missing"] = check_contraste_pendiente(sweep.extracted, anchor_bodies)
+    found["notacion_cruda"] = check_inventory_notation(anchor_bodies)
+    found["rol_regimen"] = check_regimen_roles(anchor_bodies)
     found["dangling_methods"] = check_dangling_methods(sweep.method_refs, _dangling)
     found["alias_colision"] = check_alias_collisions()
     found["dangling_disputes"] = check_dangling_disputes(sweep.dispute_refs, names, sweep.kinds)
@@ -7830,7 +7821,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('prosa_retractada', '⛔ Prosa que cita una fuente RETRACTADA sin marcar', SEV_BLOQUEANTE, tuple(found['prosa_retractada']), poblacion='entidades'),
         Categoria('prosa_retractada_marcada', 'Prosa sostenida por fuente retractada, marcada (visible, no destruida)', SEV_BACKLOG, tuple(found['prosa_retractada_marcada']), poblacion='entidades'),
         Categoria('orphans', 'Notas huérfanas (sin links entrantes)', SEV_BLOQUEANTE, tuple([(o, '') for o in orphans]), poblacion='notas'),
-        Categoria('corrections', 'Papers con corrección publicada (erratum/corrigendum/EoC) — revisar los valores extraídos de ellos (backlog, el paper sigue siendo citable)', SEV_BACKLOG, tuple(found['corrections']), poblacion='notas'),
+        Categoria('corrections', 'Papers con corrección publicada (erratum/corrigendum/EoC) — revisar los valores extraídos de ellos (backlog, el paper sigue siendo citable)', SEV_BACKLOG, tuple(found['corrections']), poblacion='papers'),
         Categoria('contradictions', 'Contradicciones ground-truth ↔ ficha', SEV_BLOQUEANTE, tuple(found['contradictions']), poblacion='ground_truth'),
         Categoria('mass_issues', 'Ground-truth: masa inconsistente con m·sini (K,P,e,M*)', SEV_BLOQUEANTE, tuple(found['mass_issues']), poblacion='ground_truth'),
         Categoria('contrast_missing', 'Contraste cross-paper (3b) sin rastro: el inventario por eje quedó en la plantilla (backlog)',
@@ -8041,7 +8032,8 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         if c.clave in suprimidas:
             categorias[i] = replace(c, suprimida=True)
     poblaciones = lint_populations(files, paper_fms, anchor_bodies, fulltext_files, vistos_gt,
-                                   _gt_marca, sweep, _dep_poblacion, _n_pares_sm, stars_slugs)
+                                   _gt_marca, sweep, _dep_poblacion, _n_pares_sm, stars_slugs,
+                                   _filas)
     return LintResult(tuple(categorias), cierre=cierre, slug=slug, alcance=alcance,
                       poblaciones=poblaciones)
 

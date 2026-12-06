@@ -355,14 +355,14 @@ def test_cuerpo_no_confunde_reglas_horizontales_con_frontmatter():
     segundo y los pares anteriores **desaparecían del fan-out** — sub-dispara, que es justo el error
     que el módulo documenta prohibir."""
     texto = "---nota rara\n\nAfirmación con [[2020A]].\n\n---\n\nmás prosa\n\n---\n\nfinal\n"
-    cuerpo, saltadas = lb._cuerpo(texto)
+    cuerpo, saltadas = lb.body_and_offset(texto)
     assert cuerpo == texto and saltadas == 0, "sin frontmatter en posición 0 no se recorta nada"
     assert "[[2020A]]" in cuerpo
 
 
 def test_cuerpo_si_recorta_un_frontmatter_de_verdad():
     texto = "---\nbibcode: 2020A\n---\n\nAfirmación.\n"
-    cuerpo, saltadas = lb._cuerpo(texto)
+    cuerpo, saltadas = lb.body_and_offset(texto)
     assert "bibcode" not in cuerpo and "Afirmación." in cuerpo and saltadas == 2
 
 

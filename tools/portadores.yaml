@@ -4709,3 +4709,84 @@ portadores:
       - modulo: tools/refresh_issues.py
         estado: fuera-de-alcance
         motivo: "Sin flags."
+  - issue: 667
+    regla: >-
+      Dentro de una corrida del lint cada YAML de config (`stars.yaml`, `themes.yaml`,
+      `objective.yaml`, cada registro, `_red.yaml`) se parsea UNA vez (#396): los loaders de
+      `lib_config` pasan por `_parse_config`, que dentro de `config_read_once` da una COPIA a cada
+      llamador y le re-lanza el error de lectura a CADA consumidor (D-43). Sin memo por mtime.
+    funcion: lib_config.config_read_once
+    patron: 'yaml\.safe_load\('
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`collect` corre decorado con `config_read_once`; su `safe_load` propio es el del frontmatter de cada nota."
+      - modulo: scripts/check_retractions.py
+        estado: fuera-de-alcance
+        motivo: "Parsea el frontmatter de una nota, no un archivo de config."
+      - modulo: scripts/entity.py
+        estado: fuera-de-alcance
+        motivo: "Escritor: la cirugía de texto de `stars.yaml`/`themes.yaml` (#561) necesita el texto crudo y corre fuera de toda corrida del lint."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "Parsea frontmatter de notas."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "Parsea frontmatter de notas; la config la lee por los loaders de `lib_config`, que llevan la regla cuando el lint lo llama."
+      - modulo: scripts/trace_invariants.py
+        estado: fuera-de-alcance
+        motivo: "Lee `docs/trazabilidad-ratchet.yaml`, del framework, no config de la bóveda."
+      - modulo: tools/carriers.py
+        estado: fuera-de-alcance
+        motivo: "Lee `tools/portadores.yaml`, del framework."
+      - modulo: tools/mutar.py
+        estado: fuera-de-alcance
+        motivo: "Lee su ratchet, del framework."
+  - issue: 667
+    regla: >-
+      «La nota del sujeto cita este paper en prosa» tiene UNA definición (`lint.prose_links`:
+      `[[…]]` de `cfg.solo_prosa`), para los cuatro chequeos que la preguntan; estaba escrita
+      cuatro veces (familia #324/#337).
+    funcion: lint.prose_links
+    patron: 'solo_prosa\('
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Define `solo_prosa`; no pregunta qué cita una nota de sujeto."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: fuera-de-alcance
+        motivo: "Pasa la prosa a `verif_subsection_lines` para los fragmentos de la cabecera; no cruza citas contra papers."
+  - issue: 667
+    regla: >-
+      Cada hermano `.verif.md` se lee y parsea una vez por corrida del lint: `collect` arma
+      `{ruta: filas}` con `lb.verif_rows` (punto único de entrada, INV-148) y se lo pasa a los cuatro
+      chequeos y a la población `filas_condicion`.
+    funcion: lib_blocks.verif_rows
+    patron: 'verif_rows\('
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`collect` la llama una vez por nota con bloque; los chequeos reciben las filas."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "Una lectura por nota para el alcance de la re-verificación; no es una corrida del lint."
+      - modulo: scripts/reverify_subset.py
+        estado: usa
+        motivo: "Una lectura de la nota que propone re-verificar."
+      - modulo: scripts/verify_fanout.py
+        estado: usa
+        motivo: "Una lectura por nota del fan-out."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "El escritor del hermano lee las filas vigentes antes de escribir."
+  - issue: 667
+    regla: >-
+      El cuerpo sin frontmatter y su offset de líneas salen de `lib_blocks.body_and_offset`
+      (antes `_cuerpo`), que delimita con `cfg.frontmatter_span` (H-11); el lint tenía el idioma
+      copiado en cuatro lugares.
+    funcion: lib_blocks.body_and_offset
+    patron: 'len\(\w+\[:len\(\w+\) - len\('
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "Los cuatro sitios (barrido por nota, vistas de paper, `autor_ajeno`, `localizador_solo_pagina`) la llaman."

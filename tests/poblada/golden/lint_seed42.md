@@ -30,7 +30,7 @@
 - concepto-methods-018
 
 ## Papers con corrección publicada (erratum/corrigendum/EoC) — revisar los valores extraídos de ellos (backlog, el paper sigue siendo citable) (0)
-> sobre 89 notas de `vault/wiki/`
+> sobre 60 notas de `papers/`
 
 ## Contradicciones ground-truth ↔ ficha (0)
 > sobre 3 ground-truth de `raw/ground_truth/`

@@ -273,6 +273,8 @@ def test_paper_con_correccion_es_backlog_no_bloquea(toy_vault, capsys):
     assert "corrección publicada (erratum/corrigendum/EoC)" in out
     assert "corrigendum (2023-07-01) → 10.1/corr" in out
     assert "expression-of-concern (s/f) → sin DOI del aviso" in out
+    # #667 · INV-40 — sólo corre sobre notas de paper: su denominador es `papers`, no `notas`
+    assert lint.collect().por_clave("corrections").poblacion == "papers"
 
 
 def test_retraction_escalar_no_voltea_el_lint(toy_vault, capsys):
@@ -8195,6 +8197,34 @@ def test_una_puerta_fuera_del_vocabulario_se_reporta_y_una_valida_no(toy_vault):
     assert "fundacional | astro | manual" in hallazgos[0]
 
 
+# ── #667 · el lint lee cada archivo de config UNA vez por corrida (#396) ─────────────────────────
+
+def test_collect_parsea_cada_yaml_de_config_UNA_vez_por_corrida(toy_vault, monkeypatch):
+    """`stars.yaml`, `themes.yaml`, `objective.yaml` y cada registro se re-parseaban cientos de
+    veces por corrida (81 % del `collect` de la Tesis, #667). Identifica la lectura por el archivo
+    del stream o por su texto: lo que mide es el ARCHIVO parseado, no qué función lo pidió."""
+    write_yaml(cfg.THEMES_YAML, {"gls": {"title": "GLS", "area": "methods", "concept": "gls",
+                                         "query": "gls"}})
+    cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
+    (cfg.REGISTRO / "test_star.yaml").write_text("busquedas: []\ndecisiones: {}\n", encoding="utf-8")
+    config = [cfg.STARS_YAML, cfg.THEMES_YAML, cfg.OBJECTIVE_YAML, cfg.REGISTRO / "test_star.yaml"]
+    por_texto = {p.read_text(encoding="utf-8"): p.name for p in config}
+    assert len(por_texto) == len(config), "dos archivos con el mismo texto: el espía no los separa"
+    vistos: dict = {}
+    real = yaml.safe_load
+
+    def contando(stream, *a, **kw):
+        nombre = (por_texto.get(stream) if isinstance(stream, str)
+                  else Path(getattr(stream, "name", "")).name)
+        if nombre in por_texto.values():
+            vistos[nombre] = vistos.get(nombre, 0) + 1
+        return real(stream, *a, **kw)
+    monkeypatch.setattr(yaml, "safe_load", contando)
+    lint.collect()
+    assert vistos.get("stars.yaml"), f"el espía no vio la config: {vistos}"
+    assert all(n == 1 for n in vistos.values()), vistos
+
+
 # ── AUD-286 · lo que `collect` salteaba en silencio pasa por «No evaluado» (D-43) ────────────────
 
 def test_el_registro_que_no_se_puede_leer_en_la_bitacora_sale_NO_EVALUADO(toy_vault, monkeypatch):
@@ -9399,6 +9429,12 @@ def test_553_no_sintetizado_escalar_es_schema_retirado_y_BLOQUEA(toy_vault, caps
     assert lint.retired_schema("paper", "x", fm={"no_sintetizado": None}) == []
 
 
+def _entity_bodies() -> dict:
+    """The `anchor_bodies` `collect` builds: every note outside `papers/`, by path."""
+    return {f: Path(f).read_text(encoding="utf-8") for f in lint.note_files()
+            if not lint.in_dir(f, "papers")}
+
+
 def test_check_contraste_pendiente_solo_donde_el_contraste_es_POSIBLE(toy_vault):
     """#396/#101 — el paso 3b no deja producto si falta, así que la red es la fila vacía de la
     plantilla. Sólo se pide con ≥2 papers extraídos citados: con uno no hay contra qué contrastar y
@@ -9407,13 +9443,18 @@ def test_check_contraste_pendiente_solo_donde_el_contraste_es_POSIBLE(toy_vault)
                  "|---|---|---|---|\n|  |  |  |  |\n")
     mk_note(cfg.STARS, "test_star", {"tags": ["star"], "name": "Estrella Test"},
             plantilla + "\n[[2001X]] y [[2002Y]]\n")
+    # #667 · lo que `collect` ya leyó, a la MISMA profundidad que el glob viejo (`CONCEPTS/*/*.md`)
+    mk_note(cfg.CONCEPTS / "methods" / "sub", "hondo", {"tags": ["concept"]},
+            plantilla + "\n[[2001X]] y [[2002Y]]\n")
     extracted = [("2001X", lint._SIN_MARCA), ("2002Y", lint._SIN_MARCA)]
-    filas = lint.check_contraste_pendiente(extracted)
-    assert len(filas) == 1 and "2 paper(s) extraídos" in filas[0][1]
-    assert lint.check_contraste_pendiente([("2001X", lint._SIN_MARCA)]) == [], "con uno, no"
+    filas = lint.check_contraste_pendiente(extracted, _entity_bodies())
+    assert len(filas) == 1 and "2 paper(s) extraídos" in filas[0][1], filas
+    assert lint.check_contraste_pendiente([("2001X", lint._SIN_MARCA)], _entity_bodies()) == [], \
+        "con uno, no"
     mk_note(cfg.STARS, "test_star", {"tags": ["star"], "name": "Estrella Test"},
             "\n[[2001X]] y [[2002Y]]\n")
-    assert lint.check_contraste_pendiente(extracted) == [], "sección borrada = escotilla declarada"
+    assert lint.check_contraste_pendiente(extracted, _entity_bodies()) == [], \
+        "sección borrada = escotilla declarada"
 
 
 def test_notacion_cruda_en_el_inventario_se_reporta_y_la_cita_no(toy_vault):
@@ -9426,7 +9467,7 @@ def test_notacion_cruda_en_el_inventario_se_reporta_y_la_cita_no(toy_vault):
     mk_note(cfg.STARS, "test_star", {"tags": ["star"], "name": "Estrella Test"}, inv)
     mk_note(cfg.PAPERS, "2008X", {"tags": ["paper"]},
             "\n## Vista — Estrella Test\n\n| que | valor |\n|---|---|\n| FAP | 10^-3 |\n")
-    filas = lint.check_inventory_notation()
+    filas = lint.check_inventory_notation(_entity_bodies())
     assert len(filas) == 1 and filas[0][0] == "test_star" and "10^−" in filas[0][1], filas
 
 
@@ -9440,7 +9481,7 @@ def test_575_rol_regimen_cruza_la_tabla_ENTERA_y_sólo_Régimen(toy_vault):
             "\n## Régimen de validez\n\n" + tabla + "| x | [[2013Voss]] | aplicacion |\n"
             "| y | [[2013Voss]] | Fundacional |\n\n## Otra\n\n" + tabla
             + "| z | [[2013Voss]] | arbitro |\n")
-    filas = lint.check_regimen_roles()
+    filas = lint.check_regimen_roles(_entity_bodies())
     assert len(filas) == 1 and filas[0][0] == "ica", filas
     assert "`aplicacion` a [[2013Voss]]" in filas[0][1] and "role: [fundacional]" in filas[0][1]
     assert lint.collect().por_clave("rol_regimen").severidad == lint.SEV_BACKLOG
@@ -9527,7 +9568,7 @@ def test_check_verification_pairs_saltea_la_nota_en_sus_TRES_casos(toy_vault):
     ruta = _ruta_nota()
     anchor = {("nota-verif", ruta.read_text(encoding="utf-8"), ruta)}
     sin_hash = lambda _b, _k: None      # noqa: E731
-    r = lint.check_verification_pairs(anchor, sin_hash)
+    r = lint.check_verification_pairs(anchor, {ruta: lb.verif_rows(ruta)}, sin_hash)
     assert r[6] == [] and r[1] == [], "la nota sana no dispara ningún salto"
 
     # (1) la tabla vuelve a la nota (schema pre-1.165.0) → `verif_inline`, y NADA más se evalúa.
@@ -9537,7 +9578,8 @@ def test_check_verification_pairs_saltea_la_nota_en_sus_TRES_casos(toy_vault):
                      + "\n".join(l for l in _hermano(toy_vault).read_text(encoding="utf-8")
                                   .splitlines() if l.startswith("|")) + "\n")
     r = lint.check_verification_pairs(
-        {("sin-migrar", inline.read_text(encoding="utf-8"), inline)}, sin_hash)
+        {("sin-migrar", inline.read_text(encoding="utf-8"), inline)}, {inline: lb.verif_rows(inline)},
+        sin_hash)
     assert len(r[1]) == 1 and "[verif_inline · entidades]" in r[1][0][1]
     assert "--migrate-verif-sidecar" in r[1][0][1]
     assert r[0] == [] and r[7] == [], "salteada: no se dice nada más de ella"
@@ -9546,7 +9588,7 @@ def test_check_verification_pairs_saltea_la_nota_en_sus_TRES_casos(toy_vault):
     _con_ancla(toy_vault, CUERPO)
     _hermano(toy_vault).unlink()
     texto = ruta.read_text(encoding="utf-8")
-    r = lint.check_verification_pairs({("nota-verif", texto, ruta)}, sin_hash)
+    r = lint.check_verification_pairs({("nota-verif", texto, ruta)}, {ruta: lb.verif_rows(ruta)}, sin_hash)
     assert len(r[6]) == 1 and "no existe su hermano" in r[6][0][1]
 
     # (3) plantilla vieja: sin `Ancla` / `Hash fuente` → `schema_retirado` (fila `old_verif_template`)
@@ -9554,7 +9596,7 @@ def test_check_verification_pairs_saltea_la_nota_en_sus_TRES_casos(toy_vault):
     h = _hermano(toy_vault)
     h.write_text("| # | Afirmación (extracto) | Fuente | Veredicto |\n|---|---|---|---|\n"
                  "| 1 | x | [[2020citC...1..1C]] | soportada |\n", encoding="utf-8")
-    r = lint.check_verification_pairs({("nota-verif", texto, ruta)}, sin_hash)
+    r = lint.check_verification_pairs({("nota-verif", texto, ruta)}, {ruta: lb.verif_rows(ruta)}, sin_hash)
     assert len(r[1]) == 1 and "plantilla vieja" in r[1][0][1]
     assert r[0] == [], "no es «cero pares»: es que no se puede evaluar ninguno"
 
@@ -11167,15 +11209,14 @@ def test_576_cond_destino_cruza_regimen_contra_la_tabla_y_el_vocabulario_contra_
     rows = [lb.Row(n=n, claim="c", bibcode=b, verdict="soportada", anchor="a" * 10,
                    source_hash="b" * 10, condition=c, source_kind="pdf", evidence="«x» (p. 1)")
             for n, (b, c) in filas_por_caso.items()]
-    monkeypatch.setattr(lint.lb, "verif_rows", lambda _ruta: rows)
-    out = lint.check_condition_destinations([("n", texto, Path("n.md"))])
+    out = lint.check_condition_destinations([("n", texto, Path("n.md"))], {Path("n.md"): rows})
     por_par = {m.split("par ")[1].split(":")[0]: m for _s, m in out}
     assert sorted(por_par) == ["b", "d", "f", "h"], out
     assert "ninguna fila" in por_par["b"] and "ninguna fila" in por_par["f"]
     assert "## Inventario por eje" in por_par["h"]
     assert "no nombra un destino" in por_par["d"]
     con_inv = texto + "\n## Inventario por eje\n\n| Eje | Paper |\n|---|---|\n| e | [[2021B]] |\n"
-    assert lint.check_condition_destinations([("n", con_inv, Path("n.md"))]) == \
+    assert lint.check_condition_destinations([("n", con_inv, Path("n.md"))], {Path("n.md"): rows}) == \
         [x for x in out if "par h" not in x[1]], "con la fila del inventario, `inventario` se sostiene"
     assert not lint.regimen_rows_citing(texto.replace("## Régimen", "## Otra") + "| [[2020A]] |",
                                         "2020A"), "sin la sección no hay fila"
@@ -12095,7 +12136,7 @@ def test_594_el_lint_lista_el_par_soportado_con_el_localizador_ajeno(tmp_path):
                                            ("soportada", "sin_localizador")], 1)]
     cfg.verif_sidecar(nota).write_text(f"{lb.VERIFY_HEADER}\n\n{lb.render_verif_table(filas)}\n",
                                        encoding="utf-8")
-    hits = lint.check_wrong_locator([("n", "x\n", nota)])
+    hits = lint.check_wrong_locator([("n", "x\n", nota)], {nota: lb.verif_rows(nota)})
     assert [h.split(" par ")[1].split(":")[0] for _s, h in hits] == ["1", "5"], hits
 
 
@@ -12392,10 +12433,8 @@ def test_651_la_acota_sin_resolver_se_lista_y_bloquea_con_cierre(toy_vault, tmp_
              "2": "acota→resuelta: bloque · sólo en el régimen fotónico",
              "3": "acota→resuelta: bloque · vieja ⟂ acota: nueva condición",
              "4": "contextualiza: dato al margen"}
-    with monkeypatch.context() as m:     # sólo esto: `undo()` des-apuntaría también `toy_vault`
-        m.setattr(lb, "verif_rows", lambda r: [
-            NS(n=n, condition=c, bibcode="2017ApJ...846...59D", anchor="abc123") for n, c in filas.items()])
-        out = lint.check_open_bounds([("n", "x", tmp_path / "n.md")])
+    out = lint.check_open_bounds([("n", "x", tmp_path / "n.md")], {tmp_path / "n.md": [
+        NS(n=n, condition=c, bibcode="2017ApJ...846...59D", anchor="abc123") for n, c in filas.items()]})
     assert [m.split("par ")[1].split(":")[0] for _s, m in out] == ["1", "3"]
     assert "régimen fotónico" in out[0][1] and "--resolver abc123:2017ApJ...846...59D=" in out[0][1]
     cat = lint.collect().por_clave("acota_abierta")

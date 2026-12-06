@@ -455,7 +455,7 @@ def paragraph_anchor(lineas: list, i: int) -> str:
 
 # ── partición ────────────────────────────────────────────────────────────────────────────────────
 
-def _cuerpo(text: str) -> tuple[str, int]:
+def body_and_offset(text: str) -> tuple[str, int]:
     """(cuerpo sin frontmatter, líneas que consumió el frontmatter). Delimita `cfg.frontmatter_span`
     —por LÍNEA `---` en la posición 0, con BOM (H-11, AUD-147)—: un `---` dentro de un escalar
     entrecomillado, o dos reglas horizontales de una nota que arranca con `---algo`, no son
@@ -483,7 +483,7 @@ def split_blocks(body: str) -> list[Block]:
     nadie puede resolver — sobre-disparar es correcto cuando hay algo que verificar, no cuando no
     lo hay.
     """
-    body, offset = _cuerpo(body)
+    body, offset = body_and_offset(body)
     lineas = body.split("\n")
     out: list[Block] = []
     cur: list[str] = []

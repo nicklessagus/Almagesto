@@ -5324,3 +5324,22 @@ Los bloques a mano de `write_verif_sidecar`, `query_ads` ×2, `replace_pdf`, `ve
 (modo combinado) y el de `--dry-run` + slug de `make_notes`. Cambio de forma: los rechazos de
 `replace_pdf` que no leen disco salen ahora por el exit 2 de argparse (stderr), no por `return 2`.
 Ningún escritor cambia lo que escribe: no se midió en la Tesis.
+## #667 — el lint lee cada archivo de config una vez por corrida (v1.415.66)
+
+Copia desechable de la Tesis en `cd957946` (`vault/raw/pdfs` como symlink de sólo lectura a la
+Tesis, para que lo que hashea el PDF no salga falseado), `python scripts/lint.py` entero: **299,8 s
+→ 112,2 s**, rc 0 → 0. El reporte es **idéntico línea por línea** salvo una: la población de
+`corrections` pasa de «699 notas de `vault/wiki/`» a «653 notas de `papers/`» (INV-40: la produce
+`check_paper_retractions`, que sólo corre sobre notas de paper). ⚠ La corrida «después» compartió
+la máquina con la suite: el tiempo es una cota superior.
+
+En el `toy_vault`, una corrida de `collect` parseaba `themes.yaml` 47 veces, `stars.yaml` 25,
+`objective.yaml` 12 y el registro 8; ahora 1 cada uno (`_parse_config` dentro de
+`config_read_once`, que `collect` activa como decorador). Cada llamador recibe una copia y el error
+de lectura le llega a cada consumidor. En el mismo cambio: `lint.prose_links` (una definición de
+«la nota del sujeto cita este paper», antes cuatro), los tres chequeos del inventario y del régimen
+filtran lo que `collect` ya leyó (`entity_texts`, con la misma profundidad `CONCEPTS/*/*.md`), cada
+hermano `.verif.md` se parsea una vez (antes seis), `lb.body_and_offset` (antes `_cuerpo`) reemplaza
+cuatro copias del idioma cuerpo/offset y sale el retorno muerto `vista_solo_abstract` de
+`check_paper_reading_aids`. El mensaje de un registro con YAML roto nombra ahora el archivo en vez de
+`<unicode string>`.

@@ -509,6 +509,25 @@ def test_yaml_error_distingue_ausente_roto_y_no_mapa(tmp_path):
     assert cfg.yaml_error(f, "cada clave es una cosa") is None
 
 
+def test_667_la_lectura_unica_da_COPIAS_y_el_error_a_CADA_consumidor(toy_vault):
+    """#667 — dentro de `config_read_once` cada YAML se parsea una vez. Dos cosas no pueden
+    cambiar: el llamador que muta lo que recibe (`save_decisiones` muta el `load_registro`) no
+    envenena al siguiente, y un YAML ilegible le llega a CADA consumidor, no sólo al primero: cada
+    uno declara su «no evaluado» (D-43).  @inv INV-80, INV-87"""
+    cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
+    (cfg.REGISTRO / "s.yaml").write_text("decisiones: {}\n", encoding="utf-8")
+    with cfg.config_read_once():
+        cfg.load_registro("s")["decisiones"]["2020X"] = {"decision": "drop"}
+        assert cfg.load_registro("s") == {"decisiones": {}}
+        assert cfg.load_decisiones("s") == {}
+        cfg.STARS_YAML.write_text("a:\n  title: mal: sin comillas\n", encoding="utf-8")
+        assert cfg.stars_error() and cfg.stars_error(), "el error llega a los dos consumidores"
+        for _ in range(2):
+            with pytest.raises(yaml.YAMLError):
+                cfg.load_stars()
+    assert cfg.stars_error(), "fuera del alcance se vuelve a leer"
+
+
 def test_load_red_pass_distingue_los_cuatro_estados_y_red_path_es_UNA(toy_vault):
     """AUD-282: la pasada de red vive en `cfg.RED_FILE` (antes `sweep_external` y el lint la
     deletreaban cada uno). Ausente, ilegible y sin `ultima_pasada_red` → `{}`; sana → el mapa."""

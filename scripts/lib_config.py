@@ -6,6 +6,8 @@
 """
 from __future__ import annotations
 
+import contextlib
+import copy
 import datetime as _dt
 import html
 import json
@@ -23,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.65"
+ALMAGESTO_VERSION = "1.415.66"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -1910,12 +1912,54 @@ def require_field(meta: dict, key: str, entry: str, yaml_name: str, hint: str = 
     return val
 
 
+_RUN_PARSES: dict | None = None     # {path: (data, exc)} while `config_read_once` is active
+
+
+@contextlib.contextmanager
+def config_read_once():
+    """Within this scope every config YAML is parsed ONCE (#396, #667).
+
+    The lint asked for `stars.yaml`, `themes.yaml`, `objective.yaml` and each registro hundreds of
+    times per run, through helpers that each re-parse: 81 % of `collect` on the Tesis. Scoped to ONE
+    run on purpose, like `lint.alias_index_cache` — a module cache would answer about a vault that
+    already changed — and with no mtime key: wrap only code that writes no config (the lint
+    writes only `outputs/`). Every caller gets a deep COPY
+    (`save_decisiones` mutates what `load_registro` returns), and a read or parse error is re-raised
+    to EVERY caller, so each consumer still declares its own «not evaluated» (D-43).
+    Usable as a decorator (`contextlib` builds a fresh scope per call); nested scopes share the outer one."""
+    global _RUN_PARSES
+    outer = _RUN_PARSES
+    _RUN_PARSES = {} if outer is None else outer
+    try:
+        yield
+    finally:
+        _RUN_PARSES = outer
+
+
+def _parse_config(path: Path):
+    """`yaml.safe_load` of a config file, raising whatever reading or parsing raises — once per
+    path inside `config_read_once` (see there for the copy and the error).  @inv INV-80"""
+    if _RUN_PARSES is None:
+        with open(path, encoding="utf-8") as fh:
+            return yaml.safe_load(fh)
+    key = Path(path)
+    if key not in _RUN_PARSES:
+        try:
+            with open(key, encoding="utf-8") as fh:
+                _RUN_PARSES[key] = (yaml.safe_load(fh), None)
+        except Exception as exc:                    # noqa: BLE001 — re-raised below, to every caller
+            _RUN_PARSES[key] = (None, exc)
+    data, exc = _RUN_PARSES[key]
+    if exc is not None:
+        raise exc
+    return copy.deepcopy(data)
+
+
 def load_stars() -> dict:
     """dict {nombre_canonico: {slug, simbad, ads_object, aliases, data_local}}. Un YAML vacío
     (instancia recién creada / sólo comentarios) parsea a None → {} para que star_by_slug dé su
     KeyError amigable y no un AttributeError (mismo guard que load_themes)."""
-    with open(STARS_YAML, encoding="utf-8") as fh:
-        return yaml.safe_load(fh) or {}
+    return _parse_config(STARS_YAML) or {}
 
 
 def star_by_slug(slug: str) -> tuple[str, dict]:
@@ -1930,8 +1974,7 @@ def load_themes() -> dict:
     """dict {slug: {title, area, concept, query, aliases}} (registro de temas, análogo a stars)."""
     if not THEMES_YAML.exists():
         return {}
-    with open(THEMES_YAML, encoding="utf-8") as fh:
-        return yaml.safe_load(fh) or {}
+    return _parse_config(THEMES_YAML) or {}
 
 
 def theme_by_slug(slug: str) -> tuple[str, dict]:
@@ -2089,8 +2132,7 @@ def load_objective() -> dict:
             "bóveda y el clasificador de relevancia. Partí del ejemplo del template."
         )
     try:
-        with open(OBJECTIVE_YAML, encoding="utf-8") as fh:
-            data = yaml.safe_load(fh)
+        data = _parse_config(OBJECTIVE_YAML)
     except (yaml.YAMLError, UnicodeDecodeError, OSError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -2253,8 +2295,7 @@ def yaml_error(path: Path, que: str) -> str | None:
     if not path.exists():
         return None                      # ausente es legítimo: una bóveda puede no tener temas
     try:
-        with open(path, encoding="utf-8") as fh:
-            data = yaml.safe_load(fh)
+        data = _parse_config(path)
     except yaml.YAMLError as exc:
         return f"{path} no parsea como YAML: {' '.join(str(exc).split())} ({que})"
     except OSError as exc:
@@ -2290,8 +2331,7 @@ def objective_error() -> str | None:
     if not OBJECTIVE_YAML.exists():
         return f"{OBJECTIVE_YAML} no existe (es el archivo que define el objetivo de la bóveda)"
     try:
-        with open(OBJECTIVE_YAML, encoding="utf-8") as fh:
-            data = yaml.safe_load(fh)
+        data = _parse_config(OBJECTIVE_YAML)
     except yaml.YAMLError as exc:
         motivo = " ".join(str(exc).split())
         return (f"{OBJECTIVE_YAML} no parsea como YAML: {motivo}. El error más probable es un `:` "
@@ -3389,7 +3429,7 @@ def load_red_pass() -> dict:
     if not f.exists():
         return {}
     try:
-        data = yaml.safe_load(f.read_text(encoding="utf-8"))
+        data = _parse_config(f)
     except (yaml.YAMLError, UnicodeDecodeError, OSError):
         return {}
     return as_map(as_map(data).get("ultima_pasada_red"))
@@ -3408,7 +3448,7 @@ def load_registro(slug: str) -> dict:
     #  @inv INV-25
         return {}
     try:
-        data = yaml.safe_load(f.read_text(encoding="utf-8"))
+        data = _parse_config(f)
     except (yaml.YAMLError, UnicodeDecodeError, OSError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -3451,7 +3491,7 @@ def _read_registro(slug: str) -> tuple:
     `test_escala` gates)."""
     f = registro_path(slug)
     try:
-        data = yaml.safe_load(f.read_text(encoding="utf-8"))
+        data = _parse_config(f)
     except FileNotFoundError:
         return None, None                # ausente es legítimo: el sujeto puede no estar ingestado
     except (yaml.YAMLError, UnicodeDecodeError) as exc:
