@@ -13,10 +13,9 @@ El usuario cura las fuentes (`vault/raw/`) y hace preguntas.
 > cada instancia es `vault/config/objective.yaml` + el
 > contenido de `vault/wiki/`/`vault/raw/`. Para instanciar una bóveda nueva ver `README.md` (sección *Instanciar*).
 
-> **Dónde está el porqué largo (AUD-475).** Este archivo lleva **regla + consecuencia + ancla**. El
-> caso, la medición y la mecánica fina de cada sección viven en `docs/operacion.md` § *Apéndice A*,
-> **con los mismos encabezados que acá**; el catálogo del lint en `docs/lint.md`; la evidencia por
-> issue en `docs/mediciones.md`.
+> **Dónde está el porqué largo (AUD-475, #664).** Este archivo lleva **regla + consecuencia +
+> ancla**. El caso y la medición viven en el issue del ancla y en `docs/mediciones.md`; la mecánica
+> fina, en el skill o el docstring; el catálogo del lint, en `docs/lint.md`.
 
 > **La cabecera de una ficha/concepto lleva una línea `> _Estado — …_`** con **tres fechas** que
 > avanzan por separado (D-12): **búsqueda** (última corrida + universo acumulado + escotillas),
@@ -129,8 +128,8 @@ preprint: una discrepancia numérica es candidata a diferencia de versión, no a
 **Si discrepa, no lo arregles en silencio de tu lado (#599):** usá lo que dice la fuente, con su
 página, marcando en tu salida que difiere de la nota; si la fuente calla, no lo uses; si no se puede
 decidir (preprint, lectura de figura), declaralo sin elegir (regla 5). Y **avisale al usuario** con
-el hallazgo armado para la bóveda: nota, `[[bibcode]]`, afirmación, localizador declarado y lo visto
-con su página. Desde afuera no se escribe: la bóveda lo marca `⚠verificar en el PDF` y lo cierra;
+el hallazgo armado para la bóveda: fecha, nota, `[[bibcode]]`, afirmación, localizador declarado,
+lo visto con su página y el caso (`difiere | localizador | la fuente calla | no decidible`). Desde afuera no se escribe: la bóveda lo marca `⚠verificar en el PDF` y lo cierra;
 en frontmatter no se marca (rompe el valor): se corrige el campo contra el PDF y va al `log`.
 
 **Test de admisión (aplicá a TODA línea de `vault/wiki/`):** *¿esto sale de una fuente
@@ -194,7 +193,7 @@ backlog; uno inventado se lee como verdad.
 **Criterio de admisión a este archivo (#465): entra la regla que un agente necesita antes de
 escribir o correr algo en cualquier sesión de una instancia.** Lo que sólo hace falta al escribir
 código del framework va a `docs/desarrollo.md`; el catálogo por categoría, a `docs/lint.md`; la
-mecánica de una operación, a su skill; el porqué largo, al *Apéndice A* de `docs/operacion.md`. Se
+mecánica de una operación, a su skill; el porqué largo, al issue y a `docs/mediciones.md`. Se
 inyecta entero en cada sesión, así que el ratchet (`tools/doc-size-ratchet.yaml`) exige que **toda
 suba declare qué sale, o por qué nada puede salir** (`sale:`).
 
@@ -1268,8 +1267,8 @@ se trabaja con `maintain`). No existe "informativo" (AUD-207): lo declarado-y-re
 - **Cada categoría declara su población** (INV-40): `> sobre 412 notas de vault/wiki/`.
 
 **Bloqueantes** (0 para cerrar; la lista viva es `SEV_BLOQUEANTE` de `scripts/lint.py`, AUD-237, y
-el detalle con sus migradores está en `docs/lint.md` § *Bloqueantes*; la enumeración completa
-que había acá, en el *Apéndice A*): wikilinks rotos, frontmatter inválido, fuentes retractadas (y citadas sin
+el detalle con sus migradores está en `docs/lint.md` § *Bloqueantes*; el mapa por clave, en
+`docs/contrato.md` §3.L): wikilinks rotos, frontmatter inválido, fuentes retractadas (y citadas sin
 `⛔retractada`), huérfanas (`index.md` y matriz, estampados, NO cuentan como link entrante, #249), contradicciones con ground-truth, schemas retirados, vocabularios
 cerrados violados, veredictos sin resolver, identidad duplicada, `inferencia` sin premisas, paper sin
 `## Abstract` o sin destino, par nota↔`.verif.md` roto, driver `merge=ours` registrado (#390) y

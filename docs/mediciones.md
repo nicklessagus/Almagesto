@@ -5290,3 +5290,12 @@ Lo midió la Tesis al validar v1.415.58: `test_declared_pdf_sources_junta_lo_dec
 clave de más (en el template pasaba porque la semilla no declara `pdf_source`). Barrido de los
 tests que parchean `load_themes` sin `load_stars`: dos; el otro (`test_discover::test_preview_theme_slug_desconocido`)
 no pasa por `config_items`.
+
+## #664 — el Apéndice A de `operacion.md` se borra (v1.415.63)
+
+Revisión previa en 4 tramos (553–902, 903–1425, 1426–2002, 2003–2433): 207 bloques, 186 líneas
+editadas después del corte (`60b9b3e`) en ~40 commits. Una sola pieza vivía sólo ahí: el `caso` y
+la fecha del «Hallazgo para la bóveda» (#599), mudados a `CLAUDE.md` § Frontera dura. Obsoletos
+encontrados en el apéndice: 8 (ancla de fuente sobre el `.txt`, `triage --migrate`,
+`classify_offline`, confirmar con `grep` en vez del PDF, entre otros). `operacion.md`: 2433 → 551
+líneas.

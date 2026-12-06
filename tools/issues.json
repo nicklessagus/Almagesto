@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-05",
+ "fetched": "2026-12-06",
  "issues": [
   {
    "number": 2,
@@ -3279,31 +3279,36 @@
   {
    "number": 658,
    "title": "El contrato y los catálogos dicen lo que el lint hace",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 659,
    "title": "Doc y ayuda al día tras #595–#652",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 660,
    "title": "Tests que no pueden fallar o que describen migradores borrados",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 661,
    "title": "Ronda acotada tras un fix, condición «sin PDF ni .txt» duplicada, y la red de shlex.quote",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 662,
    "title": "harvest_views: una sola definición del bloque de salvedades y el escalar suelto no se pierde",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 663,
    "title": "Localizador: la tercera lista de palabras, citas idénticas en un campo, y la cola «ζ» de #333",
+   "state": "CLOSED"
+  },
+  {
+   "number": 664,
+   "title": "Borrar el Apéndice A de operacion.md: el porqué largo vive en el issue",
    "state": "OPEN"
   }
  ]

@@ -86,7 +86,7 @@ def _named(texto: str, todas: set) -> set:
 def test_las_listas_de_SEV_CIERRE_publicadas_nombran_exactamente_las_del_codigo(toy_vault, capsys):
     # @inv INV-41
     """AUD-491 — reopened three times: `--cierre` grew a category and the help, `CLAUDE.md`,
-    `docs/lint.md` and the Appendix A of `docs/operacion.md` each kept their own count and list
+    `docs/lint.md` and the Appendix A of `docs/operacion.md` (deleted, #664) each kept their own list
     («seis» naming five, «cinco» naming five). Each carrier must hold ONE list, naming by key exactly
     `SEV_CIERRE` and saying how many."""
     cats = lint.collect().categorias
@@ -95,7 +95,7 @@ def test_las_listas_de_SEV_CIERRE_publicadas_nombran_exactamente_las_del_codigo(
     with pytest.raises(SystemExit):
         lint.main(["--help"])
     fuentes = {"help de `lint.py --cierre`": capsys.readouterr().out}
-    for rel in ("CLAUDE.md", "docs/lint.md", "docs/operacion.md"):
+    for rel in ("CLAUDE.md", "docs/lint.md"):
         fuentes[rel] = (RAIZ / rel).read_text(encoding="utf-8")
     malos = []
     for donde, texto in fuentes.items():
@@ -110,22 +110,6 @@ def test_las_listas_de_SEV_CIERRE_publicadas_nombran_exactamente_las_del_codigo(
         if NUMEROS.get(numero.lower()) != len(cierre):
             malos.append(f"{donde}: dice «{numero}» y el código tiene {len(cierre)}")
     assert malos == [], "\n".join(malos)
-
-
-def test_la_enumeracion_de_bloqueantes_del_apendice_A_es_SEV_BLOQUEANTE(toy_vault):
-    # @inv INV-41
-    """AUD-637 (family of AUD-237) — `CLAUDE.md` sends the reader to the Appendix A for «la
-    enumeración completa», and the list ends with «si agregás una, va acá»: #636 added
-    `bad_decision_value` and did not. The list names each blocker by key, both directions."""
-    texto = (RAIZ / "docs" / "operacion.md").read_text(encoding="utf-8")
-    m = re.search(r"^\*\*Bloqueantes\*\* \(0 para cerrar.*?(?=\n\n)", texto, re.S | re.M)
-    assert m, "el Apéndice A ya no publica la enumeración «**Bloqueantes** (0 para cerrar …)»"
-    cats = lint.collect().categorias
-    todas = {c.clave for c in cats}
-    bloq = {c.clave for c in cats if c.severidad == lint.SEV_BLOQUEANTE}
-    nombradas = _named(m.group(0), todas)
-    assert sorted(bloq - nombradas) == [], "bloqueantes que el Apéndice A no enumera"
-    assert sorted(nombradas - bloq) == [], "el Apéndice A enumera como bloqueantes claves que no lo son"
 
 
 def test_el_golden_del_lint_TIENE_todas_las_categorias(toy_vault):

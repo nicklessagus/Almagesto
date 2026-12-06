@@ -47,7 +47,7 @@ rote). Los números los dan las funciones del test, no esta prosa.
 **Todo texto que lee un agente —`CLAUDE.md`, un `SKILL.md` y su `reference/`, un prompt generado
 para un subagente— lleva la regla y su porqué en presente, en una cláusula, con su ancla `(#N)` (#540).**
 La fecha, el conteo y el relato del incidente van a `docs/mediciones.md` bajo esa ancla. Es la
-división que `CLAUDE.md` ya hace consigo mismo (#465, AUD-475), extendida a los otros textos que
+división que `CLAUDE.md` ya hace consigo mismo (#465, AUD-475, #664), extendida a los otros textos que
 lee un modelo: un modelo que sigue el prompt de cerca toma cada frase como instrucción, así que la
 anécdota compite con la regla. El `log.md` y el `STATUS.md` de una instancia quedan afuera: son
 historia por definición. Cada juez del fan-out de verify lee sólo `reference/juez.md`, no el skill
