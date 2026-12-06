@@ -429,9 +429,7 @@ python scripts/discover.py --resolve 10.1016/…              # ¿hay copia libr
 
 **Para un tema de método, preguntá por `seed_terms` (#210).** Los cuatro ejes de arriba rankean
 por citas, y eso tiene un **piso**: los papers especialistas de un tema viven entre **11 y 72
-citas** dentro de un topic de 169.988 works (⚠ `CLAUDE.md` publica 169.977 para el mismo topic: dos
-consultas a OpenAlex en fechas distintas, no reconciliables sin re-medir — regla de método nº 5),
-o sea que **ningún corte por citas los toca**. El eje
+citas** dentro de un topic de ~170 000 works (OpenAlex), o sea que **ningún corte por citas los toca**. El eje
 que sí los alcanza es el **slice de texto por término dentro del topic**, y está medido: la
 recuperación pasa de **7/18 a 13/18** con el universo de candidatos de **776 a 2521**. Ése es el
 canje —cobertura contra costo de triage— y **se decide por tema**, por eso es opt-in. Los términos
