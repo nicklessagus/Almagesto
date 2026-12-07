@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.74"
+ALMAGESTO_VERSION = "1.415.75"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -2317,7 +2317,7 @@ def objective_error() -> str | None:
 
     `load_objective` colapsa tres estados en dos: archivo ausente (`RuntimeError`) y **todo lo
     demás** (YAML roto, YAML válido con forma equivocada, objetivo legítimamente vacío) en el mismo
-    `{}` mudo. Esa fusión es el HUECO-1 / INV-80: el clasificador seguía corriendo con una regla
+    `{}` mudo. Esa fusión es INV-80: el clasificador seguía corriendo con una regla
     que nadie escribió, el registro guardaba esa lente vacía como si fuera la vigente, y el lint no
     decía nada.
 

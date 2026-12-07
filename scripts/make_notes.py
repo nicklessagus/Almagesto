@@ -180,7 +180,7 @@ def fulltext_info(slug: str | None, stem: str) -> tuple[str | None, str | None]:
 def best_fulltext(stem: str) -> tuple[str | None, str | None]:
     """The `.txt` this paper should point at, chosen across ALL slugs: `(rel path, provenance)`.
 
-    ⛔ INV-23 / INC-3 — this closes the last INCUMPLIDO of the contract. A paper relevant to several
+    ⛔ INV-23 — this closed the last INCUMPLIDO of the contract. A paper relevant to several
     subjects has its `.txt` extracted under **each** slug (identical content), and the note is one.
     Everything else the invariant promises held —re-running does not repoint, and quality precedence
     works in both directions— but the **first** stamp took whatever slug happened to run, so `A,B`

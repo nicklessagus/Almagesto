@@ -156,9 +156,6 @@ FLAGS_RETIRADOS = {
     "--migrate-verif-archivo": _RETIRADO_624,
     "--migrate-warn-anchor": _RETIRADO_624,
     "--migrate-extracciones": _RETIRADO_624,
-    "--fix-header-order": _RETIRADO_624,
-    "--restamp-transcribed-note": _RETIRADO_624,
-    "--restamp-vista-stub": _RETIRADO_624,
     "--migrate-condition-prefix": _RETIRADO_624,
     "--migrate-verdict-chain": _RETIRADO_624,
     "--migrate-condition-destination": _RETIRADO_624,
@@ -167,6 +164,8 @@ FLAGS_RETIRADOS = {
     "--no-glyph": _RETIRADO_629,
     "--min-citadores": _RETIRADO_673,
     "--out-dir": _RETIRADO_673,
+    "--umbral": _RETIRADO_673,
+    "--banda": _RETIRADO_673,
 }
 
 

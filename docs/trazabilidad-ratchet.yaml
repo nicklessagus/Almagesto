@@ -37,8 +37,7 @@
 # ✅ que lo daba cerrado).
 #   · INV-05  las plantillas de `make_notes` no tienen test que las audite buscando prosa que
 #             describa a un consumidor downstream.
-#   · INV-23  (cerrado el 2026-08-28: `make_notes.best_fulltext` desempata por regla declarada; INC-3 quedó
-#             ✅ en el contrato el 2026-09-04, AUD-352).
+#   · INV-23  (cerrado el 2026-08-28: `make_notes.best_fulltext` desempata por regla declarada; AUD-352).
 #   · INV-66  rutas absolutas en artefactos versionados: sin chequeo y sin test.
 #
 # ✅ INV-86 salió con el issue 8.3 (la `inferencia` sin premisas ahora bloquea).

@@ -65,33 +65,6 @@ y "lo vimos". Nueve de ellos son P0 según la escala de (B), y ese es el número
 > 0–6. **Medición vigente (2026-12-04, sobre los 171)**:
 > 144 *garantizados y medidos* · 5 *garantizados* (sin medición propia) · 11 *sin
 > medir* · 9 *parciales* · 0 *HUECO* · 0 *INCUMPLIDO* · 2 *retirados*
-> *(1.415.68, #669: sale **INV-54** —el `triage.json` viejo bloquea—, sin detector. 1.415.54, auditoría 2026-12-04, #656: entran **INV-170** —qué es un par— e **INV-171** —la extracción no es testigo en la vista de paper— (§3.N), los dos garantizados y medidos.)*
-> *(1.359.0, auditoría AUD-512…535: entran **INV-165…169** —publisher-first, el freno de la primera ingesta, las firmas atadas a un estado, la carátula de repositorio y `--dry-run` en todo modo (§3.M)—, los cinco garantizados y medidos; se amplían INV-59 (`--probe --registrar`), INV-82 (#539), INV-151 (HAL propone) e INV-160 (`_refutado` del lado lector).)*
-> *(1.311.0, auditoría AUD-428…467: entran **INV-156…164** —las cuatro bloqueantes sin invariante (`sin_abstract`, `pdf_source_contradictorio`, `bibtex_hueco_contradictorio`, `fuente_metadata_falsa`), los escritores de la extracción, la barrera del fan-out, las guardas anti-pérdida de prosa, `orphans` y el mapa categoría bloqueante → invariante (§3.L)—, los nueve garantizados y medidos; INV-82 escribe sus dos reglas de fecha de verificación.)*
-> *(2026-09-04, auditoría AUD-224…394: entran INV-149 —`forma_rota`, #227— e INV-150 —`lente_rota`, AUD-56—; INV-44 e INV-67 pasan a `parcial` porque prometían de más; INV-75 pasa a medido; INV-05 a `garantizado` por lectura; la fila duplicada `INV-119` se borró.)*
-> *(1.289.0: entra **INV-155** —#492, el localizador de página es una afirmación chequeable y una sola función decide qué es uno—, garantizado y medido.)*
-> *(1.242.0: entra **INV-154** —#409, la red 10: una regla la lleva una sola función y quién más la lleva se ENUMERA—, garantizado y medido.)*
-> *(1.213.0: entran INV-151 —#397, la referencia se trae de una exportación oficial— e INV-152/INV-153 —#398, la vista sin leer dice su estado y un campo vacío no apaga su chequeo—, los tres garantizados y medidos.)*
-> *(1.78.0: INV-132 pasa de parcial a garantizado y medido — #210 le dio entrada de usuario al eje)*.
-> *(1.99.0: entra INV-142 —#252, la escotilla del NO en el carril de `aliases`— garantizado y medido.)*
-> *(1.100.0: entra INV-143 —#254, los ejes del prompt salen de la lente de la bóveda— garantizado y medido.)*
-> *(1.101.0: entra INV-144 —#255, el prompt ramifica por verdad de disco— garantizado y medido.)*
-> *(1.102.0: entra INV-145 —#256, la escotilla `no_vista` era inalcanzable— garantizado y medido.)*
-> *(1.128.0: entra INV-146 —#310/#307, la vista declara los ejes con que se leyó— garantizado y medido.)*
-> *(1.137.0: entra INV-147 —#327/#328, una definición del bloque de una clave y superficie propia para las propuestas— garantizado y medido.)*
-> *(1.165.0: entra INV-148 —#344, el rastro de verificación vive en un hermano y la nota publica su cabecera— garantizado y medido.)*
-> *(#149: el denominador decía **104** cuando el desglose ya sumaba 126 — se corrigió, y el test
-> `test_el_conteo_del_encabezado_es_el_de_las_filas` lo ata a las filas.)* El salto no es trabajo de documentación: son
-> las nueve tandas, más tres auditorías que encontraron filas **peor escritas que el código**
-> (INV-21, 29, 32, 38, 39, 49, 51, 56, 60 declaraban deuda ya saldada) y dos **mejor escritas que
-> el código** (INV-43 e INV-72 afirmaban garantías que no había).
->
-> ⚠ **Tres filas evitaban `parcial` con un paréntesis ad-hoc** —INV-49 *"con brecha nombrada"*,
-> INV-79 *"mitad determinista"*, INV-17 *"con deuda"*— y una de ellas (INV-49, P0) admitía en su
-> propio texto que contradecía el «todos los carriles» de su enunciado. Con el vocabulario que §2
-> define, eso es `parcial`: quedaron reclasificadas, y por eso el conteo de medidos **baja** aunque
-> la implementación haya avanzado. Un estado inventado por fila es cómo un documento empieza a
-> mentir sin decir nada falso.
 
 ---
 
@@ -169,7 +142,7 @@ la octava pasada de verificación.
 | **INV-18** | Una cirugía que no encuentra su ancla **se reporta**; nunca termina con éxito aparente sin haber hecho nada. | P0 | **garantizado y medido** | `make_notes` imprime `N de M estampadas` y el lint lista las no estampables (`headerless`, sembrada en 8ª F4 §2). Medido en instancia real: 22 de 25 notas sin ancla, hoy exactamente 22/25 (8ª F5). ⚠ **Salvedad (AUD-253, 2026-09-04):** la garantía la da el **lint**, no la cirugía: `stamp_pdf_link` devuelve `False` tanto para «ya estaba» como para «no hay ancla» y «la nota no existe» —la conflación que INV-136 nombra—, `rename_paper` descarta ese valor, y la red del lint (`pdf_issues`) mira sólo la población **con PDF**. Sobre una nota sin cabecera y sin PDF la cirugía termina muda: sin PDF no había link que estampar, así que no queda una afirmación falsa, pero la marca `@inv` está sobre la función que no reporta. |
 | **INV-19** | Después de borrar o renombrar una entidad no queda ninguna referencia colgada **en ninguna capa** ni archivo huérfano en `raw/` **sin que el lint la reporte como bloqueante**: lo que la herramienta no repara sola —los `[[wikilink]]` en prosa— queda roto **y visible**. **Y el renombre no reescribe historia:** las rutas y datos del slug en las entradas fechadas de `wiki/log.md` (append-only) quedan como estaban; sólo sus `[[wikilink]]` se re-apuntan (#601, `tests/test_entity.py::test_601_rename_no_reescribe_las_entradas_fechadas_del_log`). | P0 | **garantizado y medido** (1.35.0) | **Las dos mitades entraron.** Herramienta: `scripts/entity.py` (`plan` / `delete` / `rename`) toca las **ocho** capas de `CAPAS` —registro, ground-truth, `raw/pdfs`, `raw/fulltext`, extracción, nota, su hermano `.verif.md` (#344), `build/`— más la clave del YAML, y es dry-run sin `--yes` porque el registro no se regenera (`tests/test_entity.py`, 12 tests: cada capa un assert, más el paper compartido que **no** se borra, el que queda sin destino que se **avisa**, los wikilinks rotos que **no** se reparan solos y el renombre que **rehúsa** fusionar dos entidades). Red del lint: categoría *Capas colgadas* (registro/`raw`/`build` de un slug que ya no está en `stars.yaml`/`themes.yaml`) — `tests/test_lint.py::test_capas_colgadas_se_reportan`, `::test_la_entidad_viva_no_se_reporta_colgada`, `::test_el_registro_de_red_no_es_una_capa_colgada`. ⚠ **Re-enunciado el 2026-09-04 (AUD-242):** «ninguna referencia colgada» prometía de más — `delete` deja los `[[wikilink]]` **a propósito** (repararlos sería decidir qué decía esa frase) y el lint los bloquea; el paper compartido no se borra y la nota sin destino se avisa (D-23). Hoy dice lo que el código garantiza: nada colgado **sin reportar**. Hallazgo abierto en código de la misma auditoría (AUD-218, no es de esta corrección de doc): `entity.rename` no reescribe las formas con ancla (`[[X#sec]]`, `[[X^blk]]`) y barre `wiki/`, no `vault/` —`STATUS.md` queda apuntando al slug viejo—, mientras su gemela `make_notes._wikilink_re` sí las cubre. **Y la config curada conserva sus comentarios (AUD-582, #561):** `entity._yaml_edited` edita `stars.yaml`/`themes.yaml` por cirugía de texto —sólo las líneas afectadas—, re-parsea y exige la edición semántica; ante una forma que no entiende rehúsa antes de escribir (`tests/test_entity.py::test_561_rename_de_tema_conserva_comentarios_y_lineas`, `::test_561_yaml_edited_matriz`). |
 | **INV-20** | Ningún artefacto de `vault/raw/` ya existente se modifica ni se borra, salvo mejora declarada, borrado explícito de la entidad, o el descarte **declarado y versionado** del par (paper, sujeto) que INV-127 enuncia (`triage --drop-core`). | P0 | garantizado sin medir | Evidencia parcial: `fetch_ground_truth` no refresca un snapshot existente (8ª F1 #40, mensaje *"ya existe — no se pisa"*); `extract_fulltext` no re-extrae sin `--force` (8ª F4 G1.9); los fetchers saltean lo bajado. **Falta**: hashear todo `raw/` antes y después de una re-corrida completa. Y `--force` no deja registro de qué pisó. **Re-enunciado el 2026-09-04 (AUD-350):** INV-127 legitimaba y probaba (`tests/test_triage.py::test_drop_core_registra_con_carril_sujeto_y_borra_artefactos`) un contraejemplo literal de esta fila, y §7 manda bajar la promesa **a la vista**, no dejar dos filas «garantizadas» incompatibles. Rige INV-127: el borrado con la entidad viva es admisible **sólo** con juicio versionado (motivo, fecha, `origen: sujeto`) y con el paper visible en el registro. |
-| **INV-21** | Una interrupción deja el vault consistente: o el artefacto no existe, o existe completo. No hay notas truncadas ni textos a medias que pasen el umbral. | P0 | **garantizado y medido** | Ver §4.HUECO-2. Los 5 writers atómicos protegen su destino (8ª F4 familia 3, inyección de fallo agnóstica de ruta), y `extract_fulltext` borra el `.txt` a medias (`:204`). Pero **`make_notes` escribe las notas con `write_text` directo en 15 sitios** — sin tmp+rename— mientras `check_retractions` escribe *la misma clase de archivo* atómicamente. **Cerrado por D-53 (1.24.0)**: `make_notes` escribe por `cfg.write_text_atomic` en sus 14 sitios. Instrumentos: `tests/test_lib_config.py::test_write_text_atomic_publica` (inyección de fallo en `os.replace`), `::test_sin_escrituras_directas_a_vault` (guard estático repo-wide) y `tests/test_make_notes.py::test_corte_publicando_no_deja_la_nota_a_medias`. |
+| **INV-21** | Una interrupción deja el vault consistente: o el artefacto no existe, o existe completo. No hay notas truncadas ni textos a medias que pasen el umbral. | P0 | **garantizado y medido** | Los 5 writers atómicos protegen su destino (8ª F4 familia 3, inyección de fallo agnóstica de ruta), y `extract_fulltext` borra el `.txt` a medias (`:204`). Pero **`make_notes` escribe las notas con `write_text` directo en 15 sitios** — sin tmp+rename— mientras `check_retractions` escribe *la misma clase de archivo* atómicamente. **Cerrado por D-53 (1.24.0)**: `make_notes` escribe por `cfg.write_text_atomic` en sus 14 sitios. Instrumentos: `tests/test_lib_config.py::test_write_text_atomic_publica` (inyección de fallo en `os.replace`), `::test_sin_escrituras_directas_a_vault` (guard estático repo-wide) y `tests/test_make_notes.py::test_corte_publicando_no_deja_la_nota_a_medias`. |
 | **INV-22** | Correr dos veces la misma operación con la misma config y las mismas fuentes deja el vault byte-idéntico. | P1 | **garantizado y medido** | 10 comandos ×2 con `hash_tree(ROOT)` sobre corpus de 900 notas: `make_notes` (con y sin `ads.json`), `--restamp-headers`, `--restamp-pdf-links`, `--sync-mirror`, los migradores de disputas y de triage (retirados en #624), `lint`, `extract_fulltext`, `bench_verify seed` (8ª F4 familia 1). |
 | **INV-23** | El resultado no depende del orden ni de quién corrió último; sólo cambia si llega algo de mejor calidad declarada. ⚠ Excepción declarada: las ayudas de lectura (`## Traducción …`, `## Conclusiones`) las fija la **primera** lectura y otra las completa sin pisarlas, salvo `--paper --force` (#569, `tests/test_harvest_views.py::test_569_otra_lectura_no_pisa_las_ayudas_ya_escritas`). | P1 | **garantizado y medido** | Cerrado el 2026-08-28. Re-correr no repuntaba y la precedencia por calidad ya se respetaba en las dos direcciones (`ocr→pdftotext` mejora, `pdftotext→ocr` no degrada); lo que faltaba era el **primer** estampado, que tomaba el slug que hubiera corrido y hacía `A,B ≠ B,A` byte a byte (8ª F1 #7 / P-01). El daño era bajo —no pierde información ni miente sobre el contenido: produce un diff que depende del orden de ingesta— pero hacía que el *«idempotente, sin ruido de diff»* de `CLAUDE.md` prometiera más de lo que el código daba. `make_notes.best_fulltext` elige entre TODOS los slugs con un desempate **declarado**: mejor calidad primero y, a igual calidad, el slug lexicográficamente menor — la misma regla que `lib_config.artefacto_en_otro_slug` ya usaba, así que las dos no pueden divergir. (`tests/test_make_notes.py::test_el_primer_estampado_de_fulltext_NO_depende_del_orden`, que corre las dos órdenes y además fija que un OCR alfabéticamente menor NO gana; más los tres de multi-slug que ya estaban.) |
 | **INV-24** | El veredicto core/no-core depende sólo de la metadata del paper y de la lente vigente. | P1 | garantizado sin medir | Lectura de código: `query_ads.classify` / `query_ads.exclusion_reason` son función de `(facets, doctype)` contra constantes de módulo leídas de la config; no hay estado de sujeto ni de corrida. **Falta**: clasificar el mismo paper llegando por dos sujetos y en dos momentos, y re-clasificar el corpus entero reproduciendo los veredictos vigentes. **Módulo curación, todo paper LEÍDO para un sujeto tiene una decisión registrada (AUD-617/618, #582):** el registro cubre las búsquedas (D-28) ∪ `extra_core` ∪ las claves de `sources:` ∪ las de `decisiones` (`cfg.registro_universe`); un paper con vista fechada del sujeto fuera de esa unión entró por retro-link y es `fuera_del_registro` (backlog). `decisiones[].decision` la escriben sólo los scripts de `triage` —`descartado` (`--drop`, `--drop-source`, `--drop-core`), `aceptado` (`--accept-key`, #583) y `anulada` (D-52, con `previa`)— y es vocabulario cerrado (`cfg.DECISIONES`): desde #636 un valor fuera de él **bloquea** (`vocabulario_cerrado`, INV-46) y `save_decisiones` lo rehúsa al escribir, porque los lectores actúan sólo sobre `descartado` y un typo revertía la curación en silencio (AUD-647: hasta v1.415.56 esta fila decía que no se validaba); cualquier clave presente cubre al paper (`tests/test_lib_config.py::test_582_registro_universe_es_la_union_de_los_cuatro_carriles`, `tests/test_lint.py::test_582_lint_reporta_el_paper_leido_fuera_del_registro_con_el_snippet_de_triage`, `tests/test_triage.py::test_583_accept_key_acepta_la_clave_off_ADS_y_cierra_fuera_del_registro`, `tests/test_lint.py::test_636_decision_fuera_de_vocabulario_bloquea_y_nombra_slug_y_clave`, `::test_636_save_decisiones_rehusa_un_valor_fuera_de_vocabulario`). |
@@ -185,7 +158,7 @@ la octava pasada de verificación.
 | **INV-29** | Cada fuente registra de qué documento salió: de la **evidencia en el propio artefacto** (la marca arXiv del `.txt`) cuando la hay, y si no, de la **rama por la que el fetcher lo bajó** (`build/<slug>/pdf_source.json`), con la marca ganando sobre la rama. Sin ninguna de las dos se escribe **desconocido**, nunca *publicado*. | P0 | **garantizado y medido** | El mecanismo existe y es el correcto: `pdf_source` se lee de la marca que arXiv estampa en el `.txt`, por eso el backfill funciona sobre un corpus ya bajado (docstring de `extract_fulltext`). **Falta la prueba crítica**: que un preprint no pueda quedar marcado como publicado. Es un P0 sin ejecutar. **Al día 2026-08-24**: la «prueba crítica» que esta fila daba por no ejecutada **existe** — `tests/test_make_notes.py::test_pdf_source_desconocido_no_afirma_publicado` y `::test_pdf_source_la_marca_gana_sobre_el_registro`, más `::test_pdf_source_detecta_el_eprint_por_la_marca_de_arxiv`. ⚠ **Re-enunciado el 2026-09-04 (AUD-243):** `publisher`/`ads` salen de **qué URL respondió**, no del documento —un `PUB_PDF` que sirviera el preprint quedaría `publisher`—, así que «derivado de evidencia en el propio artefacto» era verdadero sólo para `eprint`. `CLAUDE.md` ya lo decía («si no hay marca, vale la rama que registró el fetcher»); era el contrato el que prometía de más. |
 | **INV-30** | La captura web es determinista y fechada, y re-capturar no destruye la anterior sin dejar rastro. | P1 | **garantizado y medido** | Cerrado el 2026-08-28. Determinista y fechada ya estaba (`accessed`, snapshot con URL+fecha); faltaba el **rastro**: `fetch_web --force` pisaba el snapshot anterior y la captura previa desaparecía, en el único carril donde la fuente **es** la captura (no hay PDF detrás del que volver a extraer). Hoy la captura que se va a pisar queda en `capturas_web:` del registro versionado, con fecha, URL y `sha256`. ⛔ **Se registra el hecho, no se versiona el archivo** (decidido con el usuario): un `<clave>.<fecha>.txt` al lado entraría a TODOS los `grep` del corpus —`query-corpus`, `test-hypothesis`, el retro-tag por alias, el conteo del alcance de hipótesis— y a la población del lint, así que `verify-citations` podría citar de una captura obsoleta. El costo de perder el texto viejo es real y acotado: lo que la bóveda **afirma** sigue anclado por hash (D-20), así que un par verificado contra la captura vieja se vence solo. (`tests/test_fetch_web.py::test_force_deja_rastro_de_la_captura_que_pisa`) |
 | **INV-31** | El bloque de verificación lleva fecha y existe un chequeo determinista que detecta que la nota se editó **después**. | P0 | **garantizado y medido** | Medido por `git`, no por mtime: commit 2026-08-20 contra bloque 2020-01-01 → `stale=1` con el mensaje correcto (8ª F1 #15); categoría sembrada (F4 §2). |
-| **INV-32** | Si la vigencia no se puede computar, el resultado es "no evaluado" **reportado**, nunca "vigente". | P0 | **garantizado y medido** | Ver §4.INC-1. Medido: sin `.git`, `stale=0` y **nada** en el reporte (8ª F1 #15). `CLAUDE.md:593-597` lo documenta como *"degrada a silencio fuera de un repo"* — el sistema hace exactamente lo que este invariante prohíbe, y lo dice. **Cerrado por D-43 (1.24.0)**, las dos puertas: `tests/test_lint.py::test_lint_sin_git_reporta_no_evaluado` y `::test_lint_objective_roto_bloquea`, con `::test_no_evaluado_no_contamina_conteos` como adversario del cero inventado. Ver la deuda de exit anotada en INV-87. |
+| **INV-32** | Si la vigencia no se puede computar, el resultado es "no evaluado" **reportado**, nunca "vigente". | P0 | **garantizado y medido** | Medido: sin `.git`, `stale=0` y **nada** en el reporte (8ª F1 #15). `CLAUDE.md:593-597` lo documenta como *"degrada a silencio fuera de un repo"* — el sistema hace exactamente lo que este invariante prohíbe, y lo dice. **Cerrado por D-43 (1.24.0)**, las dos puertas: `tests/test_lint.py::test_lint_sin_git_reporta_no_evaluado` y `::test_lint_objective_roto_bloquea`, con `::test_no_evaluado_no_contamina_conteos` como adversario del cero inventado. Ver la deuda de exit anotada en INV-87. |
 | **INV-33** | Una fuente retractada citada queda estampada en su nota y el chequeo la surface como **bloqueante**. La detección es por identificador. | P0 | **garantizado y medido** | `retracted` bloquea, incluso con `retraction:` escalar (no crashea) — 8ª F1 #35, F4 §2. Detección vía Crossref por DOI, separada del surfacing offline. El alcance del barrido periódico es decisión §6.9. **Cerrado el hueco de la población sin `doi`** (auditoría 2026-08-24): un paper sin DOI no entraba ni en `checked` ni en `errors` —un tercer estado mudo— y un corpus enteramente off-ADS, que nace sin DOI por construcción, salía 0 con «0 con error al chequear»: se leía como *la bóveda está limpia de retracciones* sobre papers a los que nadie preguntó. Ahora se cuentan y se nombran, y si **nada** se consultó la corrida sale 2 (`tests/test_check_retractions.py::test_corpus_sin_doi_no_sale_limpio`, `::test_corpus_mixto_reporta_los_sin_doi_pero_no_bloquea`). |
 | **INV-34** | Erratas y corrigenda se registran y se surface como **backlog** (no bloquean), con información suficiente para revisar los valores extraídos. | P1 | **garantizado y medido** | `corrections` sembrada: 0→1, exit **0** (8ª F4 §2). |
 | **INV-35** | Todo contenido prometido vía consulta dinámica tiene un equivalente determinista que devuelve el **mismo** conjunto, con el **mismo** parser, sin plugins no versionados. | P0 | **garantizado y medido** | Los dos estilos de lista (bloque y flow) devueltos por el one-liner oficial; `GJ 71` no trae `GJ 710` (8ª F1 #3/#4). Verificado además **letra por letra contra el corpus real**: one-liner oficial 193 papers, `grep` legacy 2, `awk` legacy 191 (8ª F5) — los dos modos de falla documentados, reproducidos. |
@@ -198,13 +171,13 @@ la octava pasada de verificación.
 | ID | Enunciado falsable | Prio | Estado | Cómo se verifica |
 |---|---|---|---|---|
 | **INV-37** | El código de salida distingue apto de no apto: nunca éxito con bloqueantes, nunca error por higiene. | P0 | **garantizado y medido** | **30/95 categorías** sembradas una por una sobre corpus limpio (n0=0 verificado antes de mutar), con delta exacto y exit code (8ª F4 §2). Y sin falsos positivos: corpus limpio de 300 papers → exit 0 (F1 #37). |
-| **INV-38** | Un chequeo que no puede correr por falta de insumo reporta que **no evaluó**. Jamás contribuye un cero al total. | P0 | **garantizado y medido** | Ver §4.INC-1. **Honrado** en tres caminos medidos: sin `build/` cae al registro versionado con su fecha; registro ilegible → backlog explícito en vez de "0 pendientes"; ground-truth ilegible → bloqueante. **Violado** en dos: sin historial de `git`, `stale=0` mudo; con `objective.yaml` ilegible, lente vacía y ni una línea de reporte. **Subsumido por INV-87 y cerrado con él (D-43, 1.24.0)**: la categoría *⛔ No evaluado* cuenta para el exit y suprime la categoría normal. Desde 2026-08-24 cubre también `stars.yaml`/`themes.yaml` ilegibles, que antes mataban al lint con traceback. ⚠ **La población creció en #192/#193 (2026-08-27) y ahí la garantía estaba incumplida**: el otro consumidor de esta doctrina es el **prompt del fan-out**, que callaba los dos estados «no se pudo medir» de sus detectores. Medido sobre 167 `.txt` de una bóveda real: `symbols_lost` vuelve **no evaluado en 69 (41 %)** y el prompt no lo decía, así que «el `.txt` conserva sus ecuaciones» y «nadie lo midió» llegaban **iguales** al extractor — en el eje que decide si una fórmula se cita del `.txt` o del PDF; de ahí salió una nota afirmando `tanh⁻¹` donde el PDF dice `tan⁻¹`. Ídem la maqueta: el aviso de dos columnas salía sólo por encima del umbral y por debajo no salía nada, con **12 de 167 (7 %)** en la banda gris y dos errores medidos en direcciones **opuestas**. ⚠ **#205 (2026-08-28): el mecanismo que esta fila describía se retiró.** El prompt declaraba los dos estados de `symbols_lost`/`fulltext_layout` porque de ahí salía la decisión `.txt` vs PDF; desde #205 se lee **siempre** el PDF y los dos detectores se retiraron (#193/#194), con ellos `_symbols_note` y `_layout_note` y sus tres tests. La garantía de INV-38 —un chequeo que no puede correr reporta que **no evaluó**— sigue viva y medida en el lint (categoría `⛔ No evaluado`, que cuenta para el exit) y en `query_ads`, que **rehúsa clasificar** con una lente ilegible en vez de degradar a `{}`. (`tests/test_lint.py::test_lint_sin_git_reporta_no_evaluado`, `tests/test_lint.py::test_no_evaluado_no_contamina_conteos`) |
+| **INV-38** | Un chequeo que no puede correr por falta de insumo reporta que **no evaluó**. Jamás contribuye un cero al total. | P0 | **garantizado y medido** | **Honrado** en tres caminos medidos: sin `build/` cae al registro versionado con su fecha; registro ilegible → backlog explícito en vez de "0 pendientes"; ground-truth ilegible → bloqueante. **Violado** en dos: sin historial de `git`, `stale=0` mudo; con `objective.yaml` ilegible, lente vacía y ni una línea de reporte. **Subsumido por INV-87 y cerrado con él (D-43, 1.24.0)**: la categoría *⛔ No evaluado* cuenta para el exit y suprime la categoría normal. Desde 2026-08-24 cubre también `stars.yaml`/`themes.yaml` ilegibles, que antes mataban al lint con traceback. ⚠ **La población creció en #192/#193 (2026-08-27) y ahí la garantía estaba incumplida**: el otro consumidor de esta doctrina es el **prompt del fan-out**, que callaba los dos estados «no se pudo medir» de sus detectores. Medido sobre 167 `.txt` de una bóveda real: `symbols_lost` vuelve **no evaluado en 69 (41 %)** y el prompt no lo decía, así que «el `.txt` conserva sus ecuaciones» y «nadie lo midió» llegaban **iguales** al extractor — en el eje que decide si una fórmula se cita del `.txt` o del PDF; de ahí salió una nota afirmando `tanh⁻¹` donde el PDF dice `tan⁻¹`. Ídem la maqueta: el aviso de dos columnas salía sólo por encima del umbral y por debajo no salía nada, con **12 de 167 (7 %)** en la banda gris y dos errores medidos en direcciones **opuestas**. ⚠ **#205 (2026-08-28): el mecanismo que esta fila describía se retiró.** El prompt declaraba los dos estados de `symbols_lost`/`fulltext_layout` porque de ahí salía la decisión `.txt` vs PDF; desde #205 se lee **siempre** el PDF y los dos detectores se retiraron (#193/#194), con ellos `_symbols_note` y `_layout_note` y sus tres tests. La garantía de INV-38 —un chequeo que no puede correr reporta que **no evaluó**— sigue viva y medida en el lint (categoría `⛔ No evaluado`, que cuenta para el exit) y en `query_ads`, que **rehúsa clasificar** con una lente ilegible en vez de degradar a `{}`. (`tests/test_lint.py::test_lint_sin_git_reporta_no_evaluado`, `tests/test_lint.py::test_no_evaluado_no_contamina_conteos`) |
 | **INV-39** | Un dato de snapshot se reporta como snapshot, con su fecha, aclarando que no es el conteo vigente. | P0 | **garantizado y medido** | El código lo hace (fallback al `busqueda` del registro con fecha). **Falta**: desincronizar deliberadamente registro y estado vivo y leer el reporte. Barato de sembrar. **Al día 2026-08-24**: `tests/test_lint.py::test_registro_versionado_cubre_la_falta_de_build` exige la fecha literal y la frase «no el conteo vigente», y `::test_build_local_gana_sobre_el_registro` fija la precedencia. |
 | **INV-40** | Cada chequeo se aplica a **toda** la población que declara cubrir; una nota no evaluable es hallazgo bloqueante, no una nota saltada. | P0 | **garantizado y medido** | Cerrado el 2026-08-28. La mitad fuerte ya estaba: la nota que evadiría (frontmatter roto, lista escrita como escalar) **bloquea**. La que faltaba: el reporte no decía **sobre qué población** corrió cada dimensión, así que un `(0)` no distinguía «miré 412 notas y no hay nada» de «no miré ninguna» — y la promesa no era verificable desde la salida. Hoy cada categoría declara su denominador en su propia línea (`> sobre 412 notas de vault/wiki/`), con ocho poblaciones nombradas. ⛔ Lo que **no** se puede declarar honestamente se dice `⚠ población no declarada` en vez de inventar un denominador —un denominador equivocado es peor que ninguno (regla de método #4)— y son exactamente dos, nombradas y con un test que sólo las deja bajar: `not_evaluated` (su población son los chequeos del entorno, no notas) e `incomplete` (diez sitios con poblaciones distintas). (`tests/test_lint.py::test_cada_categoria_declara_su_poblacion`) |
 | **INV-41** | Cada clase de hallazgo tiene severidad fija, documentada y coherente con el daño. | P1 | **garantizado y medido** | El invariante mejor evidenciado del repo: mapeo **1:1 en ambas direcciones** entre las categorías del reporte y la prosa de `CLAUDE.md`, con la severidad correcta en cada caso (8ª F3(b)), y las bloqueantes del `n_block` coincidiendo con lo declarado (8ª F4 §2). ⚠ **Los números de esa medición caducaron** (eran 95 categorías y 12 bloqueantes) y volvieron a caducar dos veces en el mismo día — que es el punto. **Desde el issue 10.1 no se escriben a mano**: la severidad se declara **una sola vez**, en la tabla de `lint.collect()`, y el exit se **deriva** de ella; antes vivía duplicada (el título decía "(backlog)" y la pertenencia a la tupla de `n_block` decidía el exit), así que agregar una categoría al reporte y olvidarla en `n_block` —o al revés— no rompía ningún test. Lo fijan `tests/test_lint.py::test_la_severidad_se_declara_una_sola_vez`, `::test_las_claves_de_categoria_son_unicas_y_estables` y `::test_el_modo_cierre_solo_cambia_el_exit_de_los_pares`; el conteo vigente (161 categorías, 32 bloqueantes, 38 con `--cierre`) sale del código y lo publica `tests/README.md` atado por `tests/test_conteos_publicados.py::test_los_conteos_de_categorias_que_la_doc_publica_salen_del_codigo` — **en tier 0 desde #438**: vivía en `tests/poblada`, que `pytest.ini` deselecciona, así que el conteo viejo se enteraba en el CI **11 minutos después del push** (medido en la tanda #433-#436) teniendo tier 0 en verde. La lista de categorías es independiente del corpus (los mismos conteos sobre el template, sobre un `toy_vault` y sobre el corpus sembrado), así que el chequeo se movió; en `poblada` quedan los números que sólo ese tier conoce. **Y las listas, no sólo los conteos (AUD-491, AUD-637):** las enumeraciones publicadas de las dos severidades que frenan —`SEV_CIERRE` en el help de `lint.py --cierre` y `docs/lint.md`, con su número (`CLAUDE.md` apunta a `docs/lint.md` desde #671)— nombran **por clave** exactamente las del código: cada portador escribía la suya a mano y cada categoría nueva dejaba una atrás (cuatro → cinco → seis `SEV_CIERRE`) (`tests/test_conteos_publicados.py::test_las_listas_de_SEV_CIERRE_publicadas_nombran_exactamente_las_del_codigo`; las bloqueantes por clave, el mapa §3.L). |
 | **INV-42** | El chequeo no requiere red ni credenciales y no escribe una línea en `vault/`. | P0 | **garantizado y medido** | Corrida ×2 con hash de **todo** `ROOT`: sólo cambia `outputs/`, y el reporte es byte-idéntico (8ª F4 G1.8). La detección que sí necesita red (retracciones) está separada en otro script. |
 | **INV-43** | Cada hallazgo nombra su archivo y el reporte es determinista entre corridas sobre el mismo estado. | P1 | **garantizado y medido** | Dos corridas → salida byte-idéntica (8ª F4 G1.8); cada línea del reporte trae el stem/ruta. ⚠ **Corregido el 2026-08-24**: esta fila afirmaba determinismo que no había. `orphans` salía de iterar un `set` de strings (orden dependiente del hash, randomizado por proceso) y el golden **ordenaba las líneas antes de comparar**, o sea que el único no-determinismo medido estaba neutralizado justo en el test que debía verlo. Arreglado en la fuente (`sorted`) + `tests/test_lint.py::test_notas_huerfanas_salen_en_orden_estable`; el golden ya compara orden crudo. |
-| **INV-44** | Para cada paso salteable de la cadena existe un chequeo determinista que detecta la omisión. | P0 | **parcial** (estrellas medido; temas sin orden canónico) | Ver §4.HUECO-3. Existen las redes de los pasos *que se olvidan*: triage pendiente (#55), verificación stale (#56), cabecera (#69), extraído-no-sintetizado (#75), corpus truncado (#79/#43). **No existe red para los pasos que se saltean con bandera**: `--yes` (guardia de expansión) y `--no-triage` (compuerta) no dejan traza en el registro ni en la nota. **Mitad cerrada por D-48/D-57 (1.26.0)**: `--no-triage` se eliminó (`tests/test_query_ads.py::test_no_triage_ya_no_existe`) y las escotillas quedan en el registro (`::test_escotillas_quedan_en_el_registro`). **La otra mitad entró en 1.35.0**: los orquestadores propagan sus escotillas por entorno (`ALMAGESTO_FLAGS`, mismo canal que `ALMAGESTO_VIA` — tiene que atravesar el `subprocess.run`) y `save_paso` las estampa con prefijo `orquestador:`, distinguibles de los flags del paso: `tests/test_ingest_star.py::test_la_escotilla_del_orquestador_deja_traza` y `::test_save_paso_estampa_la_escotilla_del_orquestador`. La escotilla con más consecuencias —`--yes` saltea la guardia de expansión, o sea que cambia lo que la cadena hizo— era la única sin traza. ⚠ **Reclasificado `parcial` el 2026-09-04 (AUD-244):** la detección de la **omisión** (`cadena_incompleta`) corre **sólo para estrellas** — el orden de un tema depende de su `source` (AUD-209) y no hay orden canónico contra el que compararlo, así que un paso salteado en un tema no lo detecta nada; y la marca de implementación (`flags_usados`) cubría las **escotillas**, no la omisión (hoy el bloque de `lint.collect` que la detecta lleva la suya). Lo que falta: un orden canónico por `source` de tema, o declarar que la cadena de un tema no se contrasta. |
+| **INV-44** | Para cada paso salteable de la cadena existe un chequeo determinista que detecta la omisión. | P0 | **parcial** (estrellas medido; temas sin orden canónico) | Existen las redes de los pasos *que se olvidan*: triage pendiente (#55), verificación stale (#56), cabecera (#69), extraído-no-sintetizado (#75), corpus truncado (#79/#43). **No existe red para los pasos que se saltean con bandera**: `--yes` (guardia de expansión) y `--no-triage` (compuerta) no dejan traza en el registro ni en la nota. **Mitad cerrada por D-48/D-57 (1.26.0)**: `--no-triage` se eliminó (`tests/test_query_ads.py::test_no_triage_ya_no_existe`) y las escotillas quedan en el registro (`::test_escotillas_quedan_en_el_registro`). **La otra mitad entró en 1.35.0**: los orquestadores propagan sus escotillas por entorno (`ALMAGESTO_FLAGS`, mismo canal que `ALMAGESTO_VIA` — tiene que atravesar el `subprocess.run`) y `save_paso` las estampa con prefijo `orquestador:`, distinguibles de los flags del paso: `tests/test_ingest_star.py::test_la_escotilla_del_orquestador_deja_traza` y `::test_save_paso_estampa_la_escotilla_del_orquestador`. La escotilla con más consecuencias —`--yes` saltea la guardia de expansión, o sea que cambia lo que la cadena hizo— era la única sin traza. ⚠ **Reclasificado `parcial` el 2026-09-04 (AUD-244):** la detección de la **omisión** (`cadena_incompleta`) corre **sólo para estrellas** — el orden de un tema depende de su `source` (AUD-209) y no hay orden canónico contra el que compararlo, así que un paso salteado en un tema no lo detecta nada; y la marca de implementación (`flags_usados`) cubría las **escotillas**, no la omisión (hoy el bloque de `lint.collect` que la detecta lleva la suya). Lo que falta: un orden canónico por `source` de tema, o declarar que la cadena de un tema no se contrasta. |
 | **INV-45** | Una fuente ya extraída que no aparece citada en ninguna síntesis durable se reporta; el único modo de silenciarla es una declaración **con motivo**. | P1 | **garantizado y medido** | Sin campo → 1 hallazgo; `true`/`""`/`null` → 1 con mensaje *"sin motivo"*; motivo string → 0 (8ª F1 #9). Categoría `unsynthesized` sembrada (F4 §2). **Y la deuda es por par (AUD-580, #559):** el paper que un sujeto reclama directamente (`stars`/`thesis_links`) y no cita ni declara es deuda de ese sujeto aunque otro lo cite; el que llega a un tema sólo por `methods` desde otro sujeto es `par_tema_sin_decidir` (#558), de severidad de **cierre**: `lint --cierre <slug>` frena hasta `no_sintetizado` o `cola_tema` (`tests/test_lint.py::test_558_par_tema_por_methods_pide_decision_y_la_cola_se_lista_con_fecha`). La escotilla que la prosa desmiente —`no_sintetizado[X]` y la nota de X cita el paper— es `no_sintetizado_citado`, backlog (#574, `::test_check_no_sintetizado_citado_cruza_la_escotilla_contra_la_prosa`). |
 | **INV-46** | Todo campo con vocabulario cerrado se valida contra él y un valor fuera de vocabulario **bloquea**. | P1 | **garantizado y medido** | `role: [fundacionall]` → exit 1 (8ª F1 #8); `source` de disputa fuera de vocabulario → exit 1 (F1 #5). El vocabulario vive en un solo lugar (`lint.ROLES` y `lint.DISPUTE_SOURCES`). **Completado en 1.127.0 (#296)** con los dos que faltaban: `pdf_source` y `fulltext_source` estaban declarados cerrados en `CLAUDE.md` y no los validaba nadie, a diferencia de sus hermanos `PENDING_OK`/`UNIDAD_CITA_OK`. Y es el que más decide: `pdf_source: eprint` dice que las citas son contra el preprint (población medida de 85 sobre 138 notas), así que un valor fuera de vocabulario cae por el `else` de todo `== "eprint"` en silencio. ⚠ **corregido 2026-09-03 (#363)**: acá decía que ese `eprint` es la **exención que apaga el chequeo de cita textual** — la exención se retiró en 1.111.0 (#275) y #296 la re-afirmó el mismo día, tomando la premisa de los issues sin releer el código; la medición de #296 sobre 138 notas sigue válida, lo que caducó es su justificación. Medido: 2 de 138 notas llevaban prosa dentro del campo. Las constantes viven en `lib_config` y el escritor (`fetch_pdf.PDF_SOURCE`) **deriva** de ellas en vez de duplicarlas (regla de método nº 2). (`tests/test_lint.py::test_pdf_source_fuera_de_vocabulario_bloquea`, `::test_fulltext_source_fuera_de_vocabulario_bloquea`, `::test_source_ausente_o_null_es_DESCONOCIDO_y_no_bloquea`) ⚠ **Excepción declarada (AUD-252, 2026-09-04):** el vocabulario de la **condición** de una fila de verificación (`acota`/`contextualiza`, #221, `lib_blocks.CONDITION_KINDS`) es el único cerrado que **no bloquea**: un valor fuera de vocabulario cae en `cond_sin_clasificar` (backlog), a propósito — la celda la escribe el fan-out (juicio de LLM) y un typo ahí es «sin clasificar», no una nota inválida. «Todo campo» se lee con esa excepción. Las marcas `@inv` viven desde hoy en los bloques de `lint.collect` que validan (`vocabulario_cerrado`), no en las constantes `ROLES`/`HYP_STATUS`, que son alias de `lib_config`. ⚠ **No es la única excepción (AUD-252, ampliado 2026-11-07):** el destino de `acota→resuelta: <dónde>` (`lib_blocks.CONDITION_DESTINATIONS`, #576) fuera de vocabulario cae en `cond_destino`, backlog, y la celda `Localizador` (`lib_blocks.LOCATOR_VERDICTS`, #594) la filtra la barrera del fan-out (`check_verify_fanout`) antes de escribirse: el lint sólo lee los valores vigentes (`tests/test_lint.py::test_576_cond_destino_cruza_regimen_contra_la_tabla_y_el_vocabulario_contra_el_vigente`, `tests/test_check_verify_fanout.py::test_594_la_barrera_rechaza_un_localizador_fuera_de_vocabulario`). **Y el `rol` de una fila de `## Régimen de validez` se cruza contra el `role` del paper de su `Fuente`** (#575, `rol_regimen`, backlog; `tests/test_lint.py::test_575_rol_regimen_cruza_la_tabla_ENTERA_y_sólo_Régimen`). |
 | **INV-47** | Donde el diseño declara lista abierta, se avisa y se crea igual, y la lista **nunca** se infiere de lo que hay en disco. | P1 | **garantizado y medido** | Área no declarada: aviso presente, nota creada, WARN=1, bloqueantes=0, exit 0 (8ª F1 #30). La no-inferencia se sostiene por construcción: la lista sale de `objective.yaml`, no del filesystem. |
@@ -269,7 +242,7 @@ la octava pasada de verificación.
 | ID | Enunciado falsable | Prio | Estado | Cómo se verifica |
 |---|---|---|---|---|
 | **INV-48** | Los **dos** lados del juicio de curación —aceptado y descartado— persisten en config versionada, cada descarte con motivo y fecha. | P0 | **garantizado y medido** | El descarte sobrevive y se lista con su motivo aun sin `build/` (8ª F1 #43); `--reason` es obligatorio (exit 2 de argparse sin él); el lugar viejo (`build/<slug>/triage.json`) **bloquea** mientras exista (F4 §2). La mitad **aceptada** vive en `lib_config.load_extra_core` (forma dura D-58, marcada también INV-60); hasta el 2026-09-04 la marca de esta fila estaba sobre `make_notes.stamp_header`, que no toca curación (AUD-247). |
-| **INV-49** | Una fuente descartada no se descarga, no se convierte en nota y no vuelve a la cola, mientras el descarte esté vigente. Vale para **todos** los carriles. | P0 | **parcial** (medido, con la brecha nombrada) | Ver §4.INC-2. El camino normal lo honra (`query_ads.load_triage` → `cfg.load_decisiones`, *"decisión persistida: no re-proponer"*) y el carril off-ADS avisa por clave **y por url** sin frenar (8ª F1 #12). Pero `--no-triage` ponía `gate=False` → `descartados = set()` (en `query_ads.main`): los descartes persistidos **se resucitan y se bajan**, sin aviso. **Cerrado por D-48 (1.26.0)**: el flag que lo incumplía ya no existe (`tests/test_query_ads.py::test_no_triage_ya_no_existe`, `::test_la_compuerta_no_se_puede_apagar`) y los dos carriles tienen test (`tests/test_ingest_theme.py::test_offads_avisa_si_la_fuente_estaba_descartada`). **Brecha declarada**: en el carril *tema* el gate no aplica (`gate=False` ⇒ `descartados=set()`), así que un descarte de chaining de un tema sí se re-propone — es deliberado y está fijado en `tests/test_query_ads.py::test_main_tema_no_aplica_la_compuerta`, pero contradice el «todos los carriles» del enunciado. |
+| **INV-49** | Una fuente descartada no se descarga, no se convierte en nota y no vuelve a la cola, mientras el descarte esté vigente. Vale para **todos** los carriles. | P0 | **parcial** (medido, con la brecha nombrada) | El camino normal lo honra (`query_ads.load_triage` → `cfg.load_decisiones`, *"decisión persistida: no re-proponer"*) y el carril off-ADS avisa por clave **y por url** sin frenar (8ª F1 #12). Pero `--no-triage` ponía `gate=False` → `descartados = set()` (en `query_ads.main`): los descartes persistidos **se resucitan y se bajan**, sin aviso. **Cerrado por D-48 (1.26.0)**: el flag que lo incumplía ya no existe (`tests/test_query_ads.py::test_no_triage_ya_no_existe`, `::test_la_compuerta_no_se_puede_apagar`) y los dos carriles tienen test (`tests/test_ingest_theme.py::test_offads_avisa_si_la_fuente_estaba_descartada`). **Brecha declarada**: en el carril *tema* el gate no aplica (`gate=False` ⇒ `descartados=set()`), así que un descarte de chaining de un tema sí se re-propone — es deliberado y está fijado en `tests/test_query_ads.py::test_main_tema_no_aplica_la_compuerta`, pero contradice el «todos los carriles» del enunciado. |
 | **INV-50** | Lo que entra por un camino de baja precisión no se descarga hasta que hay juicio. La compuerta es efectiva, no un aviso. | P0 | **garantizado y medido** | `candidates` es una clave propia de `ads.json` y **todos** los consumidores leen `data["records"]`: `fetch_arxiv.main`, `fetch_pdf.main`, `make_notes.excluded_table`/`restamp_keywords` (8ª F1 #11; punteros por símbolo desde el 2026-09-04, AUD-358: los números de línea ya apuntaban a otra cosa). ⚠ **Actualizado 2026-08-24**: la escotilla `--no-triage` que esta fila describía **se eliminó** en D-48/1.26.0 (`tests/test_query_ads.py::test_no_triage_ya_no_existe` asserta que argparse sale 2), en línea con lo que ya dicen INV-44 e INV-49. Lo que sigue sin test es el lado consumidor: nadie fija que `fetch_pdf`/`fetch_arxiv`/`make_notes` lean sólo `records` y no `candidates`. |
 | **INV-51** | Cada corrida de búsqueda cierra registrando consulta efectiva, fecha, límite, conteos del embudo, **la lente vigente con su regla de combinación**, y la versión del framework. | P1 | **garantizado y medido** | Verificado por lectura hoy: `query_ads.main` (el bloque de `cfg.save_busqueda`) escribe `fecha, query, rows, n_found, n_total, n_core, n_candidates, n_dropped, truncated, almagesto_version` y `lente: {facets, require, min_facets, noise_doctypes}`. **Falta** la prueba de uso: cambiar un patrón, re-correr, y comprobar que el registro explica la diferencia de corte sin adivinar. **Al día 2026-08-24**: `tests/test_query_ads.py::test_main_persiste_el_registro_de_busqueda` asserta `query`, `n_found`, `n_core`, `n_dropped`, `almagesto_version` y `lente.{facets,require,min_facets}`. Falta la prueba de **uso** (dos lentes que difieren en un patrón ⇒ el registro explica el delta), que es la de INV-55. |
 | **INV-52** | Si la búsqueda no trajo todo lo que el servicio reporta, queda marcado y se surface. Nunca implícito que el universo esté completo. | P0 | **garantizado y medido** | `truncated_corpora` sembrada (8ª F4 §2); la marca se persiste con `num_found`/`rows`/`recent` y la 2ª pasada por fecha corre con la misma `q` y `sort=date desc` (8ª F1 #21, con `requests` mockeado). |
@@ -281,7 +254,7 @@ la octava pasada de verificación.
 | ID | Enunciado falsable | Prio | Estado | Cómo se verifica |
 |---|---|---|---|---|
 | **INV-55** | El criterio de relevancia vive enteramente en config versionada. No hay regla de admisión hardcodeada que la contradiga o complemente. | P1 | garantizado sin medir | Verificado por lectura hoy: incluso el filtro de ruido es configurable (`relevance.noise_doctypes` → `query_ads.NOISE_DOCTYPES`), y la regla de combinación es declarativa (`require`/`min_facets`, `lib_config.combination_rule`). **Falta**: dos configs que difieran en un solo patrón produciendo exactamente la diferencia esperada. |
-| **INV-56** | Una configuración malformada aborta con error explícito **antes** de tocar el vault. Nunca se degrada a un default silencioso. | P0 | **garantizado y medido** | Ver §4.HUECO-1. Ruidoso donde alguien lo pensó: `require` escalar, faceta obligatoria inexistente, `objective.yaml` **ausente**, slug desconocido (todos con mensaje que nombra el campo). **Silencioso donde más duele**: un `objective.yaml` que no parsea degrada a `{}` (`cfg.load_objective`) → lente vacía, y el único chequeo del lint compara `name` contra el placeholder, así que **no dispara nada**. **Cerrado por D-6 (1.24.0)** y completado el 2026-08-24 con los otros dos YAML: `tests/test_lib_config.py::test_objective_error_distingue_los_tres_estados`, `tests/test_query_ads.py::test_query_ads_rehusa_lente_vacia` y `tests/test_lint.py::test_stars_yaml_roto_reporta_no_evaluado_en_vez_de_reventar`. |
+| **INV-56** | Una configuración malformada aborta con error explícito **antes** de tocar el vault. Nunca se degrada a un default silencioso. | P0 | **garantizado y medido** | Ruidoso donde alguien lo pensó: `require` escalar, faceta obligatoria inexistente, `objective.yaml` **ausente**, slug desconocido (todos con mensaje que nombra el campo). **Silencioso donde más duele**: un `objective.yaml` que no parsea degrada a `{}` (`cfg.load_objective`) → lente vacía, y el único chequeo del lint compara `name` contra el placeholder, así que **no dispara nada**. **Cerrado por D-6 (1.24.0)** y completado el 2026-08-24 con los otros dos YAML: `tests/test_lib_config.py::test_objective_error_distingue_los_tres_estados`, `tests/test_query_ads.py::test_query_ads_rehusa_lente_vacia` y `tests/test_lint.py::test_stars_yaml_roto_reporta_no_evaluado_en_vez_de_reventar`. |
 | **INV-57** | Mientras la bóveda conserve el objetivo de ejemplo del template, se reporta. | P1 | **garantizado y medido** | WARN=1, exit 0 (8ª F1 #32, F4 §2). |
 | **INV-58** | Es posible determinar sin adivinar si el corpus vigente fue clasificado con la lente actual, y qué papers cambiarían de lado. | P1 | **garantizado y medido** | La lente viaja en el registro (INV-51) y `query_ads --dry-run` es el preview de re-clasificación sobre `build/`: `requests` nunca invocado, árbol byte-idéntico (8ª F1 #27). D-49 agrega el carril **sin `build/`** (que es scratch gitignored: en otra máquina el chequeo no podía correr): `lens_stored` vs `lens_current` por sujeto, y `lens_diff_offline` re-clasifica desde las **notas** (título + abstract + `keywords`, D-17). El lint lo reporta como backlog, nombrando los stems. **Alcance declarado:** evalúa la mitad **textual** (`facets`/`require`/`min_facets`); la nota no guarda `doctype`, así que un cambio que sólo mueve `noise_doctypes` se declara *no evaluable* en vez de devolver `+0/−0`, y los papers del universo sin nota se publican como techo del chequeo. |
 | **INV-59** | El preview muestra el corte sin bajar un archivo ni modificar config o vault, salvo `--probe --registrar`, que escribe **sólo** `probes:` del registro del sujeto (append) y **rehúsa** bajo `--dry-run`. | P0 | **garantizado y medido** | `--dry-run` con `requests` que revienta si se lo llama: exit 0, nunca invocado, árbol byte a byte idéntico (8ª F1 #27). `--probe` es la misma familia (sin hash-test propio). **La excepción nombrada (AUD-512, #524):** un corpus declarado que sale de recortar un probe guarda en el registro versionado la query, el `fq`, la lente, el universo core y el criterio del recorte (`cfg.save_probe`, que no toca otra sección); bajo `--dry-run` rehúsa antes de consultar ADS (INV-169). (`tests/test_query_ads.py::test_probe_registrar_deja_la_busqueda_y_el_criterio_en_el_registro`, `::test_507_probe_registrar_con_dry_run_REHUSA_sin_escribir_el_registro`) |
@@ -314,7 +287,7 @@ la octava pasada de verificación.
 | ID | Enunciado falsable | Prio | Estado | Cómo se verifica |
 |---|---|---|---|---|
 | **INV-73** | El material sintético del auto-benchmark nunca llega a `vault/`, ni transitoriamente ni si la corrida se interrumpe. | P0 | **garantizado y medido** | Hash de `vault/` intacto; único artefacto `build/verify_bench/bench.json` (8ª F1 #26). **Falta** el caso interrumpido a la mitad. |
-| **INV-74** | Dada la misma semilla y el mismo corpus la siembra es idéntica; y quién juzga no tiene acceso a qué caso es falso. | P1 | **garantizado** (1.33.0, D-55) | Determinismo medido y ahora fijado por test sobre los **dos** archivos (`test_seed_extrae_siembra_y_es_determinista`). La ceguera pasó de instrucción a construcción: `seed` escribe `exam.json` (id neutro `p###` post-sort, sin `label` ni `n_real`/`n_seeded`) y `key.json` aparte (`test_exam_no_contiene_la_clave`); `score` cruza por id y rehúsa puntuar si no corresponden. **Residuo declarado** en §4.HUECO-8: el `claim` duplicado deja ver que uno de dos es falso —no cuál— a quien lea el examen entero; el fan-out no lo expone. |
+| **INV-74** | Dada la misma semilla y el mismo corpus la siembra es idéntica; y quién juzga no tiene acceso a qué caso es falso. | P1 | **garantizado** (1.33.0, D-55) | Determinismo medido y ahora fijado por test sobre los **dos** archivos (`test_seed_extrae_siembra_y_es_determinista`). La ceguera pasó de instrucción a construcción: `seed` escribe `exam.json` (id neutro `p###` post-sort, sin `label` ni `n_real`/`n_seeded`) y `key.json` aparte (`test_exam_no_contiene_la_clave`); `score` cruza por id y rehúsa puntuar si no corresponden. **Residuo declarado**: el `claim` duplicado deja ver que uno de dos es falso —no cuál— a quien lea el examen entero; el fan-out no lo expone. |
 | **INV-75** | El resultado de la medición se reporta atado a su condición (corpus, modelo, fecha, tamaño de muestra), nunca como cifra absoluta del framework. | P2 | **garantizado y medido** | El `README.md` lo dice explícitamente (*"el número que da es el de **tu** bóveda"*) **y la salida de `bench_verify score` lo lleva encima**: `cmd_score` imprime «Condición de esta medición — corpus · modelo · fecha · muestra» (AUD-188), y `tests/test_bench_verify.py::test_el_reporte_declara_su_condicion` lo fija (el modelo lo declara quien corrió el fan-out; sin declararlo el reporte dice «no declarado»). La fila decía «falta» sobre un test que ya pasaba (AUD-344, corregido 2026-09-04). |
 | **INV-140** | Un **ratchet declarado** sólo puede bajar: toda subida de techo lleva una escotilla con **motivo** y **atada a la transición concreta**, y el chequeo que no puede correr dice *no evaluado* en vez de pasar. | P1 | **garantizado y medido** | AUD-139. Los ratchets se cuentan con `find . -name '*ratchet*.yaml'`: **seis** en `docs/` y `tools/` —trazabilidad, idioma, cobertura, mutación, `doc-size` y `tests`— más `tests/poblada/ratchet_instancia.yaml` (deuda de la instancia real). Todos llevan la misma promesa escrita («el techo sólo puede bajar»); la mecánica que la sostenía existía **sólo** para el primero, hardcodeada en `trace_invariants`, así que en los otros nada impedía subir el techo en el mismo commit que rompía la cobertura — el agujero que #96 ya había cerrado una vez. Hoy la regla es una función compartida (`lib_config.ratchet_raises`) que ejercen trazabilidad, idioma, cobertura, mutación y `tests` (la lista `RATCHETS` de `tests/test_ratchets.py`; `tests` entró por AUD-485) y `medido_skills` de `doc-size`. Los techos de tamaño de `doc-size` tienen su escotilla propia (la suba firmada en `crecimientos`/`crecimientos_skills`, #340/#465). Dos propiedades y las dos importan: el motivo es **obligatorio** (mismo criterio que `triage.py --reason`: un gate no se afloja en silencio) y la escotilla nombra la **transición** (`6→7`), así que **caduca sola** — una escotilla genérica quedaría en el archivo para siempre y la subida siguiente pasaría gratis amparada por el motivo de la anterior. La tercera es de D-43: sin git, o con el archivo fuera de `HEAD`, devuelve `None` = *no evaluado*, que no es *no subió*. AUD-408: la referencia es `HEAD` sólo en local (antes de commitear); en CI es la **base de la rama** (`ALMAGESTO_RATCHET_BASE`, que declara `.github/workflows/ci.yml`), porque contra `HEAD` una subida ya commiteada es invisible, y con la base declarada e irresoluble el test falla en vez de saltearse. (`tests/test_ratchets.py::test_los_cuatro_ratchets_no_aflojan`, `::test_AUD408_en_CI_una_subida_ya_commiteada_se_ve_contra_la_base`, `::test_una_subida_sin_escotilla_se_reporta`, `::test_la_escotilla_esta_atada_a_la_transicion`, `::test_sin_git_es_no_evaluado_no_un_verde`; y `tests/test_trace_invariants.py::test_subir_el_techo_sin_justificar_es_hallazgo`.) |
 | **INV-141** | Una regla de clasificación o de vigencia tiene **una sola implementación**, compartida por todos sus llamadores; y una config con forma inválida **falla ruidoso** en vez de cerrar la puerta en silencio. | P1 | **garantizado y medido** | AUD-136 / AUD-142 / AUD-143. La pasada `/auditar` encontró el mismo patrón tres veces, y las tres con el mismo daño: dos copias de una regla que **discrepan**, cada una en verde por su lado. (1) La fecha de verificación — el lint tomaba el bloque **máximo** y `make_notes.estado_line` el **primero**, así que la cabecera que la nota publica y el veredicto que el lint computa sobre esa misma nota podían nombrar fechas distintas; hoy es `lib_config.verification_date`. (2) El umbral de la puerta 2 — `classify_theme` y `puertas_abiertas` exigían `int` y `puerta2_cruces` aceptaba `float`, así que un `30000.0` (o el más probable `"30000"` entre comillas) cerraba la puerta para el clasificador y la dejaba abierta para el detector de drift, **y el motivo publicado mentía** (*«el tema no declara `fundacional_min_citas`»*, cuando lo declara); hoy es `lib_config.gate2_threshold`, que además rechaza el `bool` —en Python un bool **es** un int, así que `fundacional_min_citas: yes` valdría umbral 1—. (3) `relevance.min_facets` y las facetas vacías o que no compilan no se validaban: `min_facets: 99` deja TODO no-core y una regex en blanco hace core a todo, las dos **en silencio** — la misma mitad del argumento que ya justificaba el chequeo de `require` (INV-55). (`tests/test_lib_config.py::test_gate2_threshold_es_una_sola_regla`, `::test_una_faceta_que_no_compila_se_DICE`, `tests/test_make_notes.py::test_estado_line_publica_la_verificacion_MAS_RECIENTE`, `tests/test_query_ads.py::test_min_facets_invalido_falla_ruidoso`, `::test_una_faceta_vacia_o_rota_falla_ruidoso`.) |
@@ -478,281 +451,8 @@ Lo lee `tests/test_contrato_cobertura.py`; una fila por clave estable de `Catego
 
 ## 4. Los hallazgos del cruce, ordenados por daño
 
-### 4.1 INCUMPLIDOS (el sistema no cumple algo que debería)
-
-#### INC-1 — La compuerta puede dar limpio sin haber mirado (INV-32, INV-38) · P0
-
-> ✅ **CERRADO (D-43, v1.24.0)** — la degradación muda es hoy la categoría `⛔ No evaluado`, que cuenta para el exit; desde 2026-08-24 suprime además las categorías que dependen de la config ilegible. Se conserva el relato porque explica **por qué** existe el mecanismo.
-
-Dos caminos medidos en los que un chequeo que **no pudo correr** contribuye un cero al total en vez
-de decir que no evaluó:
-
-1. **Sin historial de `git`, la verificación stale desaparece.** Medido: sin `.git`, `stale=0`, sin
-   crash y sin una línea de reporte (8ª F1 #15). `CLAUDE.md:593-597` lo documenta como *"degrada a
-   silencio fuera de un repo"* — o sea que es una decisión consciente, no un descuido. Pero es la
-   negación exacta del principio rector *no dar falso limpio*, aplicado justamente a la garantía que
-   certifica que las afirmaciones pasaron por el fan-out. Un clon sin historial, un tarball, un
-   worktree exportado: en todos, la bóveda se lee como verificada al día.
-2. **Un `objective.yaml` que no parsea deja la lente vacía, en silencio.** `load_objective` degrada a
-   `{}` a propósito (`cfg.load_objective`, con el argumento correcto: el lint es la compuerta de
-   CI y *"ante una bóveda rara reporta, no se muere"*). El problema es que **no reporta**: el único
-   chequeo del objetivo compara `name` contra el placeholder (`cfg.DEFAULT_OBJECTIVE_NAME`, en `lint.main`), y con `{}` el `name` no
-   es el placeholder, es `None`. Sale WARN=0.
-
-**Arreglo mínimo (no aplicado, es decisión de diseño):** que la degradación deje de ser muda. Un
-chequeo *"no evaluado: falta historial de git"* y otro *"no evaluado: objective.yaml no parsea"*,
-ambos con la severidad que el usuario decida (§6.4, §6.5). Cuesta dos líneas cada uno; lo caro fue
-verlo.
-
-#### INC-2 — `--no-triage` resucita descartes ya juzgados (INV-49, INV-50) · P0
-
-> ✅ **CERRADO (D-48, v1.26.0)** — `--no-triage` **se eliminó** (`tests/test_query_ads.py::test_no_triage_ya_no_existe`). Queda abierta sólo la brecha que INV-49 declara: el carril *tema* no aplica la compuerta.
-
-`query_ads.main` (la rama de `--no-triage`, ya eliminada):
-
-```python
-gate = bool(star_names) and not args.no_triage
-descartados = load_triage(args.slug) if gate else set()
-```
-
-Con `--no-triage` el conjunto de descartados queda **vacío**, así que los candidatos que alguien
-juzgó y descartó —con motivo y fecha, versionados en `config/registro/<slug>.yaml`, que es la parte
-cara y no regenerable de un ingest— vuelven a entrar **como core**, se bajan y se convierten en nota.
-Sin aviso de que se está pisando un juicio persistido.
-
-Es doblemente delicado porque el flag **no está documentado en ningún skill ni doc** (8ª F3, S2/S3):
-apaga la compuerta que `ingest-star` describe como el paso de más juicio del ingest (18% de precisión
-sin ella, medido sobre AU Mic). Un flag que desactiva una protección y no figura en ningún lado es
-exactamente el que se usa sin saber qué hace.
-
-**Alcance honesto:** es una escotilla explícita, y un opt-out declarado no es lo mismo que un bug
-silencioso. Lo que lo hace incumplimiento es que INV-49 dice *"mientras el descarte esté vigente"*,
-sin excepción de bandera, y que el override no deja rastro.
-
-#### INC-3 — El primer estampado de `fulltext` depende del orden (INV-23) · P1
-
-> ✅ **CERRADO (2026-08-28)** — `make_notes.best_fulltext` desempata por regla declarada (mejor calidad y, a igual calidad, el slug lexicográficamente menor; `tests/test_make_notes.py::test_el_primer_estampado_de_fulltext_NO_depende_del_orden`). Ver INV-23. Se conserva el relato; hasta el 2026-09-04 esta sección seguía abierta mientras §3 lo daba cerrado (AUD-352).
-
-Medido (8ª F1 #7 / P-01): para un paper que vive bajo varios slugs, correr `A,B` y `B,A` da un
-`fulltext:` distinto (mismo contenido, distinto slug). Todo lo demás que `CLAUDE.md:220-223` promete
-**sí** se cumple: re-correr no repunta al slug que corrió último, y la precedencia por calidad se
-respeta en las dos direcciones (`ocr→pdftotext` mejora, `pdftotext→ocr` no degrada). El docstring del
-código lo declara (*"en empate gana el primer escritor"*); la frase *"idempotente, sin ruido de
-diff"* de `CLAUDE.md` se lee como más fuerte de lo que el código garantiza.
-
-**Daño real:** bajo. No pierde información ni miente sobre el contenido; produce un diff distinto
-según el orden de ingesta, que es ruido, no engaño. Se cierra desempatando por una regla declarada
-(p. ej. orden lexicográfico del slug) o bajando la promesa de `CLAUDE.md` a lo que el código hace.
-
----
-
-### 4.2 HUECOS (garantías que deberían existir y nadie sabía que faltaban)
-
-> Ordenados por daño. Los cinco primeros son P0.
-
-#### HUECO-1 — Config ilegible = lente vacía, sin una línea de reporte (INV-56) · P0
-
-> ✅ **CERRADO (D-6, v1.24.0)** — `lib_config.objective_error()`, `query_ads` rehúsa la lente vacía, y la categoría `⛔ No evaluado`. Desde 2026-08-24 cubre también `stars.yaml`/`themes.yaml`.
-
-**Qué falta.** No hay chequeo de que la configuración que define **qué es core** sea legible.
-
-**Por qué es el peor.** La lente es la definición operativa de todo lo que la bóveda afirma: decide
-qué papers entran, y por lo tanto sobre qué universo habla cada ficha. Un `:` sin comillas dentro de
-una regex —el error más probable de toda la config, y el propio docstring de `load_objective` lo
-dice— convierte la lente en `{}`. A partir de ahí el clasificador sigue corriendo con una regla que
-nadie escribió, el registro guarda esa lente vacía como si fuera la vigente, y el lint no dice nada
-porque su único chequeo del objetivo pregunta por el placeholder.
-
-**Lo que sí está** (y por eso el hueco es parcial): la validación *semántica* es ruidosa y buena —
-`require` escalar, faceta obligatoria inexistente, `objective.yaml` ausente y slug desconocido
-abortan con mensaje que nombra el campo. Lo que falta es el escalón de abajo: **el archivo parsea o
-no**.
-
-**Cómo se cerraría.** Una categoría de lint *"objective.yaml no parsea → la lente está vacía"* y/o
-que `query_ads` rehúse clasificar con lente vacía. Test: batería de configs rotas, cada una debe
-producir el hallazgo, y el hash del vault antes/después debe ser idéntico.
-
-#### HUECO-2 — Las notas se escriben sin atomicidad; la misma clase de archivo tiene dos disciplinas (INV-21) · P0
-
-> ✅ **CERRADO (D-53, v1.24.0)** — `lib_config.write_text_atomic` es el writer único y un guard estático lo vigila (`.write_text(` en `make_notes.py`: 0 hits). ⚠ El texto de abajo dice **15** sitios y INV-21 dice **14**: el bueno es 14.
-
-**Qué falta.** `make_notes.py` escribe las notas de `vault/wiki/` con `write_text` directo sobre el
-destino, en **15 sitios** (`:210, 278, 418, 561, 638, 729, 960, 967, 989, 1096, 1170, 1261, 1293,
-1410`). No hay tmp+rename. Un corte durante la escritura —disco lleno, permisos, Ctrl-C en el
-milisegundo equivocado— deja la nota **truncada**.
-
-**Por qué duele.** La nota es el artefacto que contiene la prosa del modelo: el trabajo más caro y el
-único genuinamente no regenerable de la bóveda (el `ads.json` se vuelve a pedir; la síntesis no).
-El principio *no destruir* existe para protegerla, y toda la familia 2 de la 8ª pasada se dedicó a
-demostrar que ninguna operación la pisa **lógicamente** — pero nadie miró el modo de falla
-**físico**. Y los migradores son barridos masivos: `--restamp-headers` sobre una bóveda real toca 22
-notas de una sentada, `--sync-mirror` (y, hasta #624, el migrador de disputas) recorren todas las fichas.
-
-**Lo que hace que el hueco sea nítido, y no una queja teórica:** el patrón atómico **ya existe en el
-repo, aplicado a las mismas notas, por otro script**. `check_retractions._write_atomic`
-(entonces; hoy ese script escribe por `cfg.write_text_atomic`, el helper único de D-53 — el símbolo ya no existe, AUD-330) escribía una nota de paper con tmp+rename y `except BaseException`, y fue confirmado sin
-residuo bajo inyección de fallo (8ª F4 G3.4). Cinco writers del repo son atómicos
-(`save_registro`, `write_ground_truth`, `check_retractions`, `fetch_pdf`, `fetch_arxiv`); el que más
-escribe, y sobre lo más valioso, no.
-
-**Deuda hermana ya medida (S3, no bloquea):** `save_registro` y `write_ground_truth` llaman
-`tmp.write_text(...)` **fuera** del `try`, así que un fallo durante la escritura del temporal deja un
-`<archivo>.tmp<pid>` huérfano (8ª F4 H-F4-1). El destino nunca se corrompe — eso está confirmado en
-los cinco writers— pero la limpieza no es pareja.
-
-**Cómo se cerraría.** Un único helper de escritura atómica en `lib_config` y que **todo** escritor de
-`vault/` lo use. Test: inyección de fallo agnóstica de ruta (el harness de F4 ya existe) sobre cada
-comando de `make_notes`, verificando destino intacto y cero residuo.
-
-#### HUECO-3 — Los pasos que se saltean *con bandera* no tienen red (INV-44) · P0 — ✅ CERRADO (1.35.0)
-
-> ✅ **CERRADO (D-48/D-57 v1.26.0 + 1.35.0)** — `--no-triage` se eliminó y las escotillas —`--yes` incluida— quedan en `cadena:` del registro con prefijo `orquestador:` (INV-44, `tests/test_ingest_star.py::test_la_escotilla_del_orquestador_deja_traza`). Queda abierta **sólo** la mitad de `--force` (pisa `raw/` sin registrar qué pisó), que vive en INV-20. El campo `overrides:` que proponía «cómo se cerraría» se llamó `flags`/`escotillas`. Se conserva el relato (AUD-353).
-
-**Qué falta.** `CLAUDE.md` declara un principio explícito: *"todo paso salteable de la cadena tiene
-red"*, y lo cumple para los pasos que se saltean **por olvido** — triage pendiente (#55),
-verificación stale (#56), cabecera (#69), extraído-no-sintetizado (#75), corpus truncado (#79/#43).
-Cada uno tiene su categoría de lint.
-
-Pero los pasos que se saltean **a propósito, con un flag**, no dejan traza en ningún artefacto que
-viaje:
-
-- **`--yes`** salta la guardia de expansión — el checkpoint humano que frena la cadena cuando el pool
-  se multiplica (×1.5 y 50 o más nuevos), y desde #529 también en la **primera ingesta**. Nada en el registro dice que ese día alguien decidió seguir
-  de largo.
-- ~~**`--no-triage`** apaga la compuerta entera~~ — ✅ **CERRADO (D-48, v1.26.0): el flag se
-  eliminó** (ver INC-2). Queda el resto de este hueco. El `busqueda` del registro guardará
-  `n_candidates: 0` — indistinguible de "no había candidatos".
-- **`--force`** en cualquier fetcher pisa un artefacto de `raw/` sin registrar qué pisó (ver INV-20).
-
-**Por qué importa.** El registro existe para responder *"sobre qué universo afirma esta ficha, y con
-qué lente se filtró"*. Una corrida con `--no-triage` afirma sobre un universo distinto —con el ruido
-del grafo adentro y los descartes resucitados— y el registro la describe igual que a una corrida
-compuerta-adentro. Un consumidor no puede distinguirlas.
-
-**Cómo se cerraría.** Un campo `overrides: [--yes, --no-triage, ...]` en el `busqueda` del registro,
-escrito por la misma corrida que ya escribe `lente`. Es la mitad barata; la otra mitad es documentar
-los flags (9 sin documentar según 8ª F3, `--no-triage` el más delicado).
-
-#### HUECO-4 — Borrar y renombrar no tienen ni herramienta ni chequeo fuera de `wiki/` (INV-19) · P0 — ✅ CERRADO (1.35.0)
-
-**Qué faltaba.** No existía script de borrado ni de renombrado de ENTIDAD: los dos eran
-procedimientos manuales del skill `maintain` —nueve pasos en orden sobre siete lugares distintos—.
-Eso era defendible como diseño ("son operaciones raras y de juicio"); lo que no lo era es que el
-**chequeo posterior cubriera una sola capa**. Cubierto estaba: wikilinks rotos y notas huérfanas
-(bloqueantes) y `raw/ground_truth/<slug>.json` sin su ficha (backlog). Sin cubrir:
-`config/registro/<slug>.yaml`, `raw/fulltext/<slug>/`, `raw/pdfs/<slug>/`, la entrada sobreviviente
-del YAML y `build/<slug>/` — un renombrado a medias dejaba la mitad de los artefactos bajo el slug
-viejo y el lint salía en 0.
-
-**Nota de honestidad, que se conserva porque explica cómo se llegó acá:** el caso simétrico que
-**sí** estaba cubierto (ground-truth sin ficha) se agregó porque alguien lo pisó de verdad — la
-instancia real lo tenía (`ds_tuc.json` sin `stars/ds_tuc.md`, 8ª F5). Era evidencia de que el modo
-de falla es real y de que la cobertura se estaba construyendo **por accidente, un hermano por vez,
-en vez de por barrido**.
-
-**Cómo se cerró.** Las dos mitades, y las dos derivadas de **una sola lista de capas**:
-- **Herramienta:** `scripts/entity.py` — `plan` (no escribe), `delete` y `rename`, dry-run sin
-  `--yes` (el registro no se regenera). Lo que no hace solo lo **avisa**: no borra el paper
-  compartido, no repara los `[[wikilink]]` que quedan rotos (repararlos sería decidir qué decía esa
-  frase) y no borra la nota que queda sin destino (extracción ya pagada).
-- **Chequeo:** categoría *Capas colgadas* del lint, derivada de la misma lista, con el registro
-  marcado aparte por ser el único artefacto no regenerable.
-
-#### HUECO-5 — El chequeo no dice sobre qué población corrió (INV-40) · P0 — ✅ CERRADO (2026-08-28)
-
-> ✅ **CERRADO (2026-08-28)** — cada categoría declara su denominador en su propia línea (`> sobre N notas de …`), con las dos poblaciones no declarables nombradas (INV-40, `tests/test_lint.py::test_cada_categoria_declara_su_poblacion`). El párrafo final de abajo («el hueco sigue abierto») es del 2026-08-24 y quedó superado (AUD-354).
-
-**Qué falta.** El reporte del lint dice cuántos **hallazgos** hay por categoría. No dice cuántas
-**notas evaluó** cada dimensión. Así que la propiedad que hace que un "0" signifique algo —*cada
-chequeo se aplicó a toda la población que declara cubrir*— no es verificable desde la salida.
-
-La mitad fuerte sí está: una nota que evadiría los chequeos por elemento (frontmatter no parseable,
-lista escrita como escalar) **bloquea** en vez de saltarse en silencio, y eso está medido (8ª F1 #34).
-Lo que falta es la instrumentación: `evaluadas + reportadas = total`, por dimensión, sin resto.
-
-**Por qué importa más de lo que parece.** Este es el mismo modo de falla que el repo ya persiguió tres
-veces con nombre propio: el falso limpio de #64 (sin `build/`, "0 pendientes"), el de #h05 (registro
-ilegible saltado mudo) y el de INC-1 (sin git, `stale=0`). Cada vez se cerró **un** camino. La
-instrumentación de cobertura los cerraría como clase.
-
-**Qué cambió (10.1/10.3, 2026-08-24) — el hueco sigue abierto pero dejó de ser caro.** Dos piezas
-que faltaban ya están: (a) `lint.collect()` devuelve el resultado **estructurado**, así que agregar
-un `poblacion` por `Categoria` es un campo, no una refactorización; (b) el corpus poblado da **cero
-en las 95 categorías** salvo cuatro declaradas
-(`tests/poblada/test_conteos_exactos.py::test_el_corpus_limpio_da_cero_en_TODAS_las_categorias`), y
-16 de ellas tienen conteo exacto con stems — eso ataca el falso NEGATIVO, que es la mitad que el
-"0 significa algo" necesita. Lo que sigue faltando es la mitad declarativa: que el reporte **diga**
-cuántas notas evaluó cada dimensión.
-
-#### HUECO-6 — No hay validador de schema por tipo de nota (INV-63) · P1 — ✅ CERRADO (2026-08-28)
-
-> ✅ **CERRADO (2026-08-28)** — `SCHEMA_NOTA` declara el schema por tipo una sola vez, desde lo que escriben los writers de `make_notes`; backlog sobre notas anteriores al campo (INV-63, `tests/test_lint.py::test_el_schema_por_tipo_de_nota_se_chequea`). (AUD-355)
-
-**Qué falta.** El schema de `stars/`, `papers/` y `concepts/` vive en la prosa de `CLAUDE.md` y en
-chequeos ad-hoc campo por campo dentro del lint. No hay una validación de **campos requeridos por
-tipo**: una nota de paper sin `bibcode` o sin `year`, una ficha sin `slug`, un concepto sin `aliases`
-no producen hallazgo propio.
-
-Está parcialmente compensado: el espejo detecta la mayoría de los problemas de `stars/` por otra vía
-(si falta `planets`, el ground-truth reclama cada planeta que la ficha no lista), y `fm_broken` cubre
-las formas inválidas. Es un hueco de **completitud**, no de mentira.
-
-**Cómo se cerraría.** Declarar los tres schemas como datos (un dict por tipo de nota, campos
-requeridos + tipo esperado) y validar todas las notas contra eso; el mismo dict sirve de fuente única
-para `make_notes` y para el lint, que es lo que INV-14 pide.
-
-#### HUECO-7 — Ninguna verificación de colisión de claves de cita (INV-27) · P1 — ✅ CERRADO (2026-08-28)
-
-> ✅ **CERRADO (2026-08-28)** — `fetch_web` aborta si el snapshot en disco declara otra `source_url` (AUD-170) y el lint reporta la colisión declarada en `sources:` (INV-27, `tests/test_fetch_web.py::test_colision_de_citekey_no_mezcla_dos_fuentes`, `tests/test_lint.py::test_dos_fuentes_con_la_misma_clave_sintetica_se_reportan`). (AUD-356)
-
-**Qué falta.** La **forma** de la clave está validada (`BIBCODE_RE = ^\d{4}[A-Za-z]`, medido en 8ª F1
-#25) y la estabilidad se sostiene. Lo que no existe es un chequeo de **unicidad semántica**: dos
-fuentes off-ADS distintas declaradas con la misma clave sintética `AAAA+Autor` —perfectamente
-posible: dos papers del mismo año y autor— se resuelven por *"el archivo ya existe, no lo piso"*
-(`fetch_web.main`, la rama del snapshot ya existente). El resultado es una nota que dice una cosa y un `.txt` que es de otro
-documento, sin ningún aviso de que la URL no coincide.
-
-**Por qué es menos grave de lo que suena:** falla del lado seguro (no sobreescribe), y `--force` es
-explícito. Pero el estado resultante es exactamente el que la regla #0 prohíbe: una afirmación con un
-`[[bibcode]]` que no la respalda.
-
-**Cómo se cerraría.** Que `fetch_web`/`make_notes --web` comparen la `source_url` de la nota existente
-con la que se está declarando y fallen ruidosamente si difieren.
-
-#### HUECO-8 — La clave de respuestas del benchmark vive junto al examen (INV-74) · P1 — ✅ CERRADO (1.33.0, D-55)
-
-**Qué faltaba.** `bench_verify.py seed` escribía un solo archivo, `build/verify_bench/bench.json`,
-con los pares **y** su etiqueta (`label: real|sembrada`) e ids que la telegrafiaban por prefijo
-(`r000`, `s000`). El orden **sí** estaba mezclado de forma determinista por hash del contenido — o
-sea que el problema estaba visto a medias. La ceguera la sostenía una instrucción en prosa
-(*"NUNCA mostrarle `bench.json`"*): una garantía de la capa LLM sobre un artefacto que la capa
-determinista podía hacer imposible de filtrar.
-
-**Cómo se cerró.** `seed` escribe `exam.json` (`id` neutro `p###` asignado **después** del sort, sin
-`label` y **sin `n_real`/`n_seeded`** — dos conteos por clase también son clave) y `key.json` (sólo
-la lee `score`, que cruza por `id` y **rehúsa puntuar** si el examen trae ids que la clave no tiene).
-El `bench.json` viejo no se lee ni se detecta (#670: nada lo escribe). Tests:
-`tests/test_bench_verify.py` · `test_exam_no_contiene_la_clave`, `test_score_cruza_examen_y_clave`,
-`test_score_rechaza_examen_y_clave_de_corridas_distintas`.
-
-**Residuo declarado (no lo cierra el archivo, lo cerraría otra siembra):** cada sembrada comparte el
-`claim` con su par real, así que quien lea el examen **entero** deduce que uno de esos dos es falso
-—no cuál—. El juez real no lo ve: el fan-out le da a cada subagente su par y nada más.
-
-#### HUECO-9 — Re-capturar una página web destruye el snapshot anterior (INV-30) · P2 — ✅ CERRADO (2026-08-28)
-
-> ✅ **CERRADO (2026-08-28)** — la captura que se va a pisar queda en `capturas_web:` del registro versionado con fecha, URL y `sha256`; se registra el hecho, no se versiona el archivo (INV-30, `tests/test_fetch_web.py::test_force_deja_rastro_de_la_captura_que_pisa`). (AUD-357)
-
-**Qué falta.** `fetch_web --force` re-baja y **pisa** el `.txt` (`:119-123`). La captura anterior —con
-su fecha, que es literalmente la cita *"Retrieved <fecha>"*— desaparece. Si la página cambió, la nota
-sigue citando una afirmación que ya no está en el snapshot vigente, y no queda rastro de que hubo
-otro.
-
-Es P2 porque exige `--force` explícito y porque el repo es git: la captura vieja sobrevive en el
-historial si estaba commiteada. Se cruza con la decisión de intención §6.13 (qué es "mejor calidad"
-entre dos artefactos del mismo método).
-
----
+§4.1–4.2 (los INC-n y HUECO-n del cruce) salieron: estaban todos cerrados, y el cierre de cada uno
+está en la fila de su invariante en §3. Lo histórico vive en git.
 
 ### 4.3 Invariantes de (B) que están mal derivados
 
@@ -865,7 +565,7 @@ resolución no se entiende.
 13. **Qué es "mejor calidad" en un artefacto compartido.** El orden entre métodos de extracción está
     declarado; no qué pasa entre dos artefactos del **mismo** método y contenido distinto (dos
     capturas web en fechas distintas, preprint vs publicado). ¿Gana el más nuevo, el publicado, o
-    conviven? (Se cruza con HUECO-9.)
+    conviven? (Se cruza con INV-30.)
 14. **Dónde termina "inferencia" y empieza contaminación.** ¿La capa determinista debe exigir que una
     inferencia **nombre las fuentes** de las que deriva (verificable), o alcanza con la marca (no
     verificable)? Sin lo primero, `inferencia` es una escotilla que vacía la regla #0.
@@ -882,22 +582,22 @@ resolución no se entiende.
 18. **Severidad de "no evaluado".** Cuando un chequeo no puede correr (sin `git`, config ilegible,
     sin `build/`), ¿el hallazgo es **bloqueante** (la compuerta no certifica lo que no miró),
     **backlog** (coherente con "la garantía no corrió acá") o WARN? Hoy el repo usa las tres según el
-    caso, sin regla declarada — y en dos casos usa **silencio** (INC-1). Esta decisión gobierna
-    HUECO-1 y HUECO-5, y probablemente merece ser el invariante que las unifique.
+    caso, sin regla declarada — y en dos casos usa **silencio** (INV-32/38). Esta decisión gobierna
+    INV-56 e INV-40, y probablemente merece ser el invariante que las unifique.
 19. **¿Las escotillas de bandera deben quedar registradas?** `--yes`, `--no-triage` y `--force`
     cambian qué universo describe una ficha. ¿La corrida debe estamparlo en el `busqueda` del registro
     (y por lo tanto en la cabecera de la nota), o alcanza con que el operador sepa lo que hizo?
-    (HUECO-3.)
+    (INV-44.)
 20. **¿Un juicio persistido puede pisarse con un flag?** `--no-triage` hoy lo hace en silencio. Las
     opciones: que respete siempre los descartes (el flag apaga la compuerta, no el registro), que
-    avise y siga, o que exija un flag propio para pisarlos. (INC-2.)
+    avise y siga, o que exija un flag propio para pisarlos. (INV-49.)
 21. **¿La atomicidad de escritura es contrato o detalle de implementación?** Cinco writers son
     atómicos y el que más escribe no. ¿Se declara *"toda escritura en `vault/` es atómica"* como
     invariante —lo que obliga a un helper único y a un test por comando— o se acepta que las notas
-    son best-effort porque el repo es git? (HUECO-2.)
+    son best-effort porque el repo es git? (INV-21.)
 22. ~~**¿La ceguera del benchmark la sostiene la construcción o la instrucción?**~~ **Resuelta
     (1.33.0):** la sostiene la **construcción** — examen y clave son dos archivos y el `id` no
-    codifica la clase. Queda el residuo del `claim` duplicado, declarado en HUECO-8.
+    codifica la clase. Queda el residuo del `claim` duplicado, declarado en INV-74.
 
 ---
 
@@ -940,11 +640,11 @@ en cada tanda. Su valor está en la ceguera: si quien deriva ya vio este archivo
 |---|---|---|
 | **F1** — invariantes documentados, ejecutados | 46 afirmaciones curadas → 41 ejecutadas (34 confirmadas, 5 refutadas, 2 parciales) | INV-01…14, 16, 17, 19…21, 25, 30…35, 37, 39…47, 52, 57, 59, 62, 68, 72, 73 |
 | **F2** — los 9 skills | 45 invocaciones + ~15 flags; 100% existen y parsean; 100% de las referencias cruzadas resuelven | §5, superficie de comandos |
-| **F3** — superficie inversa código→doc | 42 flags (9 sin documentar), 95 categorías del lint mapeadas 1:1 en ambas direcciones | INV-41, INC-2, HUECO-3 |
-| **F4** — garantías dinámicas a escala | 5 familias sobre corpus de 900 notas: idempotencia (10 comandos ×2), no-destrucción (6+control), atomicidad (5 writers con inyección de fallo), **30/95 categorías sembradas**, ciclo vintage→migrado | INV-02, 03, 08, 10, 15, 22, 28, 31, 33, 34, 37, 42, 43, 45, 52, 64, 65; HUECO-2 |
-| **F5** — números re-medidos contra instancia real (908 papers) | 7 números re-medibles, todos vigentes y ciertos; dos con coincidencia exacta (22/25 cabeceras; one-liners letra por letra) | INV-06, 18, 35, 60, 72; HUECO-4 |
+| **F3** — superficie inversa código→doc | 42 flags (9 sin documentar), 95 categorías del lint mapeadas 1:1 en ambas direcciones | INV-41, 44, 49 |
+| **F4** — garantías dinámicas a escala | 5 familias sobre corpus de 900 notas: idempotencia (10 comandos ×2), no-destrucción (6+control), atomicidad (5 writers con inyección de fallo), **30/95 categorías sembradas**, ciclo vintage→migrado | INV-02, 03, 08, 10, 15, 22, 28, 31, 33, 34, 37, 42, 43, 45, 52, 64, 65; INV-21 |
+| **F5** — números re-medidos contra instancia real (908 papers) | 7 números re-medibles, todos vigentes y ciertos; dos con coincidencia exacta (22/25 cabeceras; one-liners letra por letra) | INV-06, 18, 19, 35, 60, 72 |
 | **F6** — libro mayor y release | Ledger por worktree; el delta de tests de 1.22.1 (+21 declarado vs +30 real) es el mismo error por tercera vez | §7 (los deltas se miden, no se recuerdan) |
-| **Lectura de código para este cruce** | `query_ads.py` (lente en el registro, gate, doctype), `lint.py` (`mirror_issues`, objetivo, barridos), `lib_config.py` (degradación de config), `make_notes.py` (escrituras), `bench_verify.py` (siembra), `fetch_web.py`, `extract_fulltext.py` | INV-24, 51, 55, 56, 70; INC-2; HUECO-1, 2, 7, 8, 9 |
+| **Lectura de código para este cruce** | `query_ads.py` (lente en el registro, gate, doctype), `lint.py` (`mirror_issues`, objetivo, barridos), `lib_config.py` (degradación de config), `make_notes.py` (escrituras), `bench_verify.py` (siembra), `fetch_web.py`, `extract_fulltext.py` | INV-21, 24, 27, 30, 49, 51, 55, 56, 70, 74 |
 
 **Estado de los 5 refutados de (A) al escribir esto (1.23.1):** cerrados `lint.py --help` (ahora con
 `argparse`: `--help` documenta y sale 0, flag inexistente sale 2 sin correr nada), la frontera de la

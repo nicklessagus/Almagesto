@@ -914,7 +914,7 @@ def test_stamp_fulltext_multi_slug_empate_no_toca(toy_vault):
 
 
 def test_el_primer_estampado_de_fulltext_NO_depende_del_orden(toy_vault):
-    """INV-23 / INC-3 — el último INCUMPLIDO del contrato.
+    """INV-23 — el último INCUMPLIDO del contrato.
 
     Un paper relevante para varios sujetos tiene su `.txt` bajo CADA slug (contenido idéntico) y la
     nota es una sola. Todo lo demás que el invariante promete se cumplía —re-correr no repunta, la
@@ -4478,9 +4478,6 @@ def test_AUD223_consolidar_REHUSA_si_la_vieja_tiene_una_vista_fechada(toy_vault)
     with pytest.raises(SystemExit):
         mn.rename_paper("2026arXivVIEJO", "2026RASTINUEVO")
     assert p.exists(), "no se borra una lectura que ocurrió"
-
-
-# ── #269 · `--restamp-vista-stub`: la plantilla vieja del stub se re-estampa, la prosa no ────────
 
 
 # ── #395 · `--restamp-lente`: la lente y las líneas de eje, por verdad de la extracción ──────────
