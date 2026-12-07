@@ -107,7 +107,7 @@ def scoped_sources(nota: Path, text: str, grupos: dict, fuentes: list | None,
         return "fuentes", {b: grupos[b] for b in grupos if b in set(fuentes)}
     if solo_nuevos:
         import reverify_subset
-        r = reverify_subset.classify(nota, text, umbral=0.60, fixes=fixes)
+        r = reverify_subset.classify(nota, text, fixes=fixes)
         if r["fixes_sin_par"]:
             raise ScopeError("`--fixes`: fix(es) cuyo `nuevo` no coincide con ningún bloque de la "
                              "nota (¿se aplicaron con `--write`? ¿la nota cambió después?): "

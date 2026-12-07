@@ -144,6 +144,8 @@ FLAGS_AJENOS = {
 _RETIRADO_624 = "#624 — migrador de un solo uso retirado de HEAD; vive en el tag de git v1.411.3."
 #: #629 — flags que sobraban; `docs/migracion-instancia.md` §2ac los nombra con su reemplazo (#659).
 _RETIRADO_629 = "#629 — salió de HEAD; la guía de migración (§2ac) dice qué lo reemplaza."
+#: #673 — perillas sin registro o que desviaban un artefacto; `docs/operacion.md` (#166) lo cuenta.
+_RETIRADO_673 = "#673 — salió de HEAD; `docs/operacion.md` dice por qué."
 FLAGS_RETIRADOS = {
     "--no-triage": "D-48 — se eliminó: permitía que un candidato ya descartado volviera a entrar "
                    "en silencio. La doc lo nombra para decir que no está.",
@@ -163,6 +165,8 @@ FLAGS_RETIRADOS = {
     "--validar-todo": _RETIRADO_629,
     "--all": _RETIRADO_629,
     "--no-glyph": _RETIRADO_629,
+    "--min-citadores": _RETIRADO_673,
+    "--out-dir": _RETIRADO_673,
 }
 
 

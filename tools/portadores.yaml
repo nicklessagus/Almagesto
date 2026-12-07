@@ -4777,3 +4777,24 @@ portadores:
       - modulo: scripts/lint.py
         estado: usa
         motivo: "Los cuatro sitios (barrido por nota, vistas de paper, `autor_ajeno`, `localizador_solo_pagina`) la llaman."
+  - issue: 673
+    regla: >-
+      El umbral de re-anclaje es uno solo, el default de `lib_blocks.match_rows_to_pairs`: quien
+      reporta la partición (`reverify_subset`) y quien la aplica (`write_verif_sidecar --reanclar`,
+      la ronda acotada, `verify_fanout`) no lo pasan. Una perilla que reporta lo que la corrida no
+      aplica miente.
+    funcion: lib_blocks.match_rows_to_pairs
+    patron: 'match_rows_to_pairs\(|reverify_subset\.classify\('
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "La llama con `umbral=0.0` a propósito: atribuye cada fila a un par para reportar «por edición», no propone re-anclaje (#641)."
+      - modulo: scripts/reverify_subset.py
+        estado: usa
+        motivo: "`classify` ya no recibe umbral; salieron `--umbral` y `--banda`."
+      - modulo: scripts/verify_fanout.py
+        estado: fuera-de-alcance
+        motivo: "No la llama directo: pasa por `reverify_subset.classify`, que ya no recibe umbral."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "La ronda acotada y `--reanclar` llaman `classify` / `match_rows_to_pairs` sin umbral."

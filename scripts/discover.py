@@ -935,8 +935,6 @@ def main(argv=()) -> int:
     modos.add_argument("--theme", metavar="SLUG",
                     help="cascada completa para un tema de themes.yaml (ADS + arXiv + OpenAlex, "
                          "más el anclaje si el tema ya bajó papers con DOI)")
-    ap.add_argument("--min-citadores", type=int, default=2,
-                    help="anclaje: mínimo de papers TUYOS que tienen que citar un trabajo (default 2)")
     ap.add_argument("--seed-terms", metavar="T1,T2,…",
                     help="slice de texto por término DENTRO del topic de OpenAlex (#107): el único "
                          "eje que alcanza la cola especialista (11-72 citas dentro de un topic de "
@@ -958,8 +956,7 @@ def main(argv=()) -> int:
         return print_topics(args.topics)
     if args.theme:
         cli = None if args.seed_terms is None else [t for t in args.seed_terms.split(",")]
-        return _preview_theme(args.theme, rows=args.rows, min_citadores=args.min_citadores,
-                              seed_terms_cli=cli,
+        return _preview_theme(args.theme, rows=args.rows, seed_terms_cli=cli,
                               rows_por_termino_cli=args.rows_por_termino)
     if args.resolve:
         url, why = resolve_pdf(args.resolve)

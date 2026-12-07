@@ -5384,3 +5384,13 @@ la Tesis, las tres formas en **0**: 0 de 39 registros con `busqueda:`, ningún `
 en `cfg.save_busqueda`, `bench_verify.legacy_bench_path` con sus dos ramas (el `@inv INV-75` pasa
 al reporte atado a su condición) y la pista `topics:` del mensaje de `lente_rota` (el chequeo de
 lente vacía, INV-150, queda). Ningún reporte del lint sobre la Tesis cambia: no se midió aparte.
+
+## #673 — salen las perillas que mienten o sobran (v1.415.74)
+
+Copia de la Tesis en `753042ff`: `write_verif_sidecar --restamp-section --todo --dry-run` (v1.415.73)
+y `--restamp-section --dry-run` sin nota (v1.415.74) imprimen lo mismo, *«0 sección(es) se
+re-estamparía(n) sobre 235 nota(s) con hermano»*, rc 0. `reverify_subset` no cambia de partición: el
+umbral que usaba por default (0,60) es el default de `match_rows_to_pairs`, el mismo que ya aplicaban
+`--reanclar`, la ronda acotada y `verify_fanout`. Uso en la Tesis de las perillas que salen (conteo de la pasada 2026-12-05: log,
+historial, registros): `--umbral`, `--banda`, `--min-citadores`, `--out-dir` y `citation_index
+--out`, 0; `--todo`, sólo en la forma `--restamp-section --todo`, que pasa a ser `--restamp-section`.

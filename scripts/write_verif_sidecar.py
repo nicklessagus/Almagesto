@@ -1,7 +1,7 @@
 """Write a note's `<nota>.verif.md` sibling from a finished verify fan-out (#403).
 
     python scripts/write_verif_sidecar.py <nota.md> --from build/<slug>/verif/<ronda> [--fecha AAAA-MM-DD] [--dry-run]
-    python scripts/write_verif_sidecar.py [<nota.md> | --todo] --restamp-section    # #430
+    python scripts/write_verif_sidecar.py [<nota.md>] --restamp-section    # #430 (sin nota: toda la bóveda)
     python scripts/write_verif_sidecar.py <nota.md> --reanclar [--fecha AAAA-MM-DD] [--dry-run]   # #480
     python scripts/write_verif_sidecar.py <nota.md> --refutar-extraccion <ancla>[:<bib>] --texto "<frag>" --reason "<motivo>"   # #526
 
@@ -885,7 +885,7 @@ def reanchor(note: Path, fecha: str | None = None, dry_run: bool = False,
         raise SidecarError(f"{note.name}: el bloque no declara fecha en su encabezado y no se pasó "
                            f"`--fecha`: re-fechar es una decisión, no un default")
     import reverify_subset
-    r = reverify_subset.classify(note, text, 0.60, fixes=fixes)
+    r = reverify_subset.classify(note, text, fixes=fixes)
     pares, sin_fila, huerfanas = r["pares"], r["sin_fila"], r["huerfanas"]
     con = f" --fixes {shlex.quote(str(fixes))}" if fixes else ""
     if r["fixes_sin_par"]:
@@ -974,8 +974,8 @@ def _main_condiciones(args) -> int:
     The two write through `_rewrite_rows`, so they get the round-trip guard, the generated header
     and the triage guard for free; neither moves the block's date."""
     if not args.nota:
-        cfg.print_seguro("⛔ estas modalidades toman UNA nota (no hay `--todo`: resolver una "
-                         "condición es una decisión por par)")
+        cfg.print_seguro("⛔ estas modalidades toman UNA nota (no barren la bóveda: resolver "
+                         "una condición es una decisión por par)")
         return 2
     nota = Path(args.nota)
     if not nota.exists() or cfg.is_verif_sidecar(nota):
@@ -1001,21 +1001,18 @@ def _main_condiciones(args) -> int:
 
 
 def _main_restamp(args) -> int:
-    """`--restamp-section` for one note or for the whole vault (#430).
+    """`--restamp-section` for one note or, without one, for the whole vault (#430, #673).
 
     Declares its population (INV-40) and, on a sweep, does NOT stop at the first refusal: a note
     whose triage the reader cannot recognise is exactly the finding, and stopping would hide the
     rest of the corpus behind it. Every refusal is named; the exit code is non-zero if any."""
-    if args.todo:
+    if not args.nota:
         # el universo se enumera por los HERMANOS: la modalidad lee las filas de ahí, así que una
         # nota sin hermano no tiene nada que re-estampar (y `note_paths` los excluye por #344)
         notas = sorted(s.with_name(s.name[:-len(cfg.VERIF_SUFFIX)] + ".md")
                        for s in cfg.WIKI.rglob("*" + cfg.VERIF_SUFFIX)) if cfg.WIKI.exists() else []
-    elif args.nota:
-        notas = [Path(args.nota)]
     else:
-        cfg.print_seguro("⛔ `--restamp-section` necesita una nota o `--todo`")
-        return 2
+        notas = [Path(args.nota)]
     cambiadas, fallas = 0, []
     for n in notas:
         if not n.exists() or cfg.is_verif_sidecar(n):
@@ -1071,9 +1068,8 @@ def main(argv=None) -> int:
                          "--segunda-clase`; repetible")
     ap.add_argument("--restamp-section", action="store_true", dest="restamp",
                     help="#430: re-estampa la SECCIÓN de la nota desde su hermano (sin fan-out); "
-                         "conserva la fecha del bloque y no toca la tabla")
-    ap.add_argument("--todo", action="store_true",
-                    help="con --restamp-section: barre toda la bóveda (notas con hermano)")
+                         "conserva la fecha del bloque y no toca la tabla. Sin nota barre "
+                         "toda la bóveda (las notas con hermano, #673)")
     ap.add_argument("--reanclar", action="store_true",
                     help="#480: sin ronda — lleva todas las filas con el ancla recalculada, "
                          "conserva la fecha del bloque y REHÚSA si algún par hay que re-verificar "
@@ -1119,13 +1115,10 @@ def main(argv=None) -> int:
     if len(modos) > 1:
         ap.error(f"{' y '.join(modos)} son modos distintos: uno por corrida (#616)")
     cfg.refuse_unhonored(ap, [
-        ("--todo", args.todo, "--restamp-section", args.restamp),
         ("--descartar-anclas-muertas", args.descartar, "--from", args.fanout),
         ("--fixes", args.fixes, "--reanclar o --from", args.reanclar or args.fanout),
         ("--texto", args.texto, "--refutar-extraccion", args.refutar),
         ("--reason", args.reason, "--refutar-extraccion", args.refutar)])
-    if args.todo and args.nota:
-        ap.error("`--todo` barre la bóveda: no lleva nota (rehúso en vez de ignorarla, #616)")
     if args.refutar:
         return _main_refutar(args)
     if args.restamp:

@@ -3344,11 +3344,21 @@
   {
    "number": 671,
    "title": "L3: CLAUDE.md sin duplicados ni mecánica de código",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 672,
    "title": "L4: la mecánica de cada script sale de CLAUDE.md a su casa",
+   "state": "CLOSED"
+  },
+  {
+   "number": 673,
+   "title": "L5: salen las perillas que mienten o sobran (--umbral, --min-citadores, --out-dir, --out, --todo)",
+   "state": "OPEN"
+  },
+  {
+   "number": 674,
+   "title": "L9: sale la doc histórica (migración por versión, validaciones cerradas, contrato §4 cerrado)",
    "state": "OPEN"
   }
  ]

@@ -463,9 +463,10 @@ def test_restamp_section_REHUSA_sin_hermano_y_sin_fecha(toy_vault):
 
 
 def test_el_cli_de_restamp_barre_declarando_su_poblacion_y_no_se_frena_en_la_primera(toy_vault, capsys):
-    """#430 — `--restamp-section --todo`: declara su población (INV-40) y NO para en la primera
-    rehusada, porque la nota cuyo triage el lector no reconoce ES el hallazgo y frenar taparía el
-    resto del corpus detrás de ella."""
+    """#430 — `--restamp-section` sin nota barre la bóveda (#673: sin `--todo`, como `contrast
+    --validar [slug]` de #629): declara su población (INV-40) y NO para en la primera rehusada,
+    porque la nota cuyo triage el lector no reconoce ES el hallazgo y frenar taparía el resto del
+    corpus detrás de ella."""
     nota = _escena(toy_vault)
     d = _fanout(toy_vault, nota, {})
     ws.write(nota, d, fecha="2026-03-01")
@@ -476,7 +477,7 @@ def test_el_cli_de_restamp_barre_declarando_su_poblacion_y_no_se_frena_en_la_pri
     # una de las dos queda con la fecha borrada: rehúsa, y la otra igual se re-estampa
     otra.write_text(otra.read_text(encoding="utf-8").replace(
         "## Verificación de citas (2026-03-02)", "## Verificación de citas"), encoding="utf-8")
-    rc = ws.main(["--restamp-section", "--todo"])
+    rc = ws.main(["--restamp-section"])
     salida = capsys.readouterr().out
     assert rc == 1, "una rehusada → exit ≠ 0"
     assert "sobre 2 nota(s) con hermano" in salida, "declara su población"
@@ -504,7 +505,7 @@ def test_el_cli_de_restamp_nombra_la_nota_QUE_NO_EXISTE_en_vez_de_reventar(toy_v
     hermano = cfg.verif_sidecar(nota)
     nota.unlink()
     assert hermano.exists()
-    assert ws.main(["--restamp-section", "--todo"]) == 1
+    assert ws.main(["--restamp-section"]) == 1
     salida = capsys.readouterr().out
     assert "sobre 1 nota(s) con hermano" in salida and "no es una nota" in salida
 
@@ -755,8 +756,8 @@ def test_row_key_es_el_par_y_la_reescritura_NO_pisa_las_filas_vecinas(toy_vault)
 
 def test_el_cli_de_condiciones_toma_una_nota_y_rehusa_el_par_MAL_FORMADO(toy_vault, capsys):
     """#427 — `--resolver <ancla>=<dónde>`: sin el `=` no resolvería nada y esto escribe en el
-    artefacto que el lint lee, así que se rehúsa en vez de adivinar. Y no hay `--todo`: resolver una
-    condición es una decisión POR PAR."""
+    artefacto que el lint lee, así que se rehúsa en vez de adivinar. Y no barre la bóveda: resolver
+    una condición es una decisión POR PAR."""
     nota = _escena(toy_vault)
     d = _fanout(toy_vault, nota, {}, condicion="SNR > 50", cond_tipo="acota")
     ws.write(nota, d, fecha="2026-03-01")
@@ -1623,21 +1624,17 @@ def test_596_el_par_re_anclado_no_arrastra_el_localizador_del_texto_viejo(toy_va
 
 @pytest.mark.parametrize("extra", [
     ["--reanclar", "--from", "d"],
-    ["--reanclar", "--todo"],
     ["--reanclar", "--descartar-anclas-muertas"],
     ["--restamp-section", "--from", "d"],
     ["--reclasificar", "a:b", "--from", "d"],
-    ["--reclasificar", "a:b", "--todo"],
     ["--resolver", "a=b", "--reanclar"],
-    ["--restamp-section", "--todo"],
     ["--from", "d", "--texto", "x"],
     ["--from", "d", "--reason", "x"],
 ])
 def test_616_flag_que_el_modo_no_honra_se_REHUSA(tmp_path, extra, capsys):
     # @inv INV-169
     """#616 · AUD-571 — dos modos a la vez corrían el primero de la cascada e ignoraban el otro, y
-    los modificadores ajenos (`--todo`, `--descartar-anclas-muertas`, `--texto`/`--reason`, la nota
-    con `--todo`) se tragaban. Se rehúsa con el `parser.error` de AUD-535 (exit 2)."""
+    los modificadores ajenos (`--descartar-anclas-muertas`, `--texto`/`--reason`) se tragaban. Se rehúsa con el `parser.error` de AUD-535 (exit 2)."""
     nota = tmp_path / "n.md"
     nota.write_text("---\n---\n", encoding="utf-8")
     with pytest.raises(SystemExit) as e:

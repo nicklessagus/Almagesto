@@ -556,7 +556,7 @@ tocar la tabla (conserva la fecha del bloque, que re-fechar sería re-verificar)
 
 ```bash
 python scripts/write_verif_sidecar.py <nota.md> --restamp-section        # una nota
-python scripts/write_verif_sidecar.py --restamp-section --todo           # toda la bóveda
+python scripts/write_verif_sidecar.py --restamp-section                  # sin nota: toda la bóveda
 ```
 
 **En el HERMANO `<nota>.verif.md`** — lo arma `lib_blocks.render_verif_sidecar(nota, tabla)`:

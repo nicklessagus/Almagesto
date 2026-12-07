@@ -449,7 +449,7 @@ def known_methods(tope: int = MAX_METODOS_PROMPT) -> str:
 
 
 def build_prompt(slug: str, bibcode: str, name: str, aliases, texto: str = "",
-                 out_dir: str = "", kind: str = "star", sujeto: str | None = None,
+                 kind: str = "star", sujeto: str | None = None,
                  meta=None, enfasis: str = "", ejes_cli=None) -> str:
     """The prompt for one (paper, subject) pair.
 
@@ -482,8 +482,7 @@ def build_prompt(slug: str, bibcode: str, name: str, aliases, texto: str = "",
     # #371 — con `--enfasis` el nombre sale de la lente: el canónico es el archivo de la PRIMERA
     # lectura, y mandarlo ahí pisa una extracción versionada y no regenerable (#311).
     archivo = cfg.lens_filename(bibcode, enfasis)
-    out = (f"{out_dir.rstrip('/')}/{archivo}" if out_dir else
-           f"{(cfg.EXTRACCION / slug).relative_to(cfg.ROOT).as_posix()}/{archivo}")
+    out = f"{(cfg.EXTRACCION / slug).relative_to(cfg.ROOT).as_posix()}/{archivo}"
     alias_str = ", ".join(f"`{a}`" for a in [name, *(aliases or [])])
     # #254 los ejes son la lente de ESTA bóveda; #307 los del TEMA si los declara; #308 los que
     # pide una segunda lectura con otra lente, que es lo que la hace distinta de la primera.
@@ -679,8 +678,6 @@ def main() -> int:
     ap.add_argument("slug")
     ap.add_argument("bibcode")
     ap.add_argument("--theme", action="store_true", help="el slug es un tema, no una estrella")
-    ap.add_argument("--out-dir", default="", help="directorio de salida (default vault/raw/extraccion/<slug> — #311: "
-                         "versionado, porque una extracción no es regenerable como un `ads.json`)")
     ap.add_argument("--enfasis", default="", metavar="LENTE",
                     help="#239/#308: SEGUNDA lectura del mismo sujeto bajo otra lente. La vista "
                          "anterior no se pisa: las dos conviven como sub-secciones de la misma "
@@ -751,7 +748,7 @@ def main() -> int:
                              f"Usá otro `--enfasis`, o borrá la vista a mano si es lo que querés.")
             return 1
     cfg.print_seguro(build_prompt(args.slug, args.bibcode, name, cfg.as_list(meta.get("aliases")),
-                                  "", args.out_dir, "theme" if args.theme else "star", sujeto,
+                                  "", "theme" if args.theme else "star", sujeto,
                                   meta=meta, enfasis=args.enfasis, ejes_cli=ejes_cli))
     return 0
 

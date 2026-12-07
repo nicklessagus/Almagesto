@@ -183,7 +183,7 @@ python scripts/discover.py --resolve 10.1016/…           # ¿hay copia libre d
 toman su `<slug>`, y por eso no son pasadas globales):
 
 ```bash
-python scripts/extraction_prompt.py <slug> <bibcode> [--theme] [--out-dir DIR]
+python scripts/extraction_prompt.py <slug> <bibcode> [--theme]
                                     # arma el prompt del paso 3 (extracción) para UN par
                                     # (paper, sujeto). Es INV-100: las reglas del skill viajan
                                     # generadas, no escritas de memoria en cada fan-out.
@@ -325,16 +325,20 @@ encontró **18** banderas de `argparse` que ningún documento del repo nombraba 
 mención fuera de su `--help` no tiene dónde declararse como escotilla, que es justamente lo que este
 bloque arregla. Las otras quedan cubiertas por los bloques de arriba (`--prioridad`, `--drop-core`,
 `--accept-source`, `--theme`/`--topics`/`--resolve` de `discover.py`,
-`extraction_prompt --out-dir`, `extract_fulltext --ocr`, `trace_invariants --check`) o son de
+`extract_fulltext --ocr`, `trace_invariants --check`) o son de
 conveniencia (`--max`, `--paper`, `--out`, `--limit`, `--accessed`, `--json`,
 `--root`): la lista completa está en el issue.
 ⚠ **Y la promesa se cumple sólo acá (re-medido el 2026-09-04):** `discover.py --seed <topic_id>`
-(el ranking por citas dentro de un topic de OpenAlex), `discover.py --min-citadores N` (el corte
-del descubrimiento anclado) y `make_notes.py --web … --pending
+(el ranking por citas dentro de un topic de OpenAlex) y `make_notes.py --web … --pending
 {paywall|scan|unextractable|adquisicion} --reason "<motivo>"` (la fuente no conseguida, #80) no
 los nombra ningún otro documento: este párrafo es su única mención fuera del `--help`.
-`discover.py` declara **ocho** banderas (`--theme --topics --seed --seed-terms --rows
---rows-por-termino --min-citadores --resolve`; #293/#294 sumaron las dos últimas nuevas), no tres.
+`discover.py` declara **siete** banderas (`--theme --topics --seed --seed-terms --rows
+--rows-por-termino --resolve`; #293/#294 sumaron `--seed-terms` y `--rows-por-termino`), no tres.
+#673 sacó tres perillas sin registro o que desviaban un artefacto: `--min-citadores` de `discover.py`
+(el corte del anclaje no quedaba en el registro, la falla de #210: queda fijo en 2),
+`--out-dir` de `extraction_prompt.py` (mandaba la extracción, no regenerable, fuera de
+`vault/raw/extraccion/<slug>`) y `--out` de `citation_index.py` (nadie leía un índice construido en
+otro lado).
 `contrast.py --corto` y `contrast.py --limite` **se retiraron** (AUD-287): eran el opt-in que
 reintroducía el corte dentro de la cita que #314 midió, y ningún skill los usaba — `contrast.py`
 imprime cada valor entero, siempre.

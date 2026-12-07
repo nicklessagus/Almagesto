@@ -189,11 +189,10 @@ def main(argv=()) -> int:
     empaquetado."""
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--out", default=None, help=f"destino (default: build/{DEFAULT_OUT})")
     # `list(argv) or None` haría que `main([])` cayera a `sys.argv` — bajo pytest eso parsea los
     # argumentos DEL TEST RUNNER y aborta. El `__main__` ya pasa `sys.argv[1:]` explícito.
     args = ap.parse_args(list(argv))
-    destino = build(out=Path(args.out) if args.out else None)
+    destino = build()
     idx = load(destino)
     cobertura = idx.get("cobertura") or {}
     cfg.print_seguro(f"→ {destino}")

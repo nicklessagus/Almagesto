@@ -53,10 +53,10 @@ def _en_disco(tmp_path, texto=None) -> Path:
     return move_verif_table_to_sidecar(nota)
 
 
-def _clasificar(tmp_path, texto=None, umbral=0.60) -> dict:
+def _clasificar(tmp_path, texto=None) -> dict:
     """`classify` sobre la nota en disco: las filas salen del hermano (#344)."""
     nota = _en_disco(tmp_path, texto)
-    return rs.classify(nota, nota.read_text(encoding="utf-8"), umbral)
+    return rs.classify(nota, nota.read_text(encoding="utf-8"))
 
 
 def test_classify_reparte_los_tres_baldes_con_la_nota_intacta(tmp_path):
@@ -123,7 +123,7 @@ def test_el_json_emite_las_TRES_listas_no_una(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["reverify_subset.py", str(nota), "--json", str(salida)])
     assert rs.main() == 0
     datos = json.loads(salida.read_text(encoding="utf-8"))
-    assert sorted(datos) == ["banda", "huerfanas", "nota", "re_anclaje", "re_verificar", "umbral"]
+    assert sorted(datos) == ["huerfanas", "nota", "re_anclaje", "re_verificar"]
     assert len(datos["re_anclaje"]) == 2, "el emparejamiento propuesto no se emitió"
     uno = datos["re_anclaje"][0]
     for clave in ("fila", "bibcode", "score", "ancla_vieja", "ancla_nueva", "veredicto", "extracto"):
@@ -138,13 +138,26 @@ def test_la_banda_de_revision_lista_el_re_anclaje_flojo(tmp_path, monkeypatch, c
     # se reescribe el CUERPO de un par: la fila sigue hablando de lo mismo pero sólo a medias
     texto = _nota_con_anclas().replace(
         "La amplitud rotacional vale cero coma cincuenta metros por segundo [[2020aaa...1..1A]].",
-        "La amplitud rotacional vale otra cosa distinta según el instrumento [[2020aaa...1..1A]].", 1)
+        "La amplitud rotacional vale cero coma cincuenta según el instrumento [[2020aaa...1..1A]].", 1)
     nota = _en_disco(tmp_path, texto)
-    monkeypatch.setattr(sys, "argv", ["reverify_subset.py", str(nota), "--umbral", "0.30"])
+    monkeypatch.setattr(sys, "argv", ["reverify_subset.py", str(nota)])
     assert rs.main() == 0
     out = capsys.readouterr().out
     assert "REVISAR A MANO" in out, out
-    assert "fila 1" in out and "2020aaa...1..1A" in out
+    assert "0.75 · fila 1" in out and "2020aaa...1..1A" in out
+
+
+@pytest.mark.parametrize("flag", ["--umbral", "--banda"])
+def test_673_la_particion_reportada_es_la_que_se_aplica(tmp_path, monkeypatch, flag):
+    # @inv INV-169
+    """#673 — `--umbral` imprimía una partición que ni `write_verif_sidecar --reanclar` ni la
+    ronda acotada aplican (los dos usan el default de `match_rows_to_pairs`): el reporte no era lo
+    que se escribe. El umbral y la banda son uno solo; la perilla ya no existe y se rehúsa."""
+    nota = _en_disco(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["reverify_subset.py", str(nota), flag, "0.30"])
+    with pytest.raises(SystemExit) as e:
+        rs.main()
+    assert e.value.code == 2
 
 
 def test_la_banda_no_marca_el_re_anclaje_por_ancla_identica(tmp_path, monkeypatch, capsys):
@@ -198,7 +211,7 @@ def test_539_solo_nuevos_manda_a_re_verificar_la_fila_corregida(tmp_path, veredi
     que la cobertura la daba por re-anclable y la ronda nunca la juzgaba."""
     import verify_fanout as vf
     nota = _en_disco(tmp_path, _corregida(veredicto, condicion))
-    r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60)
+    r = rs.classify(nota, nota.read_text(encoding="utf-8"))
     assert [p.bibcode for p in r["sin_fila"]] == ["2021bbb...2..2B"] and r["huerfanas"] == []
     m = vf.write_round(nota, tmp_path / "r2", solo_nuevos=True)
     assert m["pares"] == 1 and set(m["fuentes"]) == {"2021bbb...2..2B"}
@@ -211,7 +224,7 @@ def test_539_solo_nuevos_manda_a_re_verificar_la_fila_corregida(tmp_path, veredi
 def test_539_la_fila_sin_accion_pendiente_se_sigue_re_anclando(tmp_path, veredicto, condicion):
     """El control: sin veredicto ni `acota` pendiente la cobertura sigue decidiendo (#282)."""
     nota = _en_disco(tmp_path, _corregida(veredicto, condicion))
-    r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60)
+    r = rs.classify(nota, nota.read_text(encoding="utf-8"))
     assert r["sin_fila"] == [] and len(r["asignado"]) == 2
 
 
@@ -231,8 +244,8 @@ def test_646_la_fila_SOPORTADA_que_un_fix_reescribio_va_a_re_verificar(tmp_path)
                                                   "nuevo": nuevo + " [[2021bbb...2..2B]]."}]}),
         encoding="utf-8")
     texto = nota.read_text(encoding="utf-8")
-    assert rs.classify(nota, texto, 0.60)["sin_fila"] == []
-    r = rs.classify(nota, texto, 0.60, fixes=fixes)
+    assert rs.classify(nota, texto)["sin_fila"] == []
+    r = rs.classify(nota, texto, fixes=fixes)
     assert [p.bibcode for p in r["sin_fila"]] == ["2021bbb...2..2B"] and r["fixes_sin_par"] == []
     assert [p.bibcode for p in r["asignado"]] == ["2020aaa...1..1A"]   # el vecino se re-ancla
     m = vf.write_round(nota, tmp_path / "r2", solo_nuevos=True, fixes=fixes)
@@ -248,7 +261,7 @@ def test_646_el_fix_que_no_coincide_con_ningun_bloque_se_nombra_y_la_ronda_rehus
     (fixes / "x.json").write_text(json.dumps(
         {"bibcode": "2021bbb...2..2B", "fixes": [{"n": 7, "viejo": "a", "nuevo": "otra cosa"}]}),
         encoding="utf-8")
-    r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60, fixes=fixes)
+    r = rs.classify(nota, nota.read_text(encoding="utf-8"), fixes=fixes)
     assert r["fixes_sin_par"] == [("2021bbb...2..2B", 7)]
     with pytest.raises(vf.ScopeError, match="#646"):
         vf.write_round(nota, tmp_path / "r2", solo_nuevos=True, fixes=fixes)
@@ -268,7 +281,7 @@ def test_646_el_fix_con_bibcode_que_no_es_fuente_toca_todo_el_bloque(tmp_path, b
         {"bibcode": bib, "fixes": [{"n": 1, "viejo": viejo + " [[2021bbb...2..2B]].",
                                     "nuevo": nuevo + " [[2021bbb...2..2B]].",
                                     **({"retira": retira} if retira else {})}]}), encoding="utf-8")
-    r = rs.classify(nota, nota.read_text(encoding="utf-8"), 0.60, fixes=fixes)
+    r = rs.classify(nota, nota.read_text(encoding="utf-8"), fixes=fixes)
     assert [p.bibcode for p in r["sin_fila"]] == ["2021bbb...2..2B"] and r["fixes_sin_par"] == []
 
 
@@ -295,8 +308,8 @@ def test_653_el_fix_que_PARTE_el_bloque_toca_cada_bloque_que_deja(tmp_path):
                               f"Tampoco aplica análisis de componentes principales [[{b}]]."])
     assert af.apply(nota, fixes, write=True).split == [(b, 2, 2)]
     texto = nota.read_text(encoding="utf-8")
-    assert len(rs.classify(nota, texto, 0.60)["asignado"]) == 2, "control: sin --fixes se re-ancla"
-    r = rs.classify(nota, texto, 0.60, fixes=fixes)
+    assert len(rs.classify(nota, texto)["asignado"]) == 2, "control: sin --fixes se re-ancla"
+    r = rs.classify(nota, texto, fixes=fixes)
     assert sorted(p.block.text.split()[0] for p in r["sin_fila"]) == ["Ninguna", "Tampoco"]
     assert r["fixes_sin_par"] == [] and [p.bibcode for p in r["asignado"]] == ["2020aaa...1..1A"]
     assert vf.write_round(nota, tmp_path / "r2", solo_nuevos=True, fixes=fixes)["pares"] == 2

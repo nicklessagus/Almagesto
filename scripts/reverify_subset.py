@@ -74,7 +74,7 @@ def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
     return tocadas, sin_par
 
 
-def classify(nota: Path, text: str, umbral: float, fixes: Path | None = None) -> dict:
+def classify(nota: Path, text: str, fixes: Path | None = None) -> dict:
     """The three buckets: the pairs from the note's text, the rows from its sidecar (#344).
 
     A note with no evaluable block sends **every** pair to the subset and says so: that is not
@@ -95,7 +95,9 @@ def classify(nota: Path, text: str, umbral: float, fixes: Path | None = None) ->
         # not to produce. Every pair goes to the subset, and the caller is told why.
         return {"sin_bloque": True, "pares": pares, "asignado": {}, "sin_fila": pares, "huerfanas": [],
                 "corregidas": [], "fixes_sin_par": fixes_sin_par}
-    asignado, sin_fila, huerfanas = lb.match_rows_to_pairs(pares, filas, umbral=umbral)
+    # #673 — the threshold is `match_rows_to_pairs`'s default, the ONE the writers apply too: a
+    # flag here reported a partition that `--reanclar` and the scoped round never applied.
+    asignado, sin_fila, huerfanas = lb.match_rows_to_pairs(pares, filas)
     # #539 — la fila corregida por un veredicto que exigía acción NO se re-ancla: va a re-verificar
     # aunque la cobertura pase el umbral. Sigue emparejada (no es huérfana), sólo no se lleva.
     # #646 — tampoco la que un fix reescribió, tenga el veredicto que tenga (el ancla ya movida:
@@ -147,11 +149,6 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("nota", help="ruta de la nota (p. ej. vault/wiki/stars/hd_40307.md)")
-    ap.add_argument("--umbral", type=float, default=0.60,
-                    help="cobertura mínima del extracto para proponer re-anclaje (default 0.60)")
-    ap.add_argument("--banda", type=float, default=BANDA_REVISION,
-                    help=f"por debajo de esta cobertura el re-anclaje sale listado para REVISAR A "
-                         f"MANO (default {BANDA_REVISION}); no lo descarta")
     ap.add_argument("--json", dest="salida",
                     help="escribe las TRES listas: subconjunto a re-verificar (por fuente), "
                          "re-anclaje propuesto con su score, y filas huérfanas")
@@ -170,7 +167,7 @@ def main() -> int:
         print(f"⛔ `--fixes` no es un directorio: {args.fixes}", file=sys.stderr)
         return 2
     text = nota.read_text(encoding="utf-8")
-    r = classify(nota, text, args.umbral, fixes=args.fixes)
+    r = classify(nota, text, fixes=args.fixes)
 
     print(f"{nota}: {len(r['pares'])} pares en el cuerpo")
     for bib, n in r["fixes_sin_par"]:
@@ -202,9 +199,9 @@ def main() -> int:
     # bibcode**, o sea donde la guarda de «nunca cruza bibcode» no ve nada. Sub-reportar acá es
     # barato; sobre-reportar, también. ⚠ NO se sube el umbral: eso convierte re-anclajes buenos en
     # trabajo de fan-out, que es el costo que #282 bajó.
-    dudosos = [x for x in reanchor_list(r) if x["score"] < args.banda]
+    dudosos = [x for x in reanchor_list(r) if x["score"] < BANDA_REVISION]
     if dudosos:
-        print(f"\n  ⚠ re-anclajes por debajo de {args.banda:.2f} — REVISAR A MANO "
+        print(f"\n  ⚠ re-anclajes por debajo de {BANDA_REVISION:.2f} — REVISAR A MANO "
               f"({len(dudosos)} de {len(r['asignado'])}): el veredicto se lleva a otra fila, y un "
               f"error acá publica una cita real bajo la afirmación equivocada")
         for x in dudosos:
@@ -214,7 +211,6 @@ def main() -> int:
 
     if args.salida:
         datos = {"nota": str(nota),
-                 "umbral": args.umbral, "banda": args.banda,
                  "re_verificar": {bib: [{"ancla": p.anchor, "texto": p.block.text} for p in ps]
                                   for bib, ps in _by_source(r["sin_fila"]).items()},
                  "re_anclaje": reanchor_list(r),
