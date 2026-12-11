@@ -295,7 +295,7 @@ _PREPRINT_RE = re.compile(r"submitted|in press|accepted|en prensa|enviado|acepta
 
 def _owner_key(surname: str, year) -> tuple:
     """`(last surname token, year)` — the join key between a *Segunda mano* cell and a note (#590)."""
-    toks = cfg.method_key(surname).split("-")
+    toks = cfg.fold_key(surname).split()
     return (toks[-1] if toks else "", str(year or "").strip()[:4])
 
 

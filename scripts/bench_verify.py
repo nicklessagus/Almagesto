@@ -34,7 +34,8 @@ recibido) sin leer el paper — el verificador debe juzgar contenido, no compara
 Caveat de la siembra por rotación: una sembrada puede tener **soporte casual** (el otro paper dice
 lo mismo de verdad) — una "pasada" se revisa a mano antes de culpar al verificador. Todo vive en
 `build/` y `outputs/` (scratch gitignored): **nada del benchmark toca `vault/`** (regla #0 — las
-citas falsas no son bibliografía). Determinista: mismo corpus → mismo bench.json byte a byte.
+citas falsas no son bibliografía). Determinista: mismo corpus → mismos `exam.json` y `key.json` byte a
+byte.
 """
 from __future__ import annotations
 
@@ -49,7 +50,6 @@ from pathlib import Path
 
 import lib_config as cfg
 
-BIBCODE_RE = cfg.BIBCODE_LIKE_RE        # ONE heuristic (AUD-277)
 LINK_RE = re.compile(r"\[\[([^\]\|#]+)")
 WIKILINK_RE = re.compile(r"\[\[[^\]]*\]\]")          # wikilink completo, para CEGAR el claim
 LEADIN_RE = re.compile(r"^(\*\*[^*]{2,80}?\*\*:?)\s*")           # etiqueta del bullet: **Foo:**
@@ -188,7 +188,7 @@ def extract_pairs(max_pairs: int) -> list[dict]:
             text = text[:cut]
         stem = Path(f).stem
         for lineno, line in claim_blocks(text):
-            bibs = [t.strip() for t in LINK_RE.findall(line) if BIBCODE_RE.match(t.strip())]
+            bibs = [t.strip() for t in LINK_RE.findall(line) if cfg.BIBCODE_LIKE_RE.match(t.strip())]
             if not bibs:
                 continue
             raw = BULLET_RE.sub("", line.strip()).strip()

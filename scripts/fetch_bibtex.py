@@ -229,14 +229,6 @@ def arxiv_bibtex(arxiv_id: str) -> tuple:
     return (entrada + "\n" if entrada.startswith("@") else ""), ""
 
 
-def _family(nombre: str) -> str:
-    """The family name out of whatever `first_author` holds: `Mayor, Michel` or `Michel Mayor`."""
-    nombre = str(nombre or "").strip()
-    if "," in nombre:
-        return nombre.split(",", 1)[0].strip()
-    return nombre.split()[-1] if nombre.split() else ""
-
-
 def doi_candidate(title: str, first_author: str, year=None) -> tuple:
     """`(doi, motivo, sin_medir)` — PROPOSES a DOI for a note that has none. Never stamps one (#397).
 
@@ -264,7 +256,7 @@ def doi_candidate(title: str, first_author: str, year=None) -> tuple:
     reason through the same slot as a measured one, so `main` concatenated it into a hole it then
     STAMPED (`sin_bibtex`, which the lint titles «decisión registrada, no es deuda»). The distinction
     has to be in the field, not in the prose: whoever reads it is a category, not a person."""
-    titulo, familia = str(title or "").strip(), _family(first_author)
+    titulo, familia = str(title or "").strip(), cfg.author_surname(first_author)
     if not titulo or not familia:
         return "", "sin `title` o sin `first_author`: no hay con qué preguntar", ""
     # ⛔ DOS ETAPAS (#466). La query RECUPERA y el chequeo DECIDE, así que el filtro server-side no

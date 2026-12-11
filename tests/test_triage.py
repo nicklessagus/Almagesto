@@ -387,15 +387,18 @@ def test_extraccion_no_pisa_las_decisiones(toy_vault, monkeypatch):
     assert reg["decisiones"]["2020Ruido"]["motivo"] == "off-topic" and reg["extraccion"]
 
 
-def test_triage_file_es_el_registro_versionado(toy_vault):
-    """Gate de mutación: `triage_file` sobrevivía a que le vaciaran el cuerpo. Es la función que
-    fija **dónde vive el juicio de curación** — el punto entero de #51 fue moverlo de
-    `build/<slug>/triage.json` (scratch gitignored, donde el motivo se perdía al cambiar de
-    máquina) al registro versionado. Un `return None` acá revierte eso sin ruido."""
-    ruta = triage.triage_file("test_star")
-    assert ruta == cfg.registro_path("test_star")
+def test_drop_persiste_en_el_registro_versionado(toy_vault, capsys):
+    """Gate de mutación (era el de `triage_file`, delegador que salió en #675): **dónde vive el
+    juicio de curación** — el punto entero de #51 fue moverlo de `build/<slug>/triage.json`
+    (scratch gitignored, donde el motivo se perdía al cambiar de máquina) al registro versionado,
+    y el aviso de `--drop` dice ese lugar."""
+    write_ads(toy_vault)
+    triage.drop("test_star", ["2020Ruido"], "off-topic")
+    ruta = cfg.registro_path("test_star")
     assert ruta.parent == cfg.REGISTRO and ruta.suffix == ".yaml"
     assert "build" not in ruta.parts, "el juicio NO puede vivir en scratch (#51)"
+    assert cfg.load_registro("test_star")["decisiones"]["2020Ruido"]["motivo"] == "off-topic"
+    assert str(ruta) in capsys.readouterr().out
 
 
 def test_sintesis_se_declara_y_no_pisa_lo_demas(toy_vault, monkeypatch):

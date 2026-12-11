@@ -225,8 +225,8 @@ portadores:
     patron: 'EXTRACCION'
     consumidores:
       - modulo: scripts/write_verif_sidecar.py
-        estado: usa
-        motivo: "`--refutar-extraccion` (#526) recorre las extracciones del bibcode para anotar `_refutado`."
+        estado: fuera-de-alcance
+        motivo: "`--refutar-extraccion` (#526) anota `_refutado` en las extracciones del bibcode. Recorre las extracciones con `cfg.iter_extractions` (#675), que lee `EXTRACCION` en `lib_config`: el aislamiento le llega sin leer la constante."
       - modulo: scripts/contrast.py
         estado: usa
         motivo: "Lee los JSON de extracción para armar el digest del contraste (2b) y para validar las citas contra la transcripción."
@@ -243,8 +243,8 @@ portadores:
         estado: usa
         motivo: "El veredicto de una cita se juzga contra la extracción, que es la transcripción hecha leyendo el PDF (#315/#324)."
       - modulo: scripts/lint.py
-        estado: usa
-        motivo: "Cruza las vistas declaradas contra los JSON en disco y reporta la extracción que quedó en `build/` (pre-#311)."
+        estado: fuera-de-alcance
+        motivo: "Cruza las vistas declaradas contra los JSON en disco y reporta la deuda de paginación (#494). Recorre las extracciones con `cfg.iter_extractions` (#675), que lee `EXTRACCION` en `lib_config`: el aislamiento le llega sin leer la constante."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: "El renombre mueve la extracción con la nota (#228/#374) y la matriz método×estrella se estampa desde ella (#429)."
@@ -252,11 +252,11 @@ portadores:
         estado: usa
         motivo: "Barre los JSON juntando lo que el sistema propone y nadie firmó (#328)."
       - modulo: scripts/replace_pdf.py
-        estado: usa
-        motivo: "Marca `_paginacion` en la extracción del PDF reemplazado: es versionada y no regenerable (#311/#436)."
+        estado: fuera-de-alcance
+        motivo: "Marca `_paginacion` en la extracción del PDF reemplazado (#311/#436). Recorre las extracciones con `cfg.iter_extractions` (#675), que lee `EXTRACCION` en `lib_config`: el aislamiento le llega sin leer la constante."
       - modulo: scripts/repaginate.py
-        estado: usa
-        motivo: "Enumera los JSON de extracción para juntar la deuda de paginación abierta y su ruta, que es lo que el escritor necesita (el índice por bibcode no la guarda)."
+        estado: fuera-de-alcance
+        motivo: "Junta la deuda de paginación abierta con su ruta (#494). Recorre las extracciones con `cfg.iter_extractions` (#675), que lee `EXTRACCION` en `lib_config`: el aislamiento le llega sin leer la constante."
 
   - issue: 474
     regla: >-
@@ -397,11 +397,11 @@ portadores:
       dispara nunca—. Filtrar por `startswith` deja la continuación huérfana, el YAML deja de
       parsear y la nota evade TODOS los chequeos de su tipo.
     funcion: lib_config.drop_fm_keys_from_block
-    patron: 'fm_key_span|_drop_keys'
+    patron: 'fm_key_span|drop_fm_keys_from_block'
     consumidores:
       - modulo: scripts/make_notes.py
         estado: usa
-        motivo: "`_drop_keys` delega desde 1.272.0; era la implementación original (#244)."
+        motivo: "`unpend_note` la llama directo; su delegador `_drop_keys` (desde 1.272.0, la implementación original de #244) salió en #675."
       - modulo: scripts/lib_config.py
         estado: usa
         motivo: "`drop_fm_keys` (por archivo) la envuelve y le agrega la guarda de re-parseo; `fetch_bibtex` cierra por ahí el hueco de `sin_bibtex`."
@@ -856,10 +856,10 @@ portadores:
         estado: usa
         motivo: "`own_page_range` (#647) cuenta las páginas del PDF bajo cualquier slug."
       - modulo: scripts/make_notes.py
-        estado: fuera-de-alcance
+        estado: usa
         motivo: >-
-          Ídem `fulltext:`: estampa `pdf:` para la nota de ESE slug y el campo es un puntero
-          relativo a esa copia.
+          `best_pdf` elige la copia con `pdf_slug` (#675), el mismo desempate declarado (el slug
+          menor); `retarget_artifacts` lo llama en vez de repetir el glob.
       - modulo: scripts/triage.py
         estado: fuera-de-alcance
         motivo: borra los artefactos del par dropeado, por slug (#112)
@@ -1635,18 +1635,19 @@ portadores:
       declaración que apagara las dos. Medido: 7 de 9 targets de RV típicos tienen al menos un
       identificador con prefijo.
     funcion: lib_config.norm_simbad_id
-    patron: '_norm_alias|_norm_id|simbad'
+    patron: 'norm_simbad_id|simbad'
     consumidores:
       - modulo: scripts/lint.py
         estado: usa
         motivo: >-
-          `_norm_alias` alimenta el lado «SIMBAD lo conoce y `stars.yaml` no lo declara» (backlog);
-          sacaba el `*` y no la `V`.
+          `check_simbad_aliases` alimenta el lado «SIMBAD lo conoce y `stars.yaml` no lo declara»
+          (backlog); su normalización propia sacaba el `*` y no la `V` (el delegador `_norm_alias`
+          salió en #675).
       - modulo: scripts/fetch_ground_truth.py
         estado: usa
         motivo: >-
-          `_norm_id` alimenta el lado «alias que SIMBAD no reconoce» (WARN); no sacaba ninguno de
-          los dos. Es el simétrico, y normalizaba por su cuenta y distinto.
+          `unresolved_aliases` alimenta el lado «alias que SIMBAD no reconoce» (WARN); su
+          normalización propia no sacaba ninguno de los dos (el delegador `_norm_id` salió en #675).
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-
@@ -3417,13 +3418,19 @@ portadores:
       el slug como PALABRA (`methods`, prosa). #562 rehusaba el tema con `concept == slug`, que es el
       caso normal: medido, 10 de 10 temas de Almagesto-Tesis sin herramienta para renombrarse.
     funcion: entity._rewrite_subject_layers
-    patron: '_reescribir_wikilinks\(|def rename_paper|\.rename\(destino\)'
+    patron: 'rewrite_wikilinks\(|def rename_paper|\.rename\(destino\)'
     consumidores:
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-
           `rename_paper` renombra un PAPER: su bibcode no es la clave de ningún sujeto ni de
           `vistas[]`; ya re-apunta nota, hermano, artefactos, extracción y wikilinks (#356/#374).
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: >-
+          Define `rewrite_wikilinks` (#675), la reescritura de `[[wikilink]]` que comparten
+          `entity.rename` y `make_notes.rename_paper`: resolución de link, no las capas que llevan el
+          slug como DATO.
   - issue: 571
     regla: >-
       Un valor que va DENTRO de un flow (`- {k: v}`, `[…]`) en un snippet para pegar se emite con
@@ -3846,7 +3853,7 @@ portadores:
     consumidores:
       - modulo: scripts/entity.py
         estado: usa
-        motivo: "`rename` reescribe las capas del slug con `_rewrite_subject_layers`, que saltea `log.md` (#601) como `_mentions`; `_reescribir_wikilinks` sí entra al `log` (resolución de link)."
+        motivo: "`rename` reescribe las capas del slug con `_rewrite_subject_layers`, que saltea `log.md` (#601) como `_mentions`; `cfg.rewrite_wikilinks` sí entra al `log` (resolución de link)."
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "`--rename-paper` reescribe en toda la bóveda sólo `[[wikilink]]` del bibcode (resolución de link, permitida en el `log`); el otro match enumera stems."
@@ -3876,7 +3883,7 @@ portadores:
         motivo: "`upsert_view` estampa `previa_no_vista` en la vista que cierra la escotilla y `_drop_no_vista` la saca (#581/#602)."
       - modulo: scripts/make_notes.py
         estado: usa
-        motivo: "Declara vistas con `upsert_view`; su `_drop_keys` saca `pending_source`/`pending_motivo`, un ESTADO (la fuente se consiguió), no un juicio."
+        motivo: "Declara vistas con `upsert_view`; `unpend_note` saca `pending_source`/`pending_motivo` con `drop_fm_keys_from_block`, un ESTADO (la fuente se consiguió), no un juicio."
       - modulo: scripts/fetch_bibtex.py
         estado: fuera-de-alcance
         motivo: "Saca `sin_bibtex` cuando la exportación llegó: describe un estado que dejó de ser cierto, no una decisión."
@@ -4027,6 +4034,12 @@ portadores:
       - modulo: scripts/proposals.py
         estado: usa
         motivo: "`_second_hand_owners` indexa los dueños por el apellido de `author_surname`."
+      - modulo: scripts/fetch_bibtex.py
+        estado: usa
+        motivo: "`doi_candidate` pregunta a Crossref con el apellido de `author_surname` (#675: su `_family` tomaba el último token, `Rasmussen & Williams` → `Williams`)."
+      - modulo: scripts/hal.py
+        estado: usa
+        motivo: "`find` arma la etapa título + autor con `author_surname` (#675: su `_family` era copia exacta de la de `fetch_bibtex`)."
   - issue: 615
     regla: >-
       Qué `*.json` de un directorio de fan-out es SALIDA del juez lo decide una sola función: el
@@ -4798,3 +4811,55 @@ portadores:
       - modulo: scripts/write_verif_sidecar.py
         estado: usa
         motivo: "La ronda acotada y `--reanclar` llaman `classify` / `match_rows_to_pairs` sin umbral."
+  - issue: 675
+    regla: >-
+      Las extracciones se recorren con UNA función, `cfg.iter_extractions`: seis lectores llevaban
+      su copia del recorrido de `raw/extraccion/*/*.json`. El JSON que no es un objeto legible sale
+      con `data = None`, así que quien tiene que DECIRLO (`replace_pdf`, sobre el paper que
+      reemplaza) lo dice; la identidad es `extraction_identity(data)` (#374), nunca el nombre del
+      archivo, y la extracción sin `bibcode` se declara.
+    funcion: lib_config.iter_extractions
+    patron: 'EXTRACCION\.(r?glob)\('
+    consumidores:
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`restamp_salvedades` y `propose_pdf_leido`: dejaron de tomar la identidad de `j.stem` cuando falta `bibcode` (#374); la extracción sin `bibcode` se declara."
+      - modulo: scripts/lib_quotes.py
+        estado: usa
+        motivo: "`_extraction_index` y `structural_by_page` saltean el ilegible: lo declara `contrast.extracciones`, que lee el JSON entero."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_depaginated_extractions` saltea el ilegible: tiene su propio detector."
+      - modulo: scripts/repaginate.py
+        estado: usa
+        motivo: "`pending` necesita la RUTA de cada extracción con deuda abierta (#494), no el índice por bibcode."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "`stamp_depagination` avisa del JSON propio ilegible (`data is None`): es el lector que tiene que decirlo."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "`refute_extraction` marca `_refutado` en las extracciones cuyo `extraction_identity` es el bibcode de la fila."
+      - modulo: scripts/entity.py
+        estado: fuera-de-alcance
+        motivo: "Renombrar un sujeto reescribe la `vista`/`thesis_links` que llevan el slug (#570, INV-19) y `_mentions` barre el texto de cada JSON: ninguno lee la identidad ni elige una extracción: buscan el slug como dato (filtrado por texto antes de parsear)."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "Busca la extracción de UN stem por nombre (`_extraction_of`, #509) y la mueve con la nota al renombrar (#228): no recorre el directorio."
+  - issue: 675
+    regla: >-
+      Un apellido —o un título— se compara en UNA forma, `cfg.fold_key`: acentos y letras que NFKD no
+      descompone (`ı ø ł ß`) plegados como los escribe un catálogo ASCII, la diéresis suelta de
+      `pdftotext` (`Hyv¨arinen`) fuera, minúsculas y no-alfanuméricos a un espacio. Eran tres
+      normalizadores que discrepaban sobre el mismo apellido.
+    funcion: lib_config.fold_key
+    patron: 'normalize\("NFKD"'
+    consumidores:
+      - modulo: scripts/check_sources.py
+        estado: usa
+        motivo: "`family_match`, `declared_family`, `compare_crossref`, `bib_match` y `compare_pdf` (era `norm`)."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_foreign_author` y `check_comparative_view` (era `_surname_key`, que no sacaba la diéresis suelta)."
+      - modulo: scripts/proposals.py
+        estado: usa
+        motivo: "`_owner_key` (era `method_key`, que ni plegaba `ı ø` ni sacaba la diéresis suelta)."

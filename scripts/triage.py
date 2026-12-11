@@ -140,12 +140,6 @@ def prioridad(slug: str) -> int:
     return 0
 
 
-def triage_file(slug: str):
-    """Dónde vive el juicio: el registro VERSIONADO del sujeto (#51) — en scratch gitignored, en
-    otra máquina (o tras limpiar build/) el triage re-proponía todo lo descartado sin el motivo."""
-    return cfg.registro_path(slug)
-
-
 def drop(slug: str, bibcodes: list[str], reason: str) -> int:
     """Persist the rejection of chaining candidates so they are not proposed again on the next run.
 
@@ -181,7 +175,7 @@ def drop(slug: str, bibcodes: list[str], reason: str) -> int:
                   f"{previa.get('motivo') or '(sin motivo)'} — la piso con ésta")
         decisiones[b] = {"decision": DESCARTADO, "motivo": reason, "fecha": hoy}
     cfg.save_decisiones(slug, decisiones)
-    cfg.print_seguro(f"  {len(bibcodes)} candidato(s) descartados en {triage_file(slug)} — motivo: {reason}")
+    cfg.print_seguro(f"  {len(bibcodes)} candidato(s) descartados en {cfg.registro_path(slug)} — motivo: {reason}")
     cfg.print_seguro("  (versionado: se commitea y viaja entre máquinas, como `extra_core` — los dos lados "
           "de la decisión sobreviven al clon)")
     cfg.print_seguro("  (los aceptados NO van acá: van a `extra_core` en stars.yaml, curación persistente)")
@@ -272,7 +266,7 @@ def drop_source(slug: str, claves: list[str], reason: str, pointer: str | None) 
                          "origen": "fuente-declarada",
                          **({"fuente": pointer.strip()} if pointer and pointer.strip() else {})}
     cfg.save_decisiones(slug, decisiones)
-    cfg.print_seguro(f"  {len(limpias)} fuente(s) declarada(s) descartada(s) en {triage_file(slug)} — "
+    cfg.print_seguro(f"  {len(limpias)} fuente(s) declarada(s) descartada(s) en {cfg.registro_path(slug)} — "
           f"motivo: {reason}")
     if not pointer:
         cfg.print_seguro("  (sin --pointer: la clave queda sin url/doi que la resuelva — conviene pasarlo)")
@@ -306,7 +300,7 @@ def show_decisions(slug: str, decisiones: dict) -> int:
         ptr = f" → {d['fuente']}" if d.get("fuente") else ""
         cfg.print_seguro(f"  [{d.get('decision', '?')}] {k}  ({origen}, {d.get('fecha', 's/f')}){ptr}\n"
               f"      motivo: {d.get('motivo') or '(sin motivo registrado)'}")
-    cfg.print_seguro(f"\n  → viven en {triage_file(slug)} (versionado). Para juzgar candidatos del chaining "
+    cfg.print_seguro(f"\n  → viven en {cfg.registro_path(slug)} (versionado). Para juzgar candidatos del chaining "
           f"hace falta la cadena de ingest; un tema off-ADS no los tiene por diseño.")
     return 0
 
@@ -544,7 +538,7 @@ def accept_source(slug: str, idents: list, via: str, motivo: str) -> int:
     for ident in idents:
         try:
             w = discover._json(oa.API + "/doi:" + urllib.parse.quote(ident) + "?" +
-                               urllib.parse.urlencode({"mailto": oa._mailto()}))
+                               urllib.parse.urlencode({"mailto": cfg.get_mailto()}))
         except Exception as exc:                    # noqa: BLE001 — declarado, no tragado
             fallidos.append((ident, str(exc)[:90]))
             continue

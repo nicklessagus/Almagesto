@@ -37,6 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib_blocks as lb          # noqa: E402
 import lib_config as cfg         # noqa: E402
+from verify_fanout import by_source   # noqa: E402 — one grouping for both fan-outs (#100, #675)
 
 
 def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
@@ -133,14 +134,6 @@ def reanchor_list(r: dict) -> list:
     return sorted(out, key=lambda x: x["score"])
 
 
-def _by_source(pares: list) -> dict:
-    """Group pairs by bibcode, preserving order. The fan-out is one agent per source (#100)."""
-    out: dict = {}
-    for p in pares:
-        out.setdefault(p.bibcode, []).append(p)
-    return out
-
-
 def main() -> int:
     """CLI. Reports the three buckets; `--json` writes the subset to re-verify, grouped by source.
 
@@ -188,7 +181,7 @@ def main() -> int:
 
     if r["sin_fila"]:
         print("\n  a re-verificar, por fuente:")
-        for bib, ps in sorted(_by_source(r["sin_fila"]).items(), key=lambda kv: -len(kv[1])):
+        for bib, ps in sorted(by_source(r["sin_fila"]).items(), key=lambda kv: -len(kv[1])):
             print(f"    {bib:28} {len(ps):3} par(es)")
     for row in r["huerfanas"]:
         print(f"  ⚠ huérfana · {row.bibcode} · {(row.claim or '')[:70]}…")
@@ -212,7 +205,7 @@ def main() -> int:
     if args.salida:
         datos = {"nota": str(nota),
                  "re_verificar": {bib: [{"ancla": p.anchor, "texto": p.block.text} for p in ps]
-                                  for bib, ps in _by_source(r["sin_fila"]).items()},
+                                  for bib, ps in by_source(r["sin_fila"]).items()},
                  "re_anclaje": reanchor_list(r),
                  "huerfanas": [{"fila": row.n, "bibcode": row.bibcode, "extracto": row.claim,
                                 "veredicto": row.verdict} for row in r["huerfanas"]]}

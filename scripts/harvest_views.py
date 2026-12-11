@@ -232,7 +232,7 @@ def check_salvedad(bibcode: str, item: dict, data: dict | None = None) -> tuple[
         cadena = str(item.get("cadena") or "")
         if not cadena:
             return None, "sin `cadena`: no hay qué buscar"
-        txts = sorted(cfg.FULLTEXT.glob(f"*/{stem}.txt")) if cfg.FULLTEXT.exists() else []
+        txts = cfg.copies(cfg.FULLTEXT, stem, "txt")
         if not txts:
             return None, "no hay `.txt` en disco contra el cual chequear"
         # #641 — NFC on both sides: `pdftotext` writes `ŝ` as `s` + U+0302 and the byte compare
@@ -248,7 +248,7 @@ def check_salvedad(bibcode: str, item: dict, data: dict | None = None) -> tuple[
         n_dicho = int(item.get("n"))
     except (TypeError, ValueError):
         return None, "sin `n` numérico: no hay qué comparar"
-    pdfs = sorted(cfg.PDFS.glob(f"*/{stem}.pdf")) if cfg.PDFS.exists() else []
+    pdfs = cfg.copies(cfg.PDFS, stem, "pdf")
     if not pdfs:
         return None, "no hay PDF en disco contra el cual chequear"
     # #437 — UNA implementación del conteo (`cfg.pdf_page_count`): el reemplazo de PDF necesita el
@@ -695,7 +695,7 @@ def _write_lens_subsection(dest: Path, text: str, sujeto: str, enfasis: str, cue
     return True
 
 
-def write_view_section(dest: Path, sujeto: str, cuerpo: str, *, theme: bool,
+def write_view_section(dest: Path, sujeto: str, cuerpo: str, *,
                        force: bool = False, enfasis: str = "") -> bool:
     """Escribe la sección de la vista. Devuelve True si tocó el archivo.
 
@@ -1163,7 +1163,7 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
                              f"refutado (`_refutado`): "
                              + "; ".join(f"«{e.get('texto')}» por {e.get('por')}"
                                          for e in _refutados))
-        elif write_view_section(dest, sujeto, _cuerpo, theme=theme, force=force, enfasis=_enf):
+        elif write_view_section(dest, sujeto, _cuerpo, force=force, enfasis=_enf):
             toco = True
         if stamp_reading_aids(dest, data, force=force):
             toco = True
@@ -1423,13 +1423,14 @@ def restamp_salvedades(slug: str, *, paper: str | None = None, dry_run: bool = F
     declares its population, and `--dry-run` writes nothing."""
     tocadas, sin_bloque, rehusadas, perdidas, agregadas, revisadas = [], [], [], [], [], 0
     solo_ok: list = []
-    d = cfg.EXTRACCION / slug
-    for j in sorted(d.glob("*.json")) if d.exists() else []:
-        try:
-            data = json.loads(j.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
+    for j, data in cfg.iter_extractions(slug):
+        if data is None:
             continue
-        bib = str(data.get("bibcode") or j.stem).strip()
+        bib = cfg.extraction_identity(data)
+        if not bib:                               # #374: never guessed from the file name
+            sin_bloque.append((j.name, "la extracción no declara `bibcode`: no se adivina su nota "
+                                       "por el nombre del archivo (#374)"))
+            continue
         if paper and bib != paper:
             continue
         nota = cfg.PAPERS / f"{mn.safe_name(bib)}.md"
@@ -1620,55 +1621,55 @@ def propose_pdf_leido(slug: str | None = None) -> list:
     second reader of «which document does this sentence claim» is exactly how that rule ends up
     with two semantics."""
     out = []
-    dirs = sorted(cfg.EXTRACCION.glob(f"{slug or '*'}")) if cfg.EXTRACCION.exists() else []
-    for d in dirs:
-        for j in sorted(d.glob("*.json")):
-            try:
-                data = json.loads(j.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError):
+    for j, data in cfg.iter_extractions(slug):
+        if data is None:
+            continue
+        bib = cfg.extraction_identity(data)
+        if not bib:                           # #374: never guessed from the file name
+            cfg.print_seguro(f"  ⚠ {j.parent.name}/{j.name}: la extracción no declara "
+                             f"`bibcode` — no se adivina su nota por el nombre del archivo (#374)")
+            continue
+        stem = mn.safe_name(bib)
+        if cfg.pdf_slug(stem) is None:
+            continue        # sin PDF no hay documento del que hablar (#305: una resolución)
+        nota = cfg.PAPERS / f"{stem}.md"
+        fm = cfg.split_fm(nota.read_text(encoding="utf-8")) if nota.exists() else {}
+        campo = str(fm.get("pdf_source") or "").strip().lower()
+        for item in cfg.as_list(data.get("salvedades")):
+            if not isinstance(item, str):
                 continue
-            bib = str(data.get("bibcode") or j.stem).strip()
-            stem = mn.safe_name(bib)
-            if cfg.pdf_slug(stem) is None:
-                continue        # sin PDF no hay documento del que hablar (#305: una resolución)
-            nota = cfg.PAPERS / f"{stem}.md"
-            fm = cfg.split_fm(nota.read_text(encoding="utf-8")) if nota.exists() else {}
-            campo = str(fm.get("pdf_source") or "").strip().lower()
-            for item in cfg.as_list(data.get("salvedades")):
-                if not isinstance(item, str):
+            # ⛔ #462 — la CLÁUSULA que decidió la clase se conserva: es la evidencia de la
+            # propuesta, y se estaba tirando una línea antes de imprimirse. Sin ella la
+            # pantalla muestra el arranque del bullet, que 400 caracteres antes de la cláusula
+            # dice lo contrario: medido, **10 de 37** propuestas correctas se leen como
+            # contradictorias («la evidencia dice preprint y el `documento` dice publisher»).
+            hits = cfg.doc_claims_on_disk(item)
+            clases = {c for c, _ln in hits}
+            if len(clases) != 1:
+                continue
+            clase = clases.pop()
+            item = cfg.deciding_clause(next(ln for c, ln in hits if c == clase), clase)
+            # ⚠ Los testigos se consultan acá y no arriba: `doc_on_disk` lee el `.txt` buscando
+            # la marca de arXiv, y la población que afirma algo es chica (51 salvedades sobre
+            # 268 notas) — preguntarle al disco por cada extracción duplicaba esa lectura, que
+            # es el 77 % del costo del lint que #449 ya midió.
+            disco, porque = cfg.doc_on_disk(fm, stem)
+            if disco is not None and clase in ("preprint", "publicado") and clase != disco:
+                # ⛔ #456 — la prosa dice de qué se LEYÓ y el disco qué hay HOY: en un PDF
+                # reemplazado los dos son ciertos y distintos, y ahí la salvedad se escribe
+                # ENTERA (los dos ejes) en vez de quedar sin valor correcto. Sólo cuando la
+                # nota declara el reemplazo: sin firma no consta cuándo cambió.
+                leido = _VALOR_DE_CLASE.get(clase) or ""
+                if leido and cfg.as_list(fm.get("pdf_reemplazo")):
+                    doc = campo if campo in ("publisher", "ads") else ""
+                    out.append((j, bib, item.strip(), doc, "", leido))
                     continue
-                # ⛔ #462 — la CLÁUSULA que decidió la clase se conserva: es la evidencia de la
-                # propuesta, y se estaba tirando una línea antes de imprimirse. Sin ella la
-                # pantalla muestra el arranque del bullet, que 400 caracteres antes de la cláusula
-                # dice lo contrario: medido, **10 de 37** propuestas correctas se leen como
-                # contradictorias («la evidencia dice preprint y el `documento` dice publisher»).
-                hits = cfg.doc_claims_on_disk(item)
-                clases = {c for c, _ln in hits}
-                if len(clases) != 1:
-                    continue
-                clase = clases.pop()
-                item = cfg.deciding_clause(next(ln for c, ln in hits if c == clase), clase)
-                # ⚠ Los testigos se consultan acá y no arriba: `doc_on_disk` lee el `.txt` buscando
-                # la marca de arXiv, y la población que afirma algo es chica (51 salvedades sobre
-                # 268 notas) — preguntarle al disco por cada extracción duplicaba esa lectura, que
-                # es el 77 % del costo del lint que #449 ya midió.
-                disco, porque = cfg.doc_on_disk(fm, stem)
-                if disco is not None and clase in ("preprint", "publicado") and clase != disco:
-                    # ⛔ #456 — la prosa dice de qué se LEYÓ y el disco qué hay HOY: en un PDF
-                    # reemplazado los dos son ciertos y distintos, y ahí la salvedad se escribe
-                    # ENTERA (los dos ejes) en vez de quedar sin valor correcto. Sólo cuando la
-                    # nota declara el reemplazo: sin firma no consta cuándo cambió.
-                    leido = _VALOR_DE_CLASE.get(clase) or ""
-                    if leido and cfg.as_list(fm.get("pdf_reemplazo")):
-                        doc = campo if campo in ("publisher", "ads") else ""
-                        out.append((j, bib, item.strip(), doc, "", leido))
-                        continue
-                    out.append((j, bib, item.strip(), "",
-                                f"la salvedad quedó VIEJA: en disco está el {disco} ({porque})", ""))
-                    continue
-                doc = _VALOR_DE_CLASE.get(clase) or (campo if campo in ("publisher", "ads") else "")
-                out.append((j, bib, item.strip(), doc,
-                            "" if doc else "la nota no declara `pdf_source`: elegí vos cuál", ""))
+                out.append((j, bib, item.strip(), "",
+                            f"la salvedad quedó VIEJA: en disco está el {disco} ({porque})", ""))
+                continue
+            doc = _VALOR_DE_CLASE.get(clase) or (campo if campo in ("publisher", "ads") else "")
+            out.append((j, bib, item.strip(), doc,
+                        "" if doc else "la nota no declara `pdf_source`: elegí vos cuál", ""))
     return out
 
 

@@ -5394,3 +5394,23 @@ umbral que usaba por default (0,60) es el default de `match_rows_to_pairs`, el m
 `--reanclar`, la ronda acotada y `verify_fanout`. Uso en la Tesis de las perillas que salen (conteo de la pasada 2026-12-05: log,
 historial, registros): `--umbral`, `--banda`, `--min-citadores`, `--out-dir` y `citation_index
 --out`, 0; `--todo`, sólo en la forma `--restamp-section --todo`, que pasa a ser `--restamp-section`.
+
+## #675 — duplicación chica de implementación: una sola casa por regla (v1.415.76)
+
+Refactor (frente D de la pasada 2026-12-05: D4, D5, D6, D7, D9, D10, D11). Copia de la Tesis en
+`b66a7645`, `scripts/` de v1.415.75 contra v1.415.76: **`lint.py` (27 145 líneas, rc 0),
+`contrast.py --validar` (11 611 líneas, rc 0) y `proposals.py` (224 líneas) byte a byte idénticos**.
+Es lo esperado: las dos correcciones de comportamiento tienen población 0 allá. La identidad por
+nombre de archivo de `harvest_views` (#374) sólo muerde una extracción sin `bibcode` (0 de 964
+en `b66a7645`; ninguna ilegible ni no-objeto), y el apellido de D5 da 0 diferencias de veredicto sobre 638 papers (`D.verif.md`).
+
+Entraron `cfg.iter_extractions` (un recorrido en vez de seis; el JSON ilegible sale con
+`data = None` para que `replace_pdf` siga avisando del propio), `cfg.fold_key` (un normalizador de
+apellidos en vez de tres: `Hyv¨arinen` daba `hyvarinen` / `hyv arinen` / `arinen`),
+`cfg.rewrite_wikilinks`, `query_ads.stamp_classification`, `cfg.copies` bajo `pdf_slug`/`txt_slug`.
+Los dos `_family` pasan a `cfg.author_surname` (`Rasmussen & Williams` → `Rasmussen`, antes
+`Williams`). Salen 7 delegadores puros y los alias `x = cfg.y` de un solo uso (8, más
+`lint.VERIF_HEAD_RE`, sin uso); quedan `verif_section` y `subidas_de_techo`, que fijan constantes.
+Sin tocar `bench_verify` (salvo su docstring) ni `lint.note_files` (D9, cambiaría la población del
+gate del fan-out). ⚠ Declarado: `replace_pdf` avisa ahora también del JSON propio que parsea pero
+no es un objeto (antes lo salteaba callado).

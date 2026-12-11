@@ -81,23 +81,8 @@ def to_record(entry) -> dict:
         "keyword": cats,          # las categorías SON las keywords que la lente puede leer
         "via": "arxiv",
     }
-    # Las tres claves del CLASIFICADOR. Sin ellas el registro no es del mismo schema y los
-    # consumidores o revientan (indexan con corchetes) o dan falsos limpios: `core` vacío en
-    # `ingest_theme`, y toda nota naciendo `relevance: low` en `make_notes` — lo que encima
-    # las excluye de `citation_index.corpus_idents`, o sea de la puerta 1 que estos backends
-    # existen para alimentar. Se clasifica acá con `classify_record`, la ÚNICA lente.
     import query_ads
-    facets, relevant = query_ads.classify_record(rec)
-    rec["facets"], rec["relevant"] = facets, relevant
-    # #126/#179: el schema declara `puertas` SIEMPRE (lista vacía = ninguna), así que «no
-    # consta» y «ninguna puerta» no se confunden. Lo fija `tests/test_backends_schema.py`.
-    rec["puertas"] = []
-    # #86: se juzgó sin abstract (título + keywords y nada más). Mismo schema que
-    # `query_ads.to_record`, que es quien lo define — la paridad la fija un test.
-    rec["sin_abstract"] = not (rec.get("abstract") or "").strip()
-    rec["why_excluded"] = None if relevant else query_ads.exclusion_reason(
-        facets, rec.get("doctype") or "")
-    return rec
+    return query_ads.stamp_classification(rec)
 
 
 

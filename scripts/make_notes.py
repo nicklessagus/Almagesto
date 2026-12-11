@@ -156,10 +156,8 @@ def signed_pdf_source(slug: str | None, stem: str) -> str | None:
 # Mayor = mejor; desconocido = 0.
 # ⛔ #478 — cubre `FULLTEXT_SOURCE_OK` ENTERO, y un test lo cruza. Hoy no falta ninguno, así que el
 # riesgo es futuro y silencioso: un valor nuevo valdría 0, o sea que una extracción de calidad
-# nueva perdería el desempate contra `ocr` sin que nada avise. Si alguno llegara a quedar fuera a
-# propósito, va en un complemento declarado como el `_SIN_TESTIGO` de `harvest_views` (D-43).
+# nueva perdería el desempate contra `ocr` sin que nada avise.
 _FULLTEXT_QUALITY = {"pdftotext": 2, "web": 2, "ocr": 1}
-_FULLTEXT_QUALITY_FUERA: tuple = ()
 
 
 def fulltext_info(slug: str | None, stem: str) -> tuple[str | None, str | None]:
@@ -205,16 +203,13 @@ def best_fulltext(stem: str) -> tuple[str | None, str | None]:
 def best_pdf(stem: str) -> str | None:
     """The PDF this paper should point at, chosen across ALL slugs (#304). Relative to the note.
 
-    Same shape as `best_fulltext` and the same declared tie-break as
-    `lib_config.artefacto_en_otro_slug`: the lexicographically smallest slug. There is no quality
-    axis here —the PDF is the same bytes under every slug— but the precedence still matters: a
-    paper relevant to several subjects has its PDF under each one and the note is one, so without a
-    declared rule the field repoints to whichever slug ran last (INV-23, noise of diff)."""
-    cands = sorted(cfg.PDFS.glob(f"*/{stem}.pdf")) if cfg.PDFS.exists() else []
-    if not cands:
-        return None
-    mejor = min(cands, key=lambda p: p.parent.name)
-    return f"../../raw/pdfs/{mejor.parent.name}/{stem}.pdf"
+    Same shape as `best_fulltext` and the same declared tie-break as `cfg.pdf_slug` (#305): the
+    lexicographically smallest slug. There is no quality axis here —the PDF is the same bytes under
+    every slug— but the precedence still matters: a paper relevant to several subjects has its PDF
+    under each one and the note is one, so without a declared rule the field repoints to whichever
+    slug ran last (INV-23, noise of diff)."""
+    slug = cfg.pdf_slug(stem)
+    return f"../../raw/pdfs/{slug}/{stem}.pdf" if slug else None
 
 
 def stamp_pdf(dest, stem: str) -> bool:
@@ -336,7 +331,7 @@ def stamp_scope(dest, alcance: str | None, unidad_cita: str | None) -> bool:
         ⛔ Replacing only the first line left the continuation of a wrapped scalar orphaned, the
         frontmatter stopped parsing and the #244 guard —correctly— refused to write: **5 of 5**
         notes with `alcance`, since the field is long by definition. The span comes from
-        `cfg.fm_key_span`, the same notion `_drop_keys` uses for the deletion side."""
+        `cfg.fm_key_span`, the same notion `cfg.drop_fm_keys_from_block` uses for the deletion side."""
         want = f"{field}: {json.dumps(value, ensure_ascii=False)}"
         span = cfg.fm_key_span(lines, field)
         if span and actual.get(field) == value:
@@ -742,8 +737,7 @@ def retarget_artifacts(stem: str) -> bool:
     lim = cfg.fm_bounds(text)
     if lim is None:
         return False
-    pdfs = sorted(cfg.PDFS.glob(f"*/{safe_name(stem)}.pdf")) if cfg.PDFS.exists() else []
-    pdf_rel = f"../../raw/pdfs/{pdfs[0].parent.name}/{safe_name(stem)}.pdf" if pdfs else None
+    pdf_rel = best_pdf(safe_name(stem))
     ft_rel, ft_src = best_fulltext(safe_name(stem))
     ini, end = lim
     lines, cambio = text[ini:end].split("\n"), False
@@ -777,6 +771,13 @@ INDEX_DATAVIEW = {
 }
 
 
+def _fm(f, fms: dict | None) -> dict:
+    """The frontmatter of that note: the one the caller already parsed (`fms`), or a fresh read."""
+    if fms is not None and f.stem in fms:
+        return fms[f.stem]
+    return cfg.split_fm(f.read_text(encoding="utf-8")) or {}
+
+
 def index_tables(fms: dict | None = None) -> dict:
     """The index's three tables, materialised from frontmatter truth (#237).
 
@@ -793,22 +794,16 @@ def index_tables(fms: dict | None = None) -> dict:
     # `fms` es el índice `{stem: frontmatter}` que el llamador YA parseó. Sin él esta función
     # re-lee y re-parsea la bóveda entera, y como el lint la llama en cada corrida eso duplicaba el
     # parseo de todo el corpus (presupuesto de `test_escala`). El default (None) mantiene el uso suelto del estampador.
-    def _fm(f):
-        """El frontmatter de esa nota: el que el llamador ya parseó, o uno recién leído."""
-        if fms is not None and f.stem in fms:
-            return fms[f.stem]
-        return cfg.split_fm(f.read_text(encoding="utf-8")) or {}
-
     stars, concepts, papers = [], [], []
     for f in cfg.note_paths(cfg.STARS):
-        fm = _fm(f)
+        fm = _fm(f, fms)
         stars.append((f.stem, fm.get("spectral_type"), fm.get("P_rot_days"),
                       len(cfg.as_list(fm.get("planets")))))
     for f in cfg.note_paths(cfg.CONCEPTS, "*/*.md"):
-        fm = _fm(f)
+        fm = _fm(f, fms)
         concepts.append((f.parent.name, f.stem, fm.get("status"), fm.get("confidence")))
     for f in cfg.note_paths(cfg.PAPERS):
-        fm = _fm(f)
+        fm = _fm(f, fms)
         papers.append((f.stem, fm.get("year"), fm.get("relevance"),
                        fm.get("citation_count") or 0))
     papers.sort(key=lambda r: (-(r[3] or 0), r[0]))
@@ -955,7 +950,7 @@ def stamp_keywords(dest, keywords: list) -> bool:
     lines = head.split("\n")
     linea = "keywords: " + yaml.safe_dump(list(keywords), default_flow_style=True,
                                           allow_unicode=True).strip()
-    # #327 — la MISMA noción de «bloque de una clave» que usan `_drop_keys` y `stamp_scope`, no una
+    # #327 — la MISMA noción de «bloque de una clave» que usan `drop_fm_keys` y `stamp_scope`, no una
     # tercera implementación (#222/#324). ⚠ Acá el campo llega siempre vacío (add-only: si ya trae
     # keywords, la función salió antes), así que el span es de una línea: se comparte la definición,
     # no se arregla un defecto vivo — auditado para #327, junto con `_set_campo`.
@@ -1790,7 +1785,7 @@ def objective_lens() -> tuple[list, str]:
         return [], ""
 
 
-def vista_block(sujeto: str, theme: bool = False, motivo: str = "", fecha: str = "") -> str:
+def vista_block(sujeto: str, motivo: str = "", fecha: str = "") -> str:
     """The `## Vista — <subject>` section of a stub: ONE STATUS LINE, never a prompt (#398).
 
     Until 1.211.0 this stamped the extractor's instructions into the body of **every** paper note,
@@ -1805,8 +1800,7 @@ def vista_block(sujeto: str, theme: bool = False, motivo: str = "", fecha: str =
     —«downloaded, catalogued, not read from this subject, and why»— the note now says in one line.
 
     ⛔ The `vistas[]` entry is untouched either way: the frontmatter has to keep saying the subject
-    claims the paper (#256). `theme` is kept because the two callers know it and the legacy template
-    branched on it; the status line does not.
+    claims the paper (#256). Star or theme, the line is the same.
 
     @inv INV-152
     """
@@ -2582,18 +2576,12 @@ def matrix_rows(fms: dict | None = None) -> dict:
     ⚠ `fms` is the `{stem: frontmatter}` cache the caller already parsed (same contract as
     `index_tables`): without it the lint re-parses the whole vault on every run.
     """
-    def _fm(f):
-        """El frontmatter de esa nota: el que el llamador ya parseó, o uno recién leído."""
-        if fms is not None and f.stem in fms:
-            return fms[f.stem]
-        return cfg.split_fm(f.read_text(encoding="utf-8")) or {}
-
     # Las columnas son las fichas EN DISCO (mismo criterio que `index_tables`), no las claves de
     # `stars.yaml`: una estrella declarada y sin ficha no tiene a dónde linkear la columna.
     por_nombre: dict = {}
     estrellas: list = []
     for f in cfg.note_paths(cfg.STARS):
-        fm = _fm(f)
+        fm = _fm(f, fms)
         try:
             nombre, _meta = cfg.star_by_slug(f.stem)
         except (KeyError, RuntimeError, OSError, yaml.YAMLError):
@@ -2606,7 +2594,7 @@ def matrix_rows(fms: dict | None = None) -> dict:
     n_con_methods: dict = {}
     metodos: dict = {}
     for f in cfg.note_paths(cfg.PAPERS):
-        fm = _fm(f)
+        fm = _fm(f, fms)
         slugs = sorted({s for n in cfg.as_list(fm.get("stars"))
                         for s in por_nombre.get(str(n), []) if f.stem not in dropeados[s]})
         nombres = [str(m) for m in cfg.as_list(fm.get("methods")) if cfg.method_key(m)]
@@ -2853,32 +2841,6 @@ def corpus_identities() -> dict:
     return out
 
 
-def _reescribir_wikilinks(old_stem: str, new_bibcode: str) -> int:
-    """Reescribe `[[old_stem]]` → `[[new_bibcode]]` en TODA la bóveda. Devuelve notas tocadas.
-
-    Extraído de `rename_paper` para que la consolidación de duplicados (#115) use el MISMO código:
-    dos caminos que reescriben links con reglas distintas es exactamente donde vive un bug (regla
-    de método #2).
-
-    `cfg.VAULT`, no `cfg.WIKI`: el alcance DECLARADO es `vault/`, y `STATUS.md` (que vive un nivel
-    arriba de `wiki/`) cita bibcodes como cualquier nota. Y `safe_name(new_bibcode)`, no el bibcode
-    crudo: el archivo se crea con el stem saneado y todos los wikilinks que el repo genera usan el
-    stem — escribir el crudo hacía que cada link reescrito apuntara a una nota inexistente.
-    """
-    patron = cfg.wikilink_re(safe_name(old_stem))
-    tocadas = 0
-    # ⚠ Los hermanos `.verif.md` (#344) entran a propósito: su columna `Fuente` lleva el
-    # `[[bibcode]]` de cada fila, así que saltearlos dejaría el rastro de auditoría apuntando al
-    # bibcode viejo — links rotos, y en el único artefacto que existe para poder re-auditar.
-    for f in sorted(cfg.VAULT.rglob("*.md")):
-        cuerpo = f.read_text(encoding="utf-8")
-        nuevo_cuerpo = patron.sub(lambda m: f"[[{safe_name(new_bibcode)}{m.group(1)}", cuerpo)
-        if nuevo_cuerpo != cuerpo:
-            cfg.write_text_atomic(f, nuevo_cuerpo)
-            tocadas += 1
-    return tocadas
-
-
 def _better_txt(candidato, actual) -> bool:
     """¿El `.txt` `candidato` es de calidad ESTRICTAMENTE mayor que `actual`? (#170)
 
@@ -2951,7 +2913,7 @@ def _consolidar_duplicado(old, new, old_stem: str, new_bibcode: str) -> None:
         _side_old.unlink() if _side_new.exists() else _side_old.rename(_side_new)
     cfg.stamp_fm_fields(new, {"versions": versions})
     _move_extraction(old_stem, new_bibcode)     # #228: mismo camino que `rename_paper`
-    n = _reescribir_wikilinks(old_stem, new_bibcode)
+    n = len(cfg.rewrite_wikilinks(old_stem, new_bibcode))
     cfg.print_seguro(
         f"  ✓ consolidado: {old.name} → {new.name} (canónica). `versions[]` += {old_stem}; "
         f"{len(movidos)} artefacto(s) movido(s), {len(borrados)} duplicado(s) borrado(s); "
@@ -3011,7 +2973,7 @@ def rename_paper(old_stem: str, new_bibcode: str, *, fix_key: bool = False) -> N
 
     _finish_rename(new, old_stem, new_bibcode)
 
-    tocadas = _reescribir_wikilinks(old_stem, new_bibcode)
+    tocadas = len(cfg.rewrite_wikilinks(old_stem, new_bibcode))
     cfg.print_seguro(f"  {old.name} → {new.name} · {tocadas} nota(s) con wikilinks reescritos · "
                      + ("sin alias: clave errónea (#355)" if fix_key else "alias en `versions[]`"))
 
@@ -3595,7 +3557,7 @@ def write_paper_notes(slug: str, force: bool, theme: bool = False) -> None:
     # El SUJETO de esta corrida (#188): el mismo nombre con el que el paper lo declara en
     # `stars`/`thesis_links`, que es lo que hace comparables reclamo y lectura.
     sujeto = link if theme else name
-    extraccion = vista_block(sujeto, theme)  # una sola lectura del objetivo para toda la corrida
+    extraccion = vista_block(sujeto)
     # D-19: identidades ya presentes en el corpus. Crear una segunda nota del MISMO trabajo (el
     # preprint y el publicado tienen bibcodes distintos y el mismo `arxiv_id`) mete doble conteo en
     # todo lo que cuenta papers, y un falso positivo permanente de #75 —la ficha cita una de las
@@ -3755,7 +3717,7 @@ def unpend_note(dest, citekey: str, slug: str | None) -> bool:
     # `pending_motivo` viaja con `pending_source` (#80) y sale con él: dejarlo suelto deja la nota
     # con el motivo de un estado que ya no existe —«nadie la está consiguiendo»— sobre una fuente
     # que YA llegó. Hallazgo de la pasada `/auditar` del 2026-08-28.
-    lines = _drop_keys(head, ("pending_source:", "pending_motivo:"))
+    lines = cfg.drop_fm_keys_from_block(head, ("pending_source:", "pending_motivo:"))
     if has_pdf:
         pdf_rel = f"../../raw/pdfs/{slug}/{safe_name(citekey)}.pdf"
         lines = [f"pdf: {pdf_rel}" if ln.strip() == "pdf: null" else ln for ln in lines]
@@ -3773,11 +3735,6 @@ def unpend_note(dest, citekey: str, slug: str | None) -> bool:
     cfg.print_seguro(f"  papers: {dest.name} — fuente obtenida → pending_source removido"
           + (" y `pdf` linkeado" if has_pdf else ""))
     return True
-
-
-def _drop_keys(yaml_block: str, prefijos: tuple) -> list:
-    """Delegates to `cfg.drop_fm_keys_from_block` — THE deletion is one function (#244/#467)."""
-    return cfg.drop_fm_keys_from_block(yaml_block, prefijos)
 
 
 def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | None = None,
@@ -3923,7 +3880,7 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
 ## Abstract
 {cfg.ABSTRACT_PLACEHOLDER}
 
-{vista_block(concept or citekey, theme=True)}"""
+{vista_block(concept or citekey)}"""
     cfg.write_text_atomic(dest, body)
     cfg.print_seguro(f"  papers: {dest.name} escrito (stub off-ADS)")
     return True

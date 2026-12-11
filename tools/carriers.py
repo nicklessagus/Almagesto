@@ -80,6 +80,20 @@ def _parse(fuente: str) -> ast.Module:
     return ast.parse(fuente)
 
 
+def _import_aliases(arbol: ast.Module, modulo: str, simbolo: str) -> tuple[set, bool]:
+    """`(names the file gave `modulo`, whether it imports `simbolo` from it by name)` — the import
+    walk `calls` and `reads` share (#675)."""
+    alias, directo = set(), False
+    for n in ast.walk(arbol):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                if a.name == modulo:
+                    alias.add(a.asname or a.name)
+        elif isinstance(n, ast.ImportFrom) and n.module == modulo:
+            directo = directo or any(a.name == simbolo for a in n.names)
+    return alias, directo
+
+
 def calls(fuente: str, modulo: str, simbolo: str) -> bool:
     """Does this module CALL `modulo.simbolo`? By AST, never by `in` over the text.
 
@@ -91,14 +105,7 @@ def calls(fuente: str, modulo: str, simbolo: str) -> bool:
         arbol = _parse(fuente)
     except SyntaxError:
         return False
-    alias, directo = set(), False
-    for n in ast.walk(arbol):
-        if isinstance(n, ast.Import):
-            for a in n.names:
-                if a.name == modulo:
-                    alias.add(a.asname or a.name)
-        elif isinstance(n, ast.ImportFrom) and n.module == modulo:
-            directo = directo or any(a.name == simbolo for a in n.names)
+    alias, directo = _import_aliases(arbol, modulo, simbolo)
     for n in ast.walk(arbol):
         if not isinstance(n, ast.Call):
             continue
@@ -151,14 +158,7 @@ def reads(fuente: str, modulo: str, simbolo: str) -> bool:
         arbol = _parse(fuente)
     except SyntaxError:
         return False
-    alias, directo = set(), False
-    for n in ast.walk(arbol):
-        if isinstance(n, ast.Import):
-            for a in n.names:
-                if a.name == modulo:
-                    alias.add(a.asname or a.name)
-        elif isinstance(n, ast.ImportFrom) and n.module == modulo:
-            directo = directo or any(a.name == simbolo for a in n.names)
+    alias, directo = _import_aliases(arbol, modulo, simbolo)
     for n in ast.walk(arbol):
         if isinstance(n, ast.Attribute) and n.attr == simbolo \
                 and isinstance(n.value, ast.Name) and n.value.id in alias:

@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-06",
+ "fetched": "2026-12-11",
  "issues": [
   {
    "number": 2,
@@ -3354,11 +3354,21 @@
   {
    "number": 673,
    "title": "L5: salen las perillas que mienten o sobran (--umbral, --min-citadores, --out-dir, --out, --todo)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 674,
    "title": "L9: sale la doc histórica (migración por versión, validaciones cerradas, contrato §4 cerrado)",
+   "state": "CLOSED"
+  },
+  {
+   "number": 675,
+   "title": "L7: duplicación chica de implementación (una sola casa por regla)",
+   "state": "OPEN"
+  },
+  {
+   "number": 676,
+   "title": "Sueltos de L1/L2/L13: doc que nombra lo que no existe y argumentos ignorados (INV-169)",
    "state": "OPEN"
   }
  ]

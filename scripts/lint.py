@@ -77,7 +77,6 @@ import json
 import re
 import shlex
 import subprocess
-import unicodedata
 import sys
 from pathlib import Path
 
@@ -114,7 +113,6 @@ def _lines_with_section(body: str) -> list:
     return out
 
 
-_entity_slug = cfg.entity_slug                  # ONE definition (#550)
 # @inv INV-02
 # ⛔ Exige que después del target venga un delimitador (`]`, `|` o `#`) y **corta en el salto de
 # línea**. Sin eso, un `[[` sin cerrar se tragaba el link SIGUIENTE:
@@ -212,8 +210,6 @@ def fm_error(text: str) -> str | None:
     return None
 
 
-# AUD-136: la regla de la fecha de verificación vive UNA sola vez, en `lib_config`.
-VERIF_HEAD_RE = cfg.VERIF_HEAD_RE
 
 
 def reanchor_of(f: str) -> str | None:
@@ -506,10 +502,6 @@ def merge_ours_driver_risk() -> tuple[list[str], str | None]:
 
 GT_STALE_MARK = "⚠desactualizado"
 
-#: #321/#324 · el umbral de «se completó al copiar» vive en `lib_config`, junto con la regla que lo
-#: usa: hasta 1.134.0 `contrast.py` llevaba su propia copia y un comentario que **declaraba** que
-#: tenían que coincidir, sin nada que lo chequeara.
-CITA_PREFIJO = cfg.CITA_PREFIJO
 
 # #302 · techos del `STATUS.md`. Es **estado**, no bitácora: lo histórico va a `wiki/log.md`, que es
 # append-only por contrato y lo cumple. Los dos números son el umbral por encima del cual el archivo
@@ -565,8 +557,6 @@ _SEP_ROW = cfg.SEP_ROW_RE               # `|---|---|`: estructura, no contenido 
 INVENTARIO_HEADER = "## Inventario por eje"
 
 
-# #188 · la marca del cuerpo de una nota de paper: `## Vista — <sujeto>`, una por lente.
-VISTA_RE = cfg.VISTA_RE
 #: #239 · la sub-sección de una lente dentro de una vista.
 _LENTE_RE = re.compile(r"^###\s+Lente\s*[—–-]\s*(.+?)\s*$", re.M)
 
@@ -588,7 +578,7 @@ def vistas_en_cuerpo(text: str) -> set:
     declarar»."""
     dentro = cfg._offsets_en_fence(text)
     out = set()
-    for m in VISTA_RE.finditer(text):
+    for m in cfg.VISTA_RE.finditer(text):   # #188: `## Vista — <sujeto>`, una por lente
         if m.start() in dentro:
             continue
         sujeto = m.group(1).strip()
@@ -692,11 +682,6 @@ def note_files() -> list:
              if not cfg.is_verif_sidecar(f)]
     files += glob.glob(str(cfg.RAW / "refs" / "*.md"))
     return sorted(files)
-
-
-def _norm_alias(x: str) -> str:
-    """Delegates to `cfg.norm_simbad_id`, the single implementation of the rule (#422)."""
-    return cfg.norm_simbad_id(x)
 
 
 BIBCODE_RE = cfg.BIBCODE_LIKE_RE        # heurística: target de link que parece bibcode (AUD-277)
@@ -2044,13 +2029,9 @@ def check_depaginated_extractions() -> tuple:
 
     @inv INV-147"""
     out, poblacion = [], 0
-    for f in sorted(cfg.EXTRACCION.glob("*/*.json")) if cfg.EXTRACCION.exists() else []:
-        try:
-            data = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+    for f, data in cfg.iter_extractions():
+        if data is None:
             continue                      # el JSON ilegible tiene su propio detector
-        if not isinstance(data, dict):
-            continue
         poblacion += 1
         # #494 — la deuda está ABIERTA mientras quede una marca de `PAGINATION_OPEN_MARKS`: la
         # ronda parcial cerró unos localizadores y dejó los otros nombrados en `pendientes`, así
@@ -6027,14 +6008,14 @@ def check_simbad_aliases() -> tuple:
         if not cfg.stars_error():
             for _n, _m in cfg.load_stars().items():
                 if isinstance(_m, dict) and _m.get("slug") == gt.stem:
-                    _decl = {_norm_alias(x) for x in
+                    _decl = {cfg.norm_simbad_id(x) for x in
                              [_n, _m.get("simbad"), _m.get("ads_object"), *cfg.as_list(_m.get("aliases"))]
                              if x}
                     # #252 — el identificador CONSIDERADO Y RECHAZADO no es deuda. Era el único
                     # carril de curación sin escotilla del NO, y el propio mensaje del hallazgo
                     # manda dejar afuera el catálogo-máquina: instruía descartar y reportaba el
                     # descarte para siempre. Va a su PROPIA categoría, como `no_vista`.
-                    _rechazados = {_norm_alias(x["id"]): x["motivo"]
+                    _rechazados = {cfg.norm_simbad_id(x["id"]): x["motivo"]
                                    for x in cfg.load_discarded_aliases(_m, entry=str(_n))}
         # ⛔ `None` (SIMBAD no contestó) ≠ `[]` (contestó y no hay más). `as_list` los aplana a los
         # dos en `[]`, y ahí «cero alias faltantes» se lee como «está todo declarado» sobre una
@@ -6048,11 +6029,11 @@ def check_simbad_aliases() -> tuple:
                           "declarados»)"))
         _conocidos = cfg.as_list(_crudo if _crudo != "__ausente__" else None)
         _faltan = [a for a in _conocidos
-                   if _norm_alias(a) not in _decl and _norm_alias(a) not in _rechazados]
+                   if cfg.norm_simbad_id(a) not in _decl and cfg.norm_simbad_id(a) not in _rechazados]
         for a in _conocidos:
-            if _norm_alias(a) in _rechazados:
+            if cfg.norm_simbad_id(a) in _rechazados:
                 alias_rechazados.append(
-                    (gt.stem, f"`{a}` — considerado y rechazado: {_rechazados[_norm_alias(a)]}"))
+                    (gt.stem, f"`{a}` — considerado y rechazado: {_rechazados[cfg.norm_simbad_id(a)]}"))
         if _faltan:
             alias_faltantes.append(
                 (gt.stem, f"SIMBAD conoce {len(_faltan)} identificador(es) que `stars.yaml` no "
@@ -6554,18 +6535,6 @@ _ET_AL_RE = re.compile(r"((?:(?:de|del|van|von|der|den|da|dos|di|du|le|la|al)\s+
                        r"(?!\.?,?\s*\(?\s*(?:1[6-9]|20)\d\d)\.?")
 
 
-#: letters NFKD does not decompose, which an ASCII catalogue spells plain («Adalı» / «Adali»)
-_SIN_DESCOMPONER = str.maketrans({"ı": "i", "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d",
-                                  "æ": "ae", "Æ": "AE", "ß": "ss"})
-
-
-def _surname_key(s: str) -> str:
-    """A surname compared as the catalogue spells it: no accents, casefolded, hyphen = space."""
-    return " ".join(unicodedata.normalize("NFKD", s.translate(_SIN_DESCOMPONER))
-                    .encode("ascii", "ignore").decode()
-                    .casefold().replace("-", " ").split())
-
-
 #: #598 — a page-only parenthesis glued to its `[[bibcode]]`: «… (p. 4) [[bib]]» or «([[bib]], p. 4)».
 _PAGE_ONLY_RE = re.compile(r"\((pp?\.\s*[^()\[\]]{1,30})\)\s*\[\[([^\]|#]+)\]\]"
                            r"|\(\[\[([^\]|#]+)\]\],\s*(pp?\.\s*[^()\[\]]{1,30})\)")
@@ -6617,7 +6586,7 @@ def check_foreign_author(stem: str, body_full: str, offset: int, paper_fms: dict
                 continue
             vistas.add(i)
             ln = lineas[i]
-            autores = [_surname_key(cfg.author_surname(a)) for bib in lb._bibcodes(ln)
+            autores = [cfg.fold_key(cfg.author_surname(a)) for bib in lb._bibcodes(ln)
                        if (a := str((paper_fms.get(bib) or {}).get("first_author") or "").strip())]
             if not autores:
                 continue
@@ -6627,7 +6596,7 @@ def check_foreign_author(stem: str, body_full: str, offset: int, paper_fms: dict
             for m in _ET_AL_RE.finditer(ln + " " + sig.lstrip()):
                 if m.start() >= len(ln):
                     break
-                dicho = _surname_key(m.group(1))
+                dicho = cfg.fold_key(m.group(1))
                 if not any(dicho == a or dicho.endswith(" " + a) for a in autores):
                     out.append((stem, f"L{i + 1 + offset}: «{m.group(0)}» y ningún `[[bibcode]]` de "
                                       f"la línea es de ese primer autor ({', '.join(sorted(set(autores)))})"
@@ -6734,10 +6703,10 @@ def check_comparative_view(stem: str, lines: list, paper_fms: dict) -> list:
             ax = _year((fx or {}).get("year"))
             motivo = f"es posterior ({ax} > {anio})" if ax and anio and ax > anio else ""
             if not motivo:
-                autor = _surname_key(cfg.author_surname((fx or {}).get("first_author") or ""))
+                autor = cfg.fold_key(cfg.author_surname((fx or {}).get("first_author") or ""))
                 if txt is None:
                     slug = cfg.txt_slug(stem)
-                    txt = (_surname_key((cfg.FULLTEXT / slug / f"{stem}.txt")
+                    txt = (cfg.fold_key((cfg.FULLTEXT / slug / f"{stem}.txt")
                                         .read_text(encoding="utf-8", errors="replace"))
                            if slug else "")
                 if autor and txt and autor not in txt:
@@ -7436,7 +7405,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     # índice de `papers/` entero, que recién acá está completo.
     for f_, t_ in anchor_bodies.items():
         found["estado_desfasado"] += check_state_header(basename(f_)[:-3], f_, t_,
-                                                        _entity_slug(f_), paper_fms)
+                                                        cfg.entity_slug(f_), paper_fms)
     stale, _st_no_eval, stale_evaluable = check_stale_verification(sweep.verif_blocks)
     found["not_evaluated"] += _st_no_eval
     found["stale_verif"] += stale

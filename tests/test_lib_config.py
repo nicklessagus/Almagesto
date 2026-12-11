@@ -3218,14 +3218,12 @@ def test_norm_simbad_id_saca_el_PREFIJO_DE_TIPO_y_es_una_sola_implementacion():
 
     Y lo que el backlog proponía degradaba el recall: `aliases:` alimenta `build_query`, y medido
     contra ADS el 2026-09-06 `AU Mic` → 406 resultados y `V* AU Mic` → 0."""
-    import lint, fetch_ground_truth as fgt
     pares = [("V* HO Lib", "HO Lib"), ("V* AU Mic", "AU Mic"), ("V* eps Eri", "eps Eri"),
              ("NAME Proxima Cen", "Proxima Cen"), ("NAME-IAU Orkaria", "Orkaria"),
              ("HD  40307", "HD 40307")]
     for simbad, paper in pares:
+        # las dos mitades del chequeo llaman a esta misma función (#675: salieron sus delegadores)
         assert cfg.norm_simbad_id(simbad) == cfg.norm_simbad_id(paper), (simbad, paper)
-        # la paridad de las dos mitades del chequeo, que es lo que faltaba (regla de método nº 2)
-        assert lint._norm_alias(simbad) == fgt._norm_id(paper) == cfg.norm_simbad_id(paper)
     # ⛔ y no muerde un nombre que sólo EMPIEZA como un prefijo: el corte exige separador
     assert cfg.norm_simbad_id("NAMELESS") == "nameless"
     assert cfg.norm_simbad_id("Vega") == "vega" and cfg.norm_simbad_id("GJ 581") == "gj581"
@@ -4558,3 +4556,51 @@ def test_666_dos_modos_o_un_modificador_sin_su_modo_REHUSAN(toy_vault, monkeypat
         m.main()
     assert e.value.code == 2
     assert tree_digest(toy_vault.ROOT) == antes
+
+
+# AUD-218 — cerrado en la pasada de fix de la auditoría 2026-09-04; vive acá desde #675
+def test_AUD218_rename_reescribe_los_wikilinks_con_ancla(toy_vault):
+    """  @inv INV-19
+    AUD-218 — la regex del reescritor de `entity` aceptaba sólo `|` o `]]` tras el stem; el fix de
+    AUD-168 se aplicó a `make_notes._wikilink_re` y no a su gemela. Desde #675 los dos renombradores
+    (`entity.rename`, `make_notes.rename_paper`) comparten `cfg.rewrite_wikilinks`, hermanos
+    `.verif.md` incluidos (su columna `Fuente` lleva el `[[bibcode]]`)."""
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    f = cfg.PAPERS / "2020G.md"
+    f.write_text("---\nbibcode: 2020G\n---\n\nVer [[gp_viejo#Régimen]] y [[gp_viejo^blk]] y [[gp_viejo]].\n",
+                 encoding="utf-8")
+    hermano = cfg.PAPERS / "2020G.verif.md"
+    hermano.write_text("| [[gp_viejo|alias]] |\n", encoding="utf-8")
+    assert cfg.rewrite_wikilinks("gp_viejo", "gp_nuevo") == sorted([f, hermano])
+    txt = f.read_text(encoding="utf-8")
+    assert "[[gp_viejo" not in txt and "[[gp_nuevo#Régimen]]" in txt and "[[gp_nuevo^blk]]" in txt, txt
+    assert hermano.read_text(encoding="utf-8") == "| [[gp_nuevo|alias]] |\n"
+    assert cfg.rewrite_wikilinks("gp_viejo", "gp_nuevo") == [], "nada que reescribir: no toca nada"
+
+
+def test_675_fold_key_una_sola_forma_de_comparar_apellidos():
+    """  @inv INV-159
+    #675 (D5) — eran tres normalizadores que discrepaban sobre el mismo apellido (`check_sources.norm`
+    no plegaba `ı ø ł ß`, el del lint no sacaba la diéresis suelta). Medido: `pdftotext` rinde
+    «Hyvärinen» como `Hyv¨arinen`, y con ella el apellido «no estaba» en 6 de 7 primeras páginas."""
+    assert cfg.fold_key("Hyv¨arinen") == cfg.fold_key("Hyvärinen") == "hyvarinen"
+    assert cfg.fold_key("Adalı") == cfg.fold_key("Adali") == "adali"
+    assert cfg.fold_key("Søndergaard") == "sondergaard" and cfg.fold_key("Łukasz") == "lukasz"
+    assert cfg.fold_key("Crame/spl acute/r-Rao") == "crame spl acute r rao"
+    assert cfg.fold_key("Gomez-Herrero1") == "gomez herrero 1", "el superíndice de afiliación se separa"
+    assert cfg.fold_key(None) == ""
+
+
+def test_675_iter_extractions_un_solo_recorrido_y_expone_el_ilegible(toy_vault):
+    """#675 (D4) — seis lectores llevaban su copia del recorrido de `raw/extraccion/*/*.json`. El
+    JSON que no es un objeto legible sale con `data = None`: el lector que tiene que DECIRLO
+    (`replace_pdf`, sobre el paper que reemplaza) puede, y los demás lo saltean."""
+    for slug, nombre, cuerpo in [("b", "2020B.json", '{"bibcode": "2020B"}'),
+                                 ("a", "2020A.json", '{"bibcode": "2020A"}'),
+                                 ("a", "roto.json", '{"bibcode": '), ("a", "lista.json", "[1]")]:
+        (cfg.EXTRACCION / slug).mkdir(parents=True, exist_ok=True)
+        (cfg.EXTRACCION / slug / nombre).write_text(cuerpo, encoding="utf-8")
+    todo = [(f"{f.parent.name}/{f.name}", d) for f, d in cfg.iter_extractions()]
+    assert todo == [("a/2020A.json", {"bibcode": "2020A"}), ("a/lista.json", None),
+                    ("a/roto.json", None), ("b/2020B.json", {"bibcode": "2020B"})]
+    assert [f.name for f, _d in cfg.iter_extractions("b")] == ["2020B.json"]

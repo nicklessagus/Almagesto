@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.75"
+ALMAGESTO_VERSION = "1.415.76"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -185,19 +185,25 @@ def arxiv_stamp_id(text: str) -> str | None:
     return m.group(1) if m else None
 
 
-def snapshot_url(path) -> str | None:
-    """`source_url` del header de un snapshot web, o `None`. Gemelo de `snapshot_retrieved`: el
-    header lo escribe `fetch_web` y el parser vive acá, un solo lugar de verdad. Lo necesita el
-    quinto detector de la pasada de red (D-41): para saber si la página cambió hay que saber **qué
-    página era**, y esa URL está en el `.txt`, no en la nota (que puede no existir)."""
+def _snapshot_header(path, patron: str) -> str | None:
+    """Group 1 of the first of the 8 header lines of a web snapshot matching `patron`, or `None`
+    (missing file, or the header does not carry it). The header is written by `fetch_web`."""
     try:
         for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines()[:8]:
-            m = re.match(r"source_url\s*:\s*(\S+)", line)
+            m = re.match(patron, line)
             if m:
                 return m.group(1)
     except OSError:
         pass
     return None
+
+
+def snapshot_url(path) -> str | None:
+    """`source_url` del header de un snapshot web, o `None`. Gemelo de `snapshot_retrieved`: el
+    header lo escribe `fetch_web` y el parser vive acá, un solo lugar de verdad. Lo necesita el
+    quinto detector de la pasada de red (D-41): para saber si la página cambió hay que saber **qué
+    página era**, y esa URL está en el `.txt`, no en la nota (que puede no existir)."""
+    return _snapshot_header(path, r"source_url\s*:\s*(\S+)")
 
 
 def snapshot_retrieved(path) -> str | None:
@@ -206,14 +212,7 @@ def snapshot_retrieved(path) -> str | None:
     vive acá —un solo lugar de verdad, como las marcas— porque lo comparten fetch_web (reuso de
     la fecha al re-correr sin --force) y make_notes (#34: la nota debe estampar `accessed` = la
     fecha del snapshot en disco, no la de hoy)."""
-    try:
-        for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines()[:8]:
-            m = re.match(r"retrieved\s*:\s*(\d{4}-\d{2}-\d{2})", line)
-            if m:
-                return m.group(1)
-    except OSError:
-        pass
-    return None
+    return _snapshot_header(path, r"retrieved\s*:\s*(\d{4}-\d{2}-\d{2})")
 
 # ── secciones ESTAMPADAS por la máquina (D-11 / INV-81) ──────────────────────────────────────────
 # No son prosa: son metadata materializada. Vive acá y no en cada consumidor porque son TRES los
@@ -1860,6 +1859,21 @@ def note_paths(base, pattern: str = "*.md") -> list:
     return sorted(p for p in base.glob(pattern) if not is_verif_sidecar(p))
 
 
+def iter_extractions(slug: str | None = None):
+    """`(path, data)` for every extraction JSON under `raw/extraccion/<slug or *>/`, in path order.
+
+    ⛔ ONE walk of the directory (#675): six readers carried their own copy of it. `data` is `None`
+    when the file is not a readable JSON object, so the reader that must SAY so (`replace_pdf`, about
+    the paper it is replacing) still can; the rest skip it. Identity is `extraction_identity(data)`
+    (#374), never the file name."""
+    for f in sorted(EXTRACCION.glob(f"{slug or '*'}/*.json")) if EXTRACCION.exists() else []:
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = None
+        yield f, (data if isinstance(data, dict) else None)
+
+
 def get_mailto() -> str:
     """Contact email for the polite pools of OpenAlex, Crossref and Unpaywall — **opt-in**.
 
@@ -2261,6 +2275,27 @@ def wikilink_re(stem: str):
     (`make_notes.rename_paper`, `entity.rename`): AUD-218 measured the copy in `entity` still
     missing the two anchor forms after the fix landed in `make_notes`."""
     return re.compile(r"\[\[" + re.escape(stem) + r"(\||\]\]|#|\^)")
+
+
+def rewrite_wikilinks(viejo: str, nuevo: str) -> list:
+    """`[[viejo]]` / `[[viejo|alias]]` / `[[viejo#…]]` → `[[nuevo…]]` across `vault/`. Returns the
+    files it rewrote. ONE rewriter for the two renamers (`entity.rename`, `make_notes.rename_paper`,
+    #675): two paths that rewrite links with different rules is where the bug lives.
+
+    The scope is `vault/`, not `wiki/` (AUD-218): `STATUS.md` links entities too. Sidecars
+    (`.verif.md`, #344) are included on purpose: their `Fuente` column carries each row's
+    `[[bibcode]]`, the only artefact that exists to re-audit. Both ends go through `note_stem`: the
+    note is created under the sanitised stem, and so is every wikilink the repo writes. The bare
+    name in prose is NOT touched — a text mentioning a star is not a link to its note."""
+    rx, destino = wikilink_re(note_stem(viejo)), note_stem(nuevo)
+    tocadas = []
+    for f in sorted(VAULT.rglob("*.md")):
+        texto = f.read_text(encoding="utf-8")
+        nuevo_texto = rx.sub(lambda m: f"[[{destino}{m.group(1)}", texto)
+        if nuevo_texto != texto:
+            write_text_atomic(f, nuevo_texto)
+            tocadas.append(f)
+    return tocadas
 
 
 def theme_inherited_axes(meta: dict | None) -> list | None:
@@ -3203,6 +3238,28 @@ def author_surname(author) -> str:
         return chunk.split(",")[0].strip()
     tokens = [t for t in chunk.split() if not t.endswith(".")] or chunk.split()
     return tokens[-1] if tokens else ""
+
+
+#: letters NFKD does not decompose, which an ASCII catalogue spells plain («Adalı» / «Adali»)
+_SIN_DESCOMPONER = str.maketrans({"ı": "i", "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d",
+                                  "æ": "ae", "Æ": "AE", "ß": "ss"})
+
+
+def fold_key(s) -> str:
+    """Comparison form of a name or a title: accents and folded letters plain, casefolded,
+    non-alphanumerics collapsed to one space (#675). ONE normaliser for `check_sources`, the lint
+    and `proposals`, which carried three that disagreed on the same surname.
+
+    Standalone modifier symbols go too: `pdftotext` renders «Hyvärinen» as `Hyv¨arinen` (a bare
+    diaeresis before the vowel), measured on 6 of 7 first pages of one author. Letters NFKD does
+    not decompose (`ı ø ł ß`) are folded the way an ASCII catalogue spells them, and a digit glued
+    to a word is split off (`Herrero1`: the affiliation superscript)."""
+    t = "".join(ch for ch in str(s or "") if unicodedata.category(ch) != "Sk")   # `¨` suelto
+    t = unicodedata.normalize("NFKD", t.translate(_SIN_DESCOMPONER))
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
+    t = t.encode("ascii", "ignore").decode()
+    t = re.sub(r"(?<=[A-Za-z])(?=\d)", " ", t)
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", t.casefold()).split())
 
 
 def as_list(v) -> list:
@@ -4762,9 +4819,20 @@ def pdf_slug(stem: str, prefiere: str | None = None) -> str | None:
     Declared precedence, same as `artefacto_en_otro_slug`: the preferred slug first (that is where
     the chain put it), then the lexicographically smallest, so the answer does not depend on ingest
     order."""
-    if prefiere and (PDFS / prefiere / f"{stem}.pdf").exists():
+    return _slug_holding(PDFS, stem, "pdf", prefiere)
+
+
+def copies(base, stem: str, ext: str) -> list:
+    """Every copy of `<stem>.<ext>` under the slugs of `base` (`PDFS`, `FULLTEXT`), sorted by slug."""
+    base = Path(base)
+    return sorted(base.glob(f"*/{stem}.{ext}")) if base.exists() else []
+
+
+def _slug_holding(base, stem: str, ext: str, prefiere: str | None) -> str | None:
+    """The declared precedence of `pdf_slug`/`txt_slug`: the preferred slug, then the smallest."""
+    if prefiere and (Path(base) / prefiere / f"{stem}.{ext}").exists():
         return prefiere
-    otros = sorted(PDFS.glob(f"*/{stem}.pdf")) if PDFS.exists() else []
+    otros = copies(base, stem, ext)
     return otros[0].parent.name if otros else None
 
 
@@ -4782,10 +4850,7 @@ def txt_slug(stem: str, prefiere: str | None = None) -> str | None:
     BLOCKS the same bibcode with a different `.txt` between slugs, so whichever copy resolves is
     the same text. Declared precedence, same as `pdf_slug`: the preferred slug first, then the
     lexicographically smallest, so the answer does not depend on ingest order."""
-    if prefiere and (FULLTEXT / prefiere / f"{stem}.txt").exists():
-        return prefiere
-    otros = sorted(FULLTEXT.glob(f"*/{stem}.txt")) if FULLTEXT.exists() else []
-    return otros[0].parent.name if otros else None
+    return _slug_holding(FULLTEXT, stem, "txt", prefiere)
 
 
 #: #449 · la prosa que afirma QUÉ DOCUMENTO hay en disco. La escribe el extractor casi siempre
@@ -5238,6 +5303,14 @@ def save_barrido(slug: str, barrido: dict) -> None:
     save_registro(slug, data)
 
 
+def _append_registro(slug: str, clave: str, entrada: dict) -> None:
+    """APPEND `entrada` to the `clave` list of the subject's registro, touching no other section."""
+    data = load_registro(slug)
+    data.setdefault("slug", slug)
+    data[clave] = append_entry(data.get(clave), entrada)
+    save_registro(slug, data)
+
+
 def save_descubrimiento(slug: str, entrada: dict) -> None:
     """APPENDEA una corrida de la cascada multi-backend a `descubrimientos: []` (#77).
 
@@ -5247,10 +5320,7 @@ def save_descubrimiento(slug: str, entrada: dict) -> None:
     backend caído y uno que corrió sin traer nada se leen igual en una suma.
 
     Acumulativo, y no toca `decisiones` ni `busquedas`.  @inv INV-121"""
-    data = load_registro(slug)
-    data.setdefault("slug", slug)
-    data["descubrimientos"] = append_entry(data.get("descubrimientos"), entrada)
-    save_registro(slug, data)
+    _append_registro(slug, "descubrimientos", entrada)
 
 
 def save_probe(slug: str, entrada: dict) -> None:
@@ -5261,10 +5331,7 @@ def save_probe(slug: str, entrada: dict) -> None:
     this the registro kept only the chosen bibcodes, and the query, the `fq`, the lens, the core
     universe it was cut from and the cut criterion lived in stdout and comments. Accumulative, and
     it touches no other section."""
-    data = load_registro(slug)
-    data.setdefault("slug", slug)
-    data["probes"] = append_entry(data.get("probes"), entrada)
-    save_registro(slug, data)
+    _append_registro(slug, "probes", entrada)
 
 
 # ── El carril del `aparente` de `find-contradictions` (#63) ──────────────────────────────────────
@@ -5393,10 +5460,7 @@ def save_no_disputa(slug: str, entrada: dict) -> None:
     nueva["par"] = _par_de(nueva) or nueva.get("par")
     nueva.setdefault("fecha", _dt.date.today().isoformat())
 
-    data = load_registro(slug)
-    data.setdefault("slug", slug)
-    data["no_disputas"] = append_entry(data.get("no_disputas"), nueva)
-    save_registro(slug, data)
+    _append_registro(slug, "no_disputas", nueva)
 
 
 def save_captura_web(slug: str, entrada: dict) -> None:
@@ -5414,10 +5478,7 @@ def save_captura_web(slug: str, entrada: dict) -> None:
     end up quoting an obsolete capture. Losing the old text is a real cost and a bounded one: what
     the vault **asserts** about that source stays anchored by hash (D-20), so a pair verified against
     the old capture expires by itself when the file changes."""
-    data = load_registro(slug)
-    data.setdefault("slug", slug)
-    data["capturas_web"] = append_entry(data.get("capturas_web"), entrada)
-    save_registro(slug, data)
+    _append_registro(slug, "capturas_web", entrada)
 
 
 def save_busqueda(slug: str, busqueda: dict) -> None:

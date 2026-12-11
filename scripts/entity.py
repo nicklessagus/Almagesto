@@ -344,23 +344,6 @@ def _renombrar_en_frontmatter(f: Path, campo: str, viejo: str, nuevo: str) -> bo
     return True
 
 
-def _reescribir_wikilinks(viejo: str, nuevo: str) -> list[Path]:
-    """`[[viejo]]` / `[[viejo|alias]]` → `[[nuevo…]]` en toda la bóveda. Deliberadamente **no**
-    toca el nombre suelto en prosa: un texto que menciona la estrella no es un link a su nota, y un
-    replace ciego lo reescribiría (mismo criterio que `make_notes._wikilink_re`)."""
-    # AUD-218 — la MISMA regex que `make_notes` (anclas `#`/`^` incluidas) y el MISMO alcance:
-    # `vault/`, no `wiki/` — `STATUS.md` también linkea entidades y quedaba colgado.
-    rx = cfg.wikilink_re(viejo)
-    tocadas = []
-    for f in sorted(cfg.VAULT.rglob("*.md")):
-        texto = f.read_text(encoding="utf-8")
-        nuevo_texto = rx.sub(lambda m: f"[[{nuevo}{m.group(1)}", texto)
-        if nuevo_texto != texto:
-            cfg.write_text_atomic(f, nuevo_texto)
-            tocadas.append(f)
-    return tocadas
-
-
 def _mentions(slug: str) -> list[str]:
     """`file:line` of every text that still names `slug` after a rename (#562), NOT rewritten.
 
@@ -467,7 +450,7 @@ def _rewrite_subject_layers(viejo: str, nuevo: str, *, theme: bool) -> tuple[lis
     for f in cfg.note_paths(cfg.WIKI, "**/*.md"):
         # #601 — `log.md` is append-only history: the slug's paths and data in a dated entry stay
         # as they were (as in `_mentions`). Its `[[wikilinks]]` are another matter: those are link
-        # resolution, and `_reescribir_wikilinks` / `--rename-paper` do rewrite them.
+        # resolution, and `cfg.rewrite_wikilinks` / `--rename-paper` do rewrite them.
         if f.name == "log.md":
             continue
         t = f.read_text(encoding="utf-8")
@@ -698,7 +681,7 @@ def rename(viejo: str, nuevo: str, yes: bool) -> int:
         # #562 — the `stars:` of the papers carry the NAME, which did not change; but the ficha is
         # `stars/<slug>.md`, so a `[[<slug>]]` IS a link to it and moves with it (measured: 63
         # broken wikilinks in a real vault when this branch skipped them).
-        tocadas = _reescribir_wikilinks(viejo, nuevo)
+        tocadas = cfg.rewrite_wikilinks(viejo, nuevo)
         n_links = len(tocadas)              # AUD-579: the moved ficha is not a rewritten wikilink
         _rewrite_note_pointers(cfg.STARS / f"{nuevo}.md", viejo, nuevo)      # #570: moved with its sidecar
         tocadas.append(cfg.STARS / f"{nuevo}.md")
@@ -708,7 +691,7 @@ def rename(viejo: str, nuevo: str, yes: bool) -> int:
     else:
         n_fm = sum(_renombrar_en_frontmatter(f, "thesis_links", viejo, nuevo)
                    for f in cfg.note_paths(cfg.PAPERS))
-        tocadas = _reescribir_wikilinks(viejo, nuevo)
+        tocadas = cfg.rewrite_wikilinks(viejo, nuevo)
         cfg.print_seguro(f"  → themes.yaml: {viejo!r} → {nuevo!r} · {n_fm} frontmatter(s) · "
                          f"{len(tocadas)} nota(s) con wikilinks reescritos")
         if mueve_nota:

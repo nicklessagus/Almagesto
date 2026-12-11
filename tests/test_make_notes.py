@@ -3303,7 +3303,7 @@ def test_vista_block_lleva_el_sujeto_en_el_encabezado(toy_vault):
     block = mn.vista_block("eps Eridani")
     assert block.startswith("## Vista — eps Eridani\n") and block.endswith("\n")
     assert "`eps Eridani`" in block, "la línea de estado nombra al sujeto, no sólo el encabezado"
-    assert mn.vista_block("s_index", theme=True).startswith("## Vista — s_index\n")
+    assert mn.vista_block("s_index").startswith("## Vista — s_index\n")
 
 
 def test_stub_de_estrella_declara_su_vista_y_su_seccion(toy_vault):
@@ -3810,7 +3810,7 @@ def test_sacar_pending_source_no_rompe_el_yaml_multilinea(toy_vault):
     assert fm["pdf"].endswith("2001Libro.pdf"), "y el `pdf` sí quedó linkeado"
 
 
-def test_no_escribe_si_el_frontmatter_quedaria_roto(toy_vault, capsys):
+def test_no_escribe_si_el_frontmatter_quedaria_roto(toy_vault, capsys, monkeypatch):
     """#244, la red decisiva: una operación no puede dejar la nota PEOR de lo que la encontró.
     Mismo principio que contar los pares antes y después en `apply_fixes` (#222)."""
     mn.write_web_paper_note("2002Otro", slug="ica", concept="ica", title="T",
@@ -3819,15 +3819,11 @@ def test_no_escribe_si_el_frontmatter_quedaria_roto(toy_vault, capsys):
     nota = cfg.PAPERS / "2002Otro.md"
     (cfg.PDFS / "ica").mkdir(parents=True, exist_ok=True)
     (cfg.PDFS / "ica" / "2002Otro.pdf").write_bytes(b"%PDF-1.4")
-    # se simula un borrado que rompería el YAML: `_drop_keys` mutado a la versión vieja
-    import make_notes
-    viejo = make_notes._drop_keys
-    make_notes._drop_keys = lambda head, pref: [ln for ln in head.split("\n")
-                                                if not ln.startswith(pref)] + ["  huerfana:"]
-    try:
-        assert mn.unpend_note(nota, "2002Otro", "ica") is False
-    finally:
-        make_notes._drop_keys = viejo
+    # se simula un borrado que rompería el YAML: el borrado mutado a la versión vieja
+    monkeypatch.setattr(cfg, "drop_fm_keys_from_block",
+                        lambda head, pref: [ln for ln in head.split("\n")
+                                            if not ln.startswith(pref)] + ["  huerfana:"])
+    assert mn.unpend_note(nota, "2002Otro", "ica") is False
     assert "NO se escribe" in capsys.readouterr().out
     assert read_fm(nota), "la nota quedó intacta"
 
@@ -5276,12 +5272,11 @@ def test_la_tabla_de_calidad_de_fulltext_CUBRE_su_vocabulario():
     no falta ninguno; el riesgo es futuro, y por eso el assert es de PARTICIÓN contra la constante
     y no una lista repetida acá.
 
-    Si alguno llegara a quedar fuera a propósito, va en `_FULLTEXT_QUALITY_FUERA` con su motivo,
-    igual que el `_SIN_TESTIGO` de `harvest_views` (D-43)."""
-    cubiertas, fuera = set(mn._FULLTEXT_QUALITY), set(mn._FULLTEXT_QUALITY_FUERA)
-    assert cubiertas | fuera == set(cfg.FULLTEXT_SOURCE_OK), (
+    El complemento vacío «para después» (`_FULLTEXT_QUALITY_FUERA`) salió en #675: si un valor
+    llegara a quedar fuera a propósito, se declara ese día, como el `_SIN_TESTIGO` de
+    `harvest_views` (D-43)."""
+    assert set(mn._FULLTEXT_QUALITY) == set(cfg.FULLTEXT_SOURCE_OK), (
         "un valor de `FULLTEXT_SOURCE_OK` sin calidad declarada valdría 0 y perdería el desempate")
-    assert not (cubiertas & fuera)
     assert min(mn._FULLTEXT_QUALITY.values()) > 0, (
         "una calidad de 0 no se distingue de «desconocido», que es el default")
 

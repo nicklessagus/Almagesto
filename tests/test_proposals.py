@@ -458,3 +458,11 @@ def test_la_huerfana_no_se_esconde_en_el_tope(toy_vault, monkeypatch):
     monkeypatch.setattr(pr, "MISSING_OWNERS_TOP", 0)
     filas = pr.unconfirmed_second_hand()[0]
     assert sum("huérfana" in f[2] for f in filas) == 2 and filas[-1][0].startswith("…"), filas
+
+
+def test_675_la_clave_del_dueno_pliega_como_el_resto_de_los_apellidos():
+    """#675 (D5) — la clave del dueño de segunda mano usa la MISMA forma que el lint y
+    `check_sources` (`cfg.fold_key`): `Hyv¨arinen` (pdftotext) y `Adalı` (letra que NFKD no
+    descompone) se juntaban por otra regla y no encontraban la nota de `Hyvärinen`/`Adali`."""
+    assert pr._owner_key("Hyv¨arinen", 2001) == pr._owner_key("Hyvärinen", 2001) == ("hyvarinen", "2001")
+    assert pr._owner_key("Adalı", 2009) == pr._owner_key("Adali", 2009)

@@ -21,11 +21,13 @@ eso el vacío se parametriza en vez de asumirse igual — si alguien los "unific
 
 AUD-276 (2026-09-04): el wrapper `check_retractions._mailto` se eliminó —era `cfg.get_mailto() or
 None` y nada más—, así que el gemelo de Crossref se lee desde el User-Agent que `_ua()` arma, que
-es donde el opt-in termina viajando.
+es donde el opt-in termina viajando. #675: salió también `openalex._mailto` (delegaba puro), y el
+gemelo de OpenAlex se lee del `mailto` de la URL que arma `_get`.
 """
 from __future__ import annotations
 
 import sys
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -47,7 +49,27 @@ def _mailto_crossref():
 
 
 def _mailto_openalex():
-    return openalex._mailto()
+    """OpenAlex's twin lost its `_mailto` wrapper too (#675): the opt-in is read inline in `_get`
+    and travels as the `mailto` query param. Read back from the URL that `_get` sends, as Crossref's
+    is read back from its User-Agent."""
+    urls = []
+
+    class _R:
+        status_code = 200
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {}
+
+    real = openalex.requests.get
+    openalex.requests.get = lambda url, **k: urls.append(url) or _R()
+    try:
+        openalex._get({})
+    finally:
+        openalex.requests.get = real
+    return urllib.parse.parse_qs(urllib.parse.urlsplit(urls[0]).query).get("mailto", [""])[0]
 
 
 class _Gemelo:

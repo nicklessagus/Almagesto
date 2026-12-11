@@ -12171,3 +12171,15 @@ def test_651_la_acota_sin_resolver_se_lista_y_bloquea_con_cierre(toy_vault, tmp_
     assert "régimen fotónico" in out[0][1] and "--resolver abc123:2017ApJ...846...59D=" in out[0][1]
     cat = lint.collect().por_clave("acota_abierta")
     assert cat.severidad == lint.SEV_CIERRE and cat.poblacion == "filas_condicion"
+
+
+def test_675_el_apellido_de_pdftotext_con_dieresis_suelta_no_se_reporta(tmp_path, monkeypatch):
+    """#675 (D5) — una sola forma de comparar apellidos (`cfg.fold_key`). `pdftotext` escribe
+    «Hyvärinen» como `Hyv¨arinen` (la diéresis suelta antes de la vocal): el lint la convertía en
+    `hyv arinen` y reportaba que la fuente no nombra a su propio autor citado."""
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "2012Propio.txt").write_text("as shown by Hyv¨arinen (1999) ...", encoding="utf-8")
+    monkeypatch.setattr(lint.cfg, "FULLTEXT", tmp_path)
+    monkeypatch.setattr(lint.cfg, "txt_slug", lambda stem, *a: "s")
+    fms = {"2012Propio": {"year": 2012}, "1999Hyv": {"year": 1999, "first_author": "Hyvärinen, A."}}
+    assert lint.check_comparative_view("2012Propio", [(6, "el método de [[1999Hyv]]")], fms) == []

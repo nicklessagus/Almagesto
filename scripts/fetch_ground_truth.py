@@ -27,15 +27,6 @@ from pathlib import Path
 import lib_config as cfg
 
 
-def _norm_id(s: str) -> str:
-    """Delegates to `cfg.norm_simbad_id`, the single implementation of the rule (#422).
-
-    SIMBAD writes `HD  40307` with variable spacing and prefixes the type (`V* HO Lib`); without
-    normalising both, every legitimate alias came out reported — and this was the OTHER half of the
-    same check, normalising on its own and differently."""
-    return cfg.norm_simbad_id(s)
-
-
 def simbad_identifiers(host: str) -> list | None:
     """Todos los identificadores que SIMBAD conoce para `host`, en su orden. `None` si no contestó.
 
@@ -94,9 +85,9 @@ def unresolved_aliases(host: str, aliases: list) -> list | None:
     if tabla is None or not len(tabla):
         return None
     col = tabla.colnames[0]
-    conocidos = {_norm_id(fila[col]) for fila in tabla}
-    conocidos.add(_norm_id(host))
-    return [a for a in cfg.as_list(aliases) if _norm_id(a) not in conocidos]
+    conocidos = {cfg.norm_simbad_id(fila[col]) for fila in tabla}
+    conocidos.add(cfg.norm_simbad_id(host))
+    return [a for a in cfg.as_list(aliases) if cfg.norm_simbad_id(a) not in conocidos]
 
 
 def _val(row, key, cotas=None):

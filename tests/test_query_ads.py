@@ -590,7 +590,7 @@ def test_fetch_bibcodes_marca_la_curacion(no_sleep, monkeypatch):
 
     @inv INV-60"""
     monkeypatch.setattr(qa, "query_ads",
-                        lambda q, rows=400, quiet_truncate=False, fq=qa.ASTRO_FQ:
+                        lambda q, rows=400, quiet_truncate=False, fq=cfg.ASTRO_FQ:
                         [rec("2019man....1M", relevant=False)])
     out = qa.fetch_bibcodes(["2019man....1M"], {"2019man....1M": "usuario"})
     assert out[0]["relevant"] is True
@@ -1896,7 +1896,7 @@ def test_la_exclusion_se_aplica_DESPUES_de_todos_los_caminos_de_entrada(monkeypa
 
 def test_la_segunda_pasada_no_pisa_extra_core(monkeypatch):
     """La otra mitad: correr de nuevo tiene que ser SEGURO. Quien está en `extra_core` ya tuvo su
-    decisión **anulada** en el registro (D-52), así que `excluidos_del_sujeto` no lo devuelve — y
+    decisión **anulada** en el registro (D-52), así que `cfg.dropped_from_subject` no lo devuelve — y
     una segunda pasada no puede volver a sacarlo."""
     monkeypatch.setattr(qa.cfg, "load_decisiones", lambda slug: {})   # anulada por extra_core
     recs = [{"bibcode": "1994Comon", "relevant": True, "via": "extra_core"}]
@@ -1904,11 +1904,14 @@ def test_la_segunda_pasada_no_pisa_extra_core(monkeypatch):
     assert recs[0]["relevant"] is True
 
 
-def test_excluidos_del_sujeto_solo_descartes(monkeypatch):
+def test_aplicar_excluidos_solo_descartes(monkeypatch):
+    """Sólo el DESCARTE del carril `sujeto` saca un core (`cfg.dropped_from_subject`; el delegador
+    `excluidos_del_sujeto` salió en #675): una decisión `aceptado` del mismo carril no."""
     monkeypatch.setattr(qa.cfg, "load_decisiones", lambda slug: {
         "A": {"decision": "descartado", "origen": "sujeto", "motivo": "m"},
         "B": {"decision": "aceptado", "origen": "sujeto", "motivo": "m"}})
-    assert set(qa.excluidos_del_sujeto("ica")) == {"A"}
+    recs = [{"bibcode": "A", "relevant": True}, {"bibcode": "B", "relevant": True}]
+    assert qa.aplicar_excluidos(recs, "ica") == ["A"]
 
 
 # ── #86 · un registro SIN abstract se juzga con menos información, y nada lo marca ───────────────
@@ -2224,7 +2227,7 @@ def test_el_sweep_dicta_un_snippet_que_el_framework_ACEPTA(toy_vault, capsys, mo
     recs = [{"bibcode": "2020ApJ...900....1X", "title": "T", "year": 2020, "citation_count": 5,
              "abstract": "", "facets": [], "relevant": False}]
     monkeypatch.setattr(qa, "sweep_records", lambda *a, **k: recs, raising=False)
-    texto = qa.extra_core_snippet(recs)
+    texto = cfg.extra_core_snippet(recs)
     # #623 — el usuario llena el `motivo`: el `<…>` sin completar aborta (no es un motivo)
     bloque = yaml.safe_load(texto.replace(qa.cfg.EXTRA_CORE_MOTIVO_PLACEHOLDER, "es core"))
     assert isinstance(bloque, dict) and isinstance(bloque["extra_core"], list)

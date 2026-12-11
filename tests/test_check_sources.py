@@ -41,13 +41,6 @@ def test_declared_family_saca_el_primer_apellido(author, esperado):
     assert cs.declared_family(author) == esperado
 
 
-def test_norm_tira_la_dieresis_suelta_de_pdftotext():
-    """Medido: `pdftotext` rinde «Hyvärinen» como `Hyv¨arinen` (diéresis suelta), y con ella el
-    apellido «no estaba» en 6 de 7 primeras páginas del mismo autor."""
-    assert cs.norm("Hyv¨arinen") == cs.norm("Hyvärinen") == "hyvarinen"
-    assert cs.norm("Crame/spl acute/r-Rao") == "crame spl acute r rao"
-
-
 # ── Crossref ─────────────────────────────────────────────────────────────────────────────────────
 
 def test_crossref_meta_lee_primer_autor_anio_y_titulo():
@@ -73,7 +66,6 @@ def test_el_anio_de_la_CITA_es_el_de_IMPRENTA_no_el_de_issued():
     assert cs.compare_crossref({**decl, "year": 2008}, meta) == ("ok", ""), "el año de la cita"
     assert cs.compare_crossref({**decl, "year": 2007}, meta) == ("ok", ""), "y el online también"
     assert cs.compare_crossref({**decl, "year": 2010}, meta)[0] == "anio", "el que no es ninguno, sí"
-    assert cs.crossref_years(msg) == cfg.crossref_years(msg), "una sola implementación (#414)"
 
 
 def test_el_caso_del_issue_da_autor_falso():

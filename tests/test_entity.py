@@ -373,19 +373,6 @@ def test_rename_de_tema_SI_mueve_las_capas_que_no_son_la_nota(toy_vault):
 
 # ── Auditoría 2026-09-04 · tests rojos (xfail estricto) ─────────────────────────────────────────
 
-# AUD-218 — cerrado en la pasada de fix de la auditoría 2026-09-04
-def test_AUD218_rename_reescribe_los_wikilinks_con_ancla(toy_vault):
-    """AUD-218 — la regex de `entity._reescribir_wikilinks` acepta sólo `|` o `]]` tras el stem; el
-    fix de AUD-168 (INV-84) se aplicó a `make_notes._wikilink_re` y no a su gemela."""
-    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
-    f = cfg.PAPERS / "2020G.md"
-    f.write_text("---\nbibcode: 2020G\n---\n\nVer [[gp_viejo#Régimen]] y [[gp_viejo^blk]] y [[gp_viejo]].\n",
-                 encoding="utf-8")
-    entity._reescribir_wikilinks("gp_viejo", "gp_nuevo")
-    txt = f.read_text(encoding="utf-8")
-    assert "[[gp_viejo" not in txt, txt
-
-
 # ── #561 — the curated YAML keeps its comments and its line wrapping ─────────────────────────────
 
 THEMES_COMENTADO = """\

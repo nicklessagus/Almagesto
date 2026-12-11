@@ -101,7 +101,10 @@ def _escritores_candidatos() -> set:
                 nombres = {getattr(c.func, "attr", getattr(c.func, "id", "")) for c in llamadas}
                 json_dumps = any(isinstance(c.func, ast.Attribute) and c.func.attr == "dumps"
                                  and getattr(c.func.value, "id", "") == "json" for c in llamadas)
-                extraccion = any(isinstance(n, ast.Attribute) and n.attr == "EXTRACCION"
+                # #675 — `iter_extractions` is the one walk of the directory: reading through it
+                # IS touching `cfg.EXTRACCION`, or the net loses who moved into the helper.
+                extraccion = any(isinstance(n, ast.Attribute)
+                                 and n.attr in ("EXTRACCION", "iter_extractions")
                                  for n in ast.walk(fn))
                 if nombres & _ESCRITURAS and (json_dumps or extraccion):
                     out.add(f"{f.stem}.{fn.name}")

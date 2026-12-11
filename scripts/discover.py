@@ -43,7 +43,6 @@ discovery run to the versioned registry — see `_preview_theme`):
 from __future__ import annotations
 
 import argparse
-import pathlib
 import sys
 import time
 import urllib.parse
@@ -152,7 +151,7 @@ def only_from(records: list, backend: str) -> list:
 def topics(query: str, rows: int = 5) -> list[dict]:
     """OpenAlex topic taxonomy search → `[{id, name, works_count}, …]`, best match first."""
     url = f"{TOPICS_API}?" + urllib.parse.urlencode(
-        {"search": query, "per-page": rows, "mailto": oa._mailto()})
+        {"search": query, "per-page": rows, "mailto": cfg.get_mailto()})
     d = _json(url)
     return [{"id": (r.get("id") or "").rsplit("/", 1)[-1],
              "name": r.get("display_name"),
@@ -225,7 +224,7 @@ def _term_universe(term: str) -> int | None:
     One cheap call that answers whether the topic filter is doing any work for THIS term. `None`
     means the count could not be taken — the caller must then filter, which is the known mode."""
     url = oa.API + "?" + urllib.parse.urlencode(
-        {"filter": f"title_and_abstract.search:{term}", "per-page": 1, "mailto": oa._mailto()})
+        {"filter": f"title_and_abstract.search:{term}", "per-page": 1, "mailto": cfg.get_mailto()})
     try:
         d = _json(url)
     except Exception as e:                                      # noqa: BLE001 — declarado
@@ -297,7 +296,7 @@ def seed_terms(topic_id: str | None, terms: list, rows_por_termino: int = 200) -
             url = oa.API + "?" + urllib.parse.urlencode(
                 {"filter": f, "sort": "cited_by_count:desc",
                  "per-page": min(rows_por_termino - traidos, SLICE_PER_PAGE),
-                 "cursor": cursor, "mailto": oa._mailto()})
+                 "cursor": cursor, "mailto": cfg.get_mailto()})
             try:
                 d = _json(url)
             except Exception as e:                              # noqa: BLE001 — declarado
@@ -338,7 +337,7 @@ def seed(topic_id: str, rows: int = 25, min_citas: int | None = None) -> list[di
     because it matches secondary topic assignments too. This is a seed for triage, not a corpus."""
     url = oa.API + "?" + urllib.parse.urlencode(
         {"filter": f"topics.id:{topic_id}", "sort": "cited_by_count:desc",
-         "per-page": min(rows, 200), "mailto": oa._mailto()})
+         "per-page": min(rows, 200), "mailto": cfg.get_mailto()})
     d = _json(url)
     recs = [oa.to_record(w) for w in d.get("results", [])]
     for r in recs:                      # provenance stamped at the source, so the preview cannot lie
@@ -416,7 +415,7 @@ def hydrate(openalex_ids: list, rows: int = 50) -> list[dict]:
     for i in range(0, len(openalex_ids), 50):
         lote = [x.rsplit("/", 1)[-1] for x in openalex_ids[i:i + 50]]
         url = oa.API + "?" + urllib.parse.urlencode(
-            {"filter": "openalex_id:" + "|".join(lote), "per-page": 50, "mailto": oa._mailto()})
+            {"filter": "openalex_id:" + "|".join(lote), "per-page": 50, "mailto": cfg.get_mailto()})
         try:
             d = _json(url)
         except Exception as e:                                  # noqa: BLE001 — declared, not swallowed
@@ -605,7 +604,7 @@ def iter_pdf_candidates(doi: str | None, title: str | None = None):
     # 1. OpenAlex: ya lo tenemos consultado en la cascada, y trae la ubicación OA si existe
     try:
         d = _json(oa.API + "/doi:" + urllib.parse.quote(doi) + "?" +
-                  urllib.parse.urlencode({"mailto": oa._mailto()}))
+                  urllib.parse.urlencode({"mailto": cfg.get_mailto()}))
         loc = d.get("best_oa_location") or {}
         # #313 — el título sale de acá cuando el llamador no lo pasó: los tres call-sites tienen el
         # DOI a mano y no siempre el título, y sin título la rama de arXiv no puede correr (la
@@ -618,7 +617,7 @@ def iter_pdf_candidates(doi: str | None, title: str | None = None):
     # 2. Unpaywall: mismo universo de depósitos, distinta resolución de OA locations
     try:
         d = requests.get(UNPAYWALL + urllib.parse.quote(doi) + "?" +
-                         urllib.parse.urlencode({"email": oa._mailto()}), timeout=TIMEOUT).json()  # Unpaywall: otro servicio
+                         urllib.parse.urlencode({"email": cfg.get_mailto()}), timeout=TIMEOUT).json()  # Unpaywall: otro servicio
         loc = d.get("best_oa_location") or {}
         if loc.get("url_for_pdf"):
             yield loc["url_for_pdf"], "Unpaywall", _oa_source(loc)
@@ -740,11 +739,10 @@ def _theme_anchor(slug: str, concept: str | None = None) -> tuple[list, int]:
 
     The second return value is what makes the CLI able to tell «the theme has no papers here» from
     «it has papers and none carries a DOI» — two different next steps."""
-    import glob
     nombres = {n for n in (concept, slug) if n}
     fuera, del_tema = [], 0
-    for f in sorted(glob.glob(str(cfg.PAPERS / "*.md"))):
-        fm = cfg.split_fm(pathlib.Path(f).read_text(encoding="utf-8"))
+    for f in cfg.note_paths(cfg.PAPERS):
+        fm = cfg.split_fm(f.read_text(encoding="utf-8"))
         if not nombres & set(fm.get("thesis_links") or []):
             continue
         del_tema += 1

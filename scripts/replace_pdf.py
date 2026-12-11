@@ -64,7 +64,7 @@ def pdf_copies(bibcode: str) -> list:
     writing. Measured: 2 of the 11 papers replaced lived under two slugs each — counting slugs of
     the PDF; the `.txt` lives in MORE slugs (D-18), and that side is `cfg.bibcode_slugs` (#448)."""
     stem = cfg.note_stem(bibcode)
-    return sorted(cfg.PDFS.glob(f"*/{stem}.pdf")) if cfg.PDFS.exists() else []
+    return cfg.copies(cfg.PDFS, stem, "pdf")
 
 
 def first_pages_text(pdf: Path) -> str:
@@ -249,15 +249,13 @@ def stamp_depagination(bibcode: str, sha_viejo: str, sha_nuevo: str, motivo: str
     # ⛔ AUD-422 · la identidad es el `bibcode` de ADENTRO (#374), con la misma regla que
     # `repaginate.open_extractions`: el glob por prefijo `*/{stem}*.json` marcaba también la
     # extracción de OTRO paper cuyo stem extiende éste (`2011Naika` al reemplazar `2011Naik`).
-    for f in sorted(cfg.EXTRACCION.glob("*/*.json")) if cfg.EXTRACCION.exists() else []:
+    for f, data in cfg.iter_extractions():
         propio = f.stem.split("__")[0] == stem
-        try:
-            data = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        if data is None:
             if propio:
                 cfg.print_seguro(f"  ⚠ {f}: no se pudo leer como JSON — marcala a mano")
             continue
-        if not isinstance(data, dict) or not (propio or cfg.extraction_identity(data) == bibcode):
+        if not (propio or cfg.extraction_identity(data) == bibcode):
             continue
         # @inv INV-160
         previa = data.get("_paginacion")

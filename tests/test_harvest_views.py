@@ -55,7 +55,7 @@ def sembrar(toy_vault, data=None, *, stem=BIB, fm_extra=None, body=None):
     # cosechador decide si la vista sigue sin leer, y un doble a ojo escondería la diferencia
     # (red #3 del repo).
     return mk_note(toy_vault.PAPERS, stem, fm,
-                   body if body is not None else mn.vista_block("Estrella Test", theme=False))
+                   body if body is not None else mn.vista_block("Estrella Test"))
 
 
 def test_upsert_section_REHUSA_si_la_seccion_traga_algo_ajeno(toy_vault, capsys):
@@ -582,8 +582,7 @@ def test_569_el_abstract_placeholder_se_sigue_rellenando(toy_vault):
     #569 no lo vuelve permanente."""
     _con_pdf(toy_vault)
     dest = sembrar(toy_vault, extraccion(abstract="The real abstract."),
-                   body="## Abstract\n_(no disponible)_\n\n" + mn.vista_block("Estrella Test",
-                                                                              theme=False))
+                   body="## Abstract\n_(no disponible)_\n\n" + mn.vista_block("Estrella Test"))
     assert hv.stamp_reading_aids(dest, {"abstract": "The real abstract."})
     assert "The real abstract." in dest.read_text(encoding="utf-8")
 
@@ -717,7 +716,7 @@ def test_el_abstract_verbatim_se_estampa_SOLO_si_la_nota_no_lo_tiene(toy_vault):
 def test_no_pisa_el_abstract_del_catalogo(toy_vault):
     _con_pdf(toy_vault)
     dest = sembrar(toy_vault, extraccion(abstract="Transcripción del modelo."),
-                   body="## Abstract\nVerbatim de ADS.\n\n" + mn.vista_block("Estrella Test", theme=False))
+                   body="## Abstract\nVerbatim de ADS.\n\n" + mn.vista_block("Estrella Test"))
     hv.harvest("test_star")
     texto = dest.read_text(encoding="utf-8")
     assert "Verbatim de ADS." in texto
@@ -731,7 +730,7 @@ def test_el_abstract_se_rellena_tambien_sobre_el_placeholder(toy_vault):
     por lleno y no lo tocaría nunca."""
     _con_pdf(toy_vault)
     dest = sembrar(toy_vault, extraccion(abstract="Del PDF."),
-                   body="## Abstract\n_(no disponible)_\n\n" + mn.vista_block("Estrella Test", theme=False))
+                   body="## Abstract\n_(no disponible)_\n\n" + mn.vista_block("Estrella Test"))
     hv.harvest("test_star")
     texto = dest.read_text(encoding="utf-8")
     assert "Del PDF." in texto
@@ -798,7 +797,7 @@ def test_la_vista_escrita_deja_linea_en_blanco_antes_de_la_seccion_siguiente(toy
     párrafo sí se parsea como encabezado— pero el arreglo es el mismo y no tener los dos sitios
     iguales es cómo la comprensión se pierde en el siguiente call site (cf. #222, #214, INV-98).
     """
-    dest = sembrar(toy_vault, body=mn.vista_block("Estrella Test", False)
+    dest = sembrar(toy_vault, body=mn.vista_block("Estrella Test")
                    + "\n## Verificación de citas (2020-01-01)\n\ntabla\n")
     hv.harvest("test_star")
     texto = dest.read_text(encoding="utf-8")
@@ -816,7 +815,7 @@ def test_el_abstract_transcrito_dice_que_lo_transcribio_el_modelo(toy_vault):
     contradecía a sí misma a la vista."""
     dest = sembrar(toy_vault, extraccion(abstract="Texto del abstract, transcrito."),
                    fm_extra={"sin_abstract": True},
-                   body="## Abstract\n_(no disponible)_\n\n" + mn.vista_block("Estrella Test", False))
+                   body="## Abstract\n_(no disponible)_\n\n" + mn.vista_block("Estrella Test"))
     hv.harvest("test_star")
     texto = dest.read_text(encoding="utf-8")
     assert "Texto del abstract, transcrito." in texto
@@ -1347,7 +1346,7 @@ def test_la_sub_seccion_de_lente_no_pisa_la_vista_del_sujeto(tmp_path):
     de la primera queda intacta."""
     dest = _nota_con_vista(tmp_path, [{"sujeto": "tau Cet", "tipo": "star"}])
     cuerpo = hv.render_view("tau Cet", {"enfasis": "ruido", "aporte": "lo nuevo"})
-    assert hv.write_view_section(dest, "tau Cet", cuerpo, theme=False, enfasis="ruido") is True
+    assert hv.write_view_section(dest, "tau Cet", cuerpo, enfasis="ruido") is True
     texto = dest.read_text(encoding="utf-8")
     assert "texto viejo" in texto, "la lectura anterior no se toca"
     assert "### Lente — ruido" in texto and texto.count("## Vista — tau Cet") == 1
@@ -1357,9 +1356,9 @@ def test_la_sub_seccion_con_prosa_tampoco_se_pisa(tmp_path, capsys):
     """Misma regla que la sección entera, un nivel abajo: sus anclas cuelgan del texto exacto."""
     dest = _nota_con_vista(tmp_path, [{"sujeto": "tau Cet", "tipo": "star"}])
     cuerpo = hv.render_view("tau Cet", {"enfasis": "ruido", "aporte": "primera"})
-    hv.write_view_section(dest, "tau Cet", cuerpo, theme=False, enfasis="ruido")
+    hv.write_view_section(dest, "tau Cet", cuerpo, enfasis="ruido")
     otro = hv.render_view("tau Cet", {"enfasis": "ruido", "aporte": "segunda"})
-    assert hv.write_view_section(dest, "tau Cet", otro, theme=False, enfasis="ruido") is False
+    assert hv.write_view_section(dest, "tau Cet", otro, enfasis="ruido") is False
     assert "NO se pisa" in capsys.readouterr().out
     assert "primera" in dest.read_text(encoding="utf-8")
 
@@ -2243,7 +2242,7 @@ def test_write_view_section_escribe_ica_sin_tocar_ica_ruido(tmp_path):
     dest = tmp_path / "2014ISPM...31...18A.md"
     dest.write_text("---\nbibcode: x\n---\n# X\n\n## Vista — ica-ruido\n\nprosa redactada\n",
                     encoding="utf-8")
-    assert hv.write_view_section(dest, "ica", "## Vista — ica\n\nnueva\n", theme=True) is True
+    assert hv.write_view_section(dest, "ica", "## Vista — ica\n\nnueva\n") is True
     t = dest.read_text(encoding="utf-8")
     assert "prosa redactada" in t and "## Vista — ica\n\nnueva" in t
 
@@ -2350,7 +2349,7 @@ def test_600_las_ayudas_de_lectura_tampoco_re_escriben_lo_REFUTADO(toy_vault, ca
     data = extraccion(conclusiones="usa una grilla aleatoria", conclusiones_es="otra cosa",
                       _refutado=[{"texto": "grilla aleatoria", "por": "x.verif#abc",
                                   "motivo": "adaptativa", "fecha": "2026-09-24"}])
-    body = mn.vista_block("Estrella Test", theme=False)
+    body = mn.vista_block("Estrella Test")
     if force:
         body += "\n## Conclusiones\nusa una grilla adaptativa\n"
     dest = sembrar(toy_vault, data, body=body)
@@ -2621,7 +2620,7 @@ def test_581_la_lectura_cierra_el_no_vista_de_su_sujeto_y_pisa_su_linea_de_estad
     f = cfg.PAPERS / "2020nv.....1N.md"
     f.write_text("---\nbibcode: 2020nv.....1N\nvistas:\n- sujeto: ica\n  tipo: theme\nno_vista:\n"
                  "- sujeto: ica\n  motivo: por título\n- sujeto: pca\n  motivo: roll-up\ngenerator: g\n---\n\n"
-                 + mn.vista_block("ica", True, motivo="por título"), encoding="utf-8")
+                 + mn.vista_block("ica", motivo="por título"), encoding="utf-8")
     # la lectura de un sujeto SIN escotilla no reescribe el bloque `no_vista` (ni lo mueve)
     hv.upsert_view(f, {"sujeto": "otro", "tipo": "theme", "fecha": "2026-10-11"})
     assert "roll-up\ngenerator: g\n---" in f.read_text(encoding="utf-8")
@@ -2630,9 +2629,9 @@ def test_581_la_lectura_cierra_el_no_vista_de_su_sujeto_y_pisa_su_linea_de_estad
     assert fm["no_vista"] == [{"sujeto": "pca", "motivo": "roll-up"}]
     assert cfg.load_no_vista(fm, entry="x"), "y la nota vuelve a ser legible"
     assert "por título" in capsys.readouterr().out, "el motivo que se saca se dice"
-    assert hv.write_view_section(f, "ica", "## Vista — ica\n\nlectura\n", theme=True)
+    assert hv.write_view_section(f, "ica", "## Vista — ica\n\nlectura\n")
     assert "No leído desde" not in f.read_text(encoding="utf-8")
-    assert not hv.write_view_section(f, "ica", "## Vista — ica\n\notra\n", theme=True), \
+    assert not hv.write_view_section(f, "ica", "## Vista — ica\n\notra\n"), \
         "la prosa redactada sigue sin pisarse"
     # sin fecha (p. ej. `--restamp-lente`) no es una lectura: no toca la escotilla
     hv.upsert_view(f, {"sujeto": "pca", "tipo": "theme", "lente": ["x"]})
@@ -2640,3 +2639,27 @@ def test_581_la_lectura_cierra_el_no_vista_de_su_sujeto_y_pisa_su_linea_de_estad
     # el último sale con la clave entera
     hv.upsert_view(f, {"sujeto": "pca", "tipo": "theme", "fecha": "2026-10-11"})
     assert "no_vista" not in read_fm(f)
+
+
+def test_675_la_extraccion_SIN_bibcode_se_declara_y_no_se_adivina_por_el_nombre(toy_vault, capsys):
+    """  @inv INV-103
+    #675 (D4, #374) — la identidad de una extracción es el `bibcode` de ADENTRO. Los dos
+    re-estampadores la tomaban del nombre del archivo cuando faltaba (`data.get("bibcode") or
+    j.stem`): la extracción sin `bibcode` guardada como `<bib>.json` re-estampaba la nota de ese
+    bib y proponía sobre ella."""
+    _con_txt(toy_vault, "sin el simbolo")
+    _con_pdf(toy_vault)
+    d = extraccion()
+    d["salvedades"] = ["la Fig. 3 es difícil de leer"]
+    dest = sembrar(toy_vault, d)
+    hv.harvest("test_star")
+    antes = dest.read_text(encoding="utf-8")
+    d.pop("bibcode")
+    d["salvedades"] = [{"tipo": "txt_pierde", "cadena": "ζ"}, "la Fig. 3 es difícil de leer",
+                       "El PDF en disco es el PREPRINT de arXiv (marca al margen)."]
+    (cfg.EXTRACCION / "test_star" / f"{BIB}.json").write_text(json.dumps(d), encoding="utf-8")
+    r = hv.restamp_salvedades("test_star")
+    assert r["tocadas"] == [] and dest.read_text(encoding="utf-8") == antes
+    assert [m for _b, m in r["sin_bloque"] if "no declara `bibcode`" in m], r["sin_bloque"]
+    assert hv.propose_pdf_leido("test_star") == []
+    assert "no declara `bibcode`" in capsys.readouterr().out

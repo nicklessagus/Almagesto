@@ -20,7 +20,7 @@
 #     deja de ser ratchet y se vuelve decorativo (la lección de AUD-07).
 #   - el techo NUNCA se sube. Si un símbolo nuevo lo necesita, el símbolo está mal nombrado.
 medido_en: "2026-08-27"
-techo: 38   # ocurrencias `archivo::símbolo`; `conocidos` son 38 NOMBRES (#625: −1 escritor duplicado)
+techo: 35   # ocurrencias `archivo::símbolo`; `conocidos` son 36 NOMBRES (#675: −1 delegador, −2 reescritores duplicados)
             # (tres viven en más de un archivo: `_listify_curado` en tres,
             #  y por eso los dos números no coinciden).
 
@@ -38,7 +38,6 @@ conocidos:
   - _listify_curado             # check_retractions.py
   - _campo_de                   # entity.py
   - _quitar_del_frontmatter     # entity.py
-  - _reescribir_wikilinks       # entity.py
   - buscar                      # entity.py
   - nota_de                     # entity.py
   - notas_del_slug              # entity.py
@@ -64,7 +63,6 @@ conocidos:
   - archivos_del_diff           # mutar.py
   - mutar_archivo               # mutar.py
   - aplicar_excluidos           # query_ads.py
-  - excluidos_del_sujeto        # query_ads.py
   - puertas_abiertas            # query_ads.py
   - aplicar_ground_truth        # sweep_external.py
   - _simbolo_de                 # trace_invariants.py

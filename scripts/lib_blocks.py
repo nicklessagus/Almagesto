@@ -60,7 +60,6 @@ _CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")   # un `|` que no venga escapado
 # wikilink real dejaba de contar como entrante y su destino se reportaba **huérfano** — categoría
 # BLOQUEANTE — con un mensaje que nombraba un target inservible.
 LINK_RE = cfg.LINK_RE                   # ONE definition (AUD-278)
-BIBCODE_RE = cfg.BIBCODE_LIKE_RE        # ONE heuristic (AUD-277)
 _WS_RE = re.compile(r"\s+")
 _BULLET_RE = re.compile(r"^(?:[-*+]|\d+\.)\s+")
 _SEP_ROW_RE = cfg.SEP_ROW_RE            # `|---|---|` — estructura, no contenido (AUD-278)
@@ -588,7 +587,7 @@ def _bibcodes(text: str) -> list[str]:
     vistos, out = set(), []
     for t in LINK_RE.findall(text):
         t = t.strip()
-        if BIBCODE_RE.match(t) and t not in vistos:
+        if cfg.BIBCODE_LIKE_RE.match(t) and t not in vistos:   # ONE heuristic (AUD-277)
             vistos.add(t)
             out.append(t)
     return out

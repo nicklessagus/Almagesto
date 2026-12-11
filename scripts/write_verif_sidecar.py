@@ -744,12 +744,8 @@ def refute_extraction(note: Path, address: str, texto: str, motivo: str,
     por = f"{note.stem}.verif#{ancla}"
     tocadas, ya = [], []
     # @inv INV-160
-    for f in sorted(cfg.EXTRACCION.glob("*/*.json")) if cfg.EXTRACCION.exists() else []:
-        try:
-            data = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(data, dict) or cfg.extraction_identity(data) != fila.bibcode:
+    for f, data in cfg.iter_extractions():
+        if data is None or cfg.extraction_identity(data) != fila.bibcode:
             continue
         sonda = {cfg.REFUTED_MARK: [{"texto": texto}]}
         campos = [ruta for ruta, v in _json_strings(data)

@@ -92,7 +92,7 @@ def test_classify_sin_bloque_no_devuelve_un_cero_inventado(tmp_path):
 def test_by_source_agrupa_por_bibcode(tmp_path):
     """El fan-out es **un agente por fuente** (#100): el agrupamiento es lo que lo hace posible."""
     r = _clasificar(tmp_path, _nota_con_anclas().split("## Verificación de citas")[0])
-    grupos = rs._by_source(r["sin_fila"])
+    grupos = rs.by_source(r["sin_fila"])
     assert sorted(grupos) == ["2020aaa...1..1A", "2021bbb...2..2B"]
     assert all(len(v) == 1 for v in grupos.values())
 

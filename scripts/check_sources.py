@@ -43,7 +43,6 @@ import re
 import shutil
 import subprocess
 import sys
-import unicodedata
 from pathlib import Path
 
 import lib_config as cfg
@@ -53,27 +52,13 @@ VEREDICTOS = ("ok", "autor", "anio", "titulo", "no-evaluable")
 _SPLIT_AUTHORS = re.compile(r",|&|;|\band\b|\bet al\b|\by\b", re.I)
 
 
-def norm(s) -> str:
-    """Comparison form: accents stripped, casefolded, non-alphanumerics collapsed to one space.
-
-    Combining marks AND standalone modifier symbols go: `pdftotext` renders «Hyvärinen» as
-    `Hyv¨arinen` (a bare diaeresis before the vowel), measured on 6 of 7 first pages of one
-    author, and the surname was reported missing from every one of them."""
-    t = "".join(ch for ch in str(s or "") if unicodedata.category(ch) != "Sk")   # `¨` suelto
-    t = unicodedata.normalize("NFKD", t)
-    t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
-    t = t.encode("ascii", "ignore").decode()
-    t = re.sub(r"(?<=[A-Za-z])(?=\d)", " ", t)          # `Herrero1`: el superindice de afiliacion
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", t.casefold()).split())
-
-
 def family_match(declared_author, found_family) -> bool:
     """Does the declared author name the same surname Crossref/the page gives? Compound surnames
     (`Le Bihan`, `van der Baan`, `Gomez-Herrero`) compare with spaces collapsed, and a declared
     LAST token (`Bihan`) matches a compound found surname: the last token alone was blocking
     correct entries (measured by the instance with the module, not among its 52 sources)."""
-    nd, nf = norm(declared_family(declared_author)), norm(found_family)
-    nd_full = norm(_SPLIT_AUTHORS.split(str(declared_author or ""), maxsplit=1)[0])
+    nd, nf = cfg.fold_key(declared_family(declared_author)), cfg.fold_key(found_family)
+    nd_full = cfg.fold_key(_SPLIT_AUTHORS.split(str(declared_author or ""), maxsplit=1)[0])
     if not nd or not nf:
         return False
     return nd == nf or nd_full.replace(" ", "") == nf.replace(" ", "") or nd == nf.split()[-1]
@@ -83,7 +68,7 @@ def declared_family(author) -> str:
     """The first author's SURNAME from a hand-written `author` field, normalised. Accepts
     `Hyvärinen, A.`, `Pendse et al.`, `Rasmussen & Williams`, `Gautam V. Pendse`."""
     apellido = cfg.author_surname(author).split()      # #612: one extraction for every reader
-    return norm(apellido[-1]) if apellido else ""
+    return cfg.fold_key(apellido[-1]) if apellido else ""
 
 
 def declared_of(item: dict) -> dict:
@@ -133,15 +118,10 @@ def crossref_meta(msg: dict) -> dict:
     autores = [cfg.as_map(a) for a in cfg.as_list(msg.get("author"))]
     primero = next((a for a in autores if str(a.get("sequence") or "") == "first"),
                    autores[0] if autores else {})
-    años = crossref_years(msg)
+    años = cfg.crossref_years(msg)
     titulo = cfg.as_list(msg.get("title"))
     return {"family": str(primero.get("family") or ""), "year": años[0] if años else None,
             "years": años, "title": str(titulo[0]) if titulo else ""}
-
-
-def crossref_years(msg: dict) -> list:
-    """Delegates to `cfg.crossref_years`, the single implementation of the rule (#414)."""
-    return cfg.crossref_years(msg)
 
 
 def compare_crossref(declared: dict, found: dict, fuente: str = "Crossref") -> tuple[str, str]:
@@ -156,7 +136,8 @@ def compare_crossref(declared: dict, found: dict, fuente: str = "Crossref") -> t
     if declared.get("year") and años and declared["year"] not in años:
         return "anio", (f"declarado {declared['year']}, {fuente} dice "
                         f"{' / '.join(str(y) for y in años)}")
-    if declared.get("title") and found.get("title") and norm(declared["title"]) != norm(found["title"]):
+    if declared.get("title") and found.get("title") \
+            and cfg.fold_key(declared["title"]) != cfg.fold_key(found["title"]):
         return "titulo", f"declarado «{declared['title']}», {fuente} dice «{found['title']}»"
     return "ok", ""
 
@@ -221,10 +202,10 @@ def bib_match(item: dict, entries: list) -> dict | None:
         for e in entries:
             if nombre in str(e.get("file") or ""):
                 return e
-    titulo = norm(item.get("title"))
+    titulo = cfg.fold_key(item.get("title"))
     if titulo:
         for e in entries:
-            if norm(e.get("title")) == titulo:
+            if cfg.fold_key(e.get("title")) == titulo:
                 return e
     return None
 
@@ -257,7 +238,7 @@ def web_snapshot(item: dict, slug: str) -> str | None:
 def compare_pdf(declared: dict, page: str, donde: str = "la primera página del PDF") -> tuple[str, str]:
     """Verdict of declared-vs-a-page of text (PDF first page, or the head of a web snapshot): the
     surname and the year must be ON it. Weak evidence: never blocks (see the lint)."""
-    texto = norm(page)
+    texto = cfg.fold_key(page)
     if not texto.strip():
         return "no-evaluable", f"{donde} no tiene texto (¿escaneo sin OCR?)"
     import extract_fulltext
@@ -267,7 +248,8 @@ def compare_pdf(declared: dict, page: str, donde: str = "la primera página del 
         # ToUnicode) and the rail said «the surname is missing». Illegible is not evaluable.
         return "no-evaluable", f"{donde} ilegible ({motivo}) — abrila a ojo"
     fam = declared_family(declared.get("author"))
-    fam_full = norm(_SPLIT_AUTHORS.split(str(declared.get("author") or ""), maxsplit=1)[0]).replace(" ", "")
+    fam_full = cfg.fold_key(_SPLIT_AUTHORS.split(str(declared.get("author") or ""),
+                                                maxsplit=1)[0]).replace(" ", "")
     if fam and not re.search(rf"\b{re.escape(fam)}\b", texto) and fam_full not in texto.replace(" ", ""):
         return "autor", f"declarado «{declared['author']}» y el apellido no está en {donde}"
     if declared.get("year") and not re.search(rf"\b{declared['year']}\b", texto):

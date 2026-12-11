@@ -41,14 +41,6 @@ def _query(get, q: str, rows: int) -> list:
     return ((r.json() or {}).get("response") or {}).get("docs") or []
 
 
-def _family(nombre: str) -> str:
-    """Family name out of `Mayor, Michel` or `Michel Mayor` (same rule as `fetch_bibtex._family`)."""
-    nombre = str(nombre or "").strip()
-    if "," in nombre:
-        return nombre.split(",", 1)[0].strip()
-    return nombre.split()[-1] if nombre.split() else ""
-
-
 def _matches(doc: dict, titulo: str, familia: str, year) -> bool:
     """EXACT normalised title + first author's family name + year ±1 (when both years exist)."""
     titulos = doc.get("title_s") or []
@@ -70,7 +62,7 @@ def find(get, doi=None, title=None, first_author=None, year=None) -> tuple:
     etapas, hechas = [], []
     if (doi := str(doi or "").strip()):
         etapas.append(("por DOI", f'doiId_s:"{doi}"', 5, None))
-    titulo, familia = str(title or "").strip(), _family(first_author)
+    titulo, familia = str(title or "").strip(), cfg.author_surname(first_author)
     if titulo and familia:
         frase = titulo.replace('"', " ")
         etapas.append(("por título exacto + autor + año", f'title_t:"{frase}"', 20,

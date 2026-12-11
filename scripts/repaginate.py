@@ -136,16 +136,13 @@ def pending() -> list:
     """`[(path, data)]` — the extractions whose pagination debt is still OPEN (#494), including the
     loose locators of a pre-#534 closure (#535).
 
-    The same six-line walk as the lint's category, and not its result, because the writer needs the
-    PATH: `_extraction_index` keys by bibcode and drops where each one lives."""
+    The same walk as the lint's category (`cfg.iter_extractions`), and not its result, because the
+    writer needs the PATH: `_extraction_index` keys by bibcode and drops where each one lives."""
     out = []
-    for f in sorted(cfg.EXTRACCION.glob("*/*.json")) if cfg.EXTRACCION.exists() else []:
-        try:
-            data = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue                      # el JSON ilegible tiene su propio detector
-        if isinstance(data, dict) and (any(cfg.as_map(data.get(m))
-                                           for m in cfg.PAGINATION_OPEN_MARKS) or loose_debt(data)):
+    for f, data in cfg.iter_extractions():
+        # el JSON ilegible (`None`) tiene su propio detector
+        if data is not None and (any(cfg.as_map(data.get(m)) for m in cfg.PAGINATION_OPEN_MARKS)
+                                 or loose_debt(data)):
             out.append((f, data))
     return out
 

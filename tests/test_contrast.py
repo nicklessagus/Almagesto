@@ -352,7 +352,6 @@ def test_PARIDAD_con_el_lint_sobre_el_mismo_insumo(toy_vault, capsys):
     detectaba, y comparar constantes no habría cazado la divergencia de orden que produjo el falso
     positivo."""
     import lint as lt
-    assert lt.CITA_PREFIJO is cfg.CITA_PREFIJO
     BOILER = "only available in electronic form at the CDS via anonymous ftp"
     _extraccion("ica_ruido", "2016Diaz", ground_truth=[
         {"que": "otra", "valor": "otra cosa", "linea": "p. 3"}])

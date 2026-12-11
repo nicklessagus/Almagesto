@@ -35,11 +35,6 @@ import requests
 import lib_config as cfg
 
 API = "https://api.openalex.org/works"
-def _mailto() -> str:
-    """Contact email for OpenAlex's polite pool — opt-in, see `lib_config.get_mailto`."""
-    return cfg.get_mailto()
-
-
 PER_PAGE = 200                     # máximo de OpenAlex
 BATCH = 50                         # DOIs por request en el filtro `doi:a|b|c`
 TIMEOUT = 60
@@ -123,23 +118,8 @@ def to_record(work: dict) -> dict:
         "via": "openalex",
         "openalex_id": work.get("id"),
     }
-    # Las tres claves del CLASIFICADOR. Sin ellas el registro no es del mismo schema y los
-    # consumidores o revientan (indexan con corchetes) o dan falsos limpios: `core` vacío en
-    # `ingest_theme`, y toda nota naciendo `relevance: low` en `make_notes` — lo que encima
-    # las excluye de `citation_index.corpus_idents`, o sea de la puerta 1 que estos backends
-    # existen para alimentar. Se clasifica acá con `classify_record`, la ÚNICA lente.
     import query_ads
-    facets, relevant = query_ads.classify_record(rec)
-    rec["facets"], rec["relevant"] = facets, relevant
-    # #126/#179: el schema declara `puertas` SIEMPRE (lista vacía = ninguna), así que «no
-    # consta» y «ninguna puerta» no se confunden. Lo fija `tests/test_backends_schema.py`.
-    rec["puertas"] = []
-    # #86: se juzgó sin abstract (título + keywords y nada más). Mismo schema que
-    # `query_ads.to_record`, que es quien lo define — la paridad la fija un test.
-    rec["sin_abstract"] = not (rec.get("abstract") or "").strip()
-    rec["why_excluded"] = None if relevant else query_ads.exclusion_reason(
-        facets, rec.get("doctype") or "")
-    return rec
+    return query_ads.stamp_classification(rec)
 
 
 
@@ -199,7 +179,7 @@ def _get(params: dict) -> dict:
     para el mismo error. Si el servicio no cede, **levanta**: devolver `[]` sería indistinguible de
     "no hay resultados", que es el falso limpio que INV-69/INV-87 prohíben."""
     params = {**params, "select": SELECT}
-    correo = _mailto()
+    correo = cfg.get_mailto()
     if correo:
         params["mailto"] = correo
     url = f"{API}?{urllib.parse.urlencode(params, safe=':|/.')}"

@@ -409,10 +409,8 @@ def _extraction_index() -> dict:
     if clave in cfg._EXTRACTION_INDEX:
         return cfg._EXTRACTION_INDEX[clave]
     idx: dict = {}
-    for f in sorted(cfg.EXTRACCION.glob("*/*.json")) if cfg.EXTRACCION.exists() else []:
-        try:
-            data = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+    for _f, data in cfg.iter_extractions():
+        if data is None:
             continue          # el JSON roto lo DECLARA quien lo lee entero (`contrast.extracciones`)
         bib = extraction_identity(data)
         if bib:
@@ -1686,7 +1684,7 @@ def extraction_pagination_open(bibcode: str) -> bool:
     re-read). `_repaginado_parcial` counts: a round that closed some items and left others named in
     `pendientes` has not closed the debt."""
     return any(any(cfg.as_map(d.get(m)) for m in PAGINATION_OPEN_MARKS)
-               for d in _extraction_index().get(bibcode, []) if isinstance(d, dict))
+               for d in _extraction_index().get(bibcode, []))
 
 
 def extraction_depaginated(bibcode: str) -> bool:
@@ -1700,7 +1698,7 @@ def extraction_depaginated(bibcode: str) -> bool:
     ⛔ Any of `REPLACED_DOC_MARKS` answers yes, because repaginating (#494) rewrites the locators
     and leaves the transcription untouched: the reason the tail cannot judge survives the debt."""
     return any(any(cfg.as_map(d.get(m)) for m in REPLACED_DOC_MARKS)
-               for d in _extraction_index().get(bibcode, []) if isinstance(d, dict))
+               for d in _extraction_index().get(bibcode, []))
 
 
 #: #526 · the add-only mark on an EXTRACTION whose text a verification refuted. The JSON is not
@@ -1867,17 +1865,9 @@ def structural_index(datas) -> dict:
     return out
 
 
-def structural_by_page(extraccion_dir=None) -> dict:
-    """`structural_index` over every extraction JSON under `extraccion_dir` (default: the vault's),
-    unparseable ones skipped."""
-    def datas():
-        """Each parseable extraction, lazily."""
-        for f in sorted(Path(extraccion_dir or cfg.EXTRACCION).rglob("*.json")):
-            try:
-                yield json.loads(f.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                continue
-    return structural_index(datas())
+def structural_by_page() -> dict:
+    """`structural_index` over every extraction of the vault, unparseable ones skipped."""
+    return structural_index(d for _f, d in cfg.iter_extractions() if d is not None)
 
 
 import lib_config as cfg   # at the END on purpose: no cycle at import time (see module docstring)

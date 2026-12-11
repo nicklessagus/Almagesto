@@ -118,9 +118,6 @@ FIELDS = ("bibcode,title,author,year,pubdate,abstract,identifier,doctype,"
 # Lente astro del BUSCADOR (fq de Solr): acota el universo de toda query de DESCUBRIMIENTO.
 # No se aplica cuando el universo ya lo fijó el usuario con una lista de bibcodes — ver
 # `fetch_bibcodes` y el parámetro `fq` de `query_ads` (#68).
-# Vive en `lib_config` desde 1.166.0 (#351): el lint resuelve la misma cascada para avisarle a un
-# tema de método qué hereda, y no puede importar este módulo (arrastraría `requests`).
-ASTRO_FQ = cfg.ASTRO_FQ
 
 
 _FQ_DEFAULT = object()      # centinela: `fq=None` explícito (no acotar) ≠ no pasar `fq`
@@ -706,34 +703,13 @@ def load_triage(slug: str) -> set[str]:
             and (cfg.es_del_carril(d, "chaining") or cfg.es_del_carril(d, "sujeto"))}
 
 
-def excluidos_del_sujeto(slug: str) -> dict:
-    """Papers que el usuario declaró **fuera de ESTE sujeto**: `{bibcode: motivo}` (#112).
-
-    POR QUÉ EXISTE. `extra_core` fuerza la ENTRADA de un paper que la lente dejó afuera, y no había
-    simétrico: un paper que la lente dice core no se podía sacar. `triage --drop` registraba la
-    decisión pero se consultaba **sólo** para no re-proponer candidatos del chaining, así que sobre
-    un core no tenía efecto — medido en el tema `ica`: 7 papers off-topic descartados con motivo
-    seguían siendo core corrida tras corrida. Una decisión de curación que el clasificador ignora en
-    silencio es peor que no tomarla: queda escrita, se lee como aplicada, y no lo está.
-
-    El carril es **`sujeto`**, no global, y eso es deliberado: la exclusión es del par
-    `(paper, sujeto)`. Los papers que se sacan de `ica` son de geofísica o de Marte y entraron por
-    polisemia —"componentes independientes" de un tensor— pero podrían ser legítimamente core de
-    otro tema. Un descarte global decidiría por bóvedas que no son ésta.
-
-    INV-24 sigue en pie por la misma razón que con `extra_core`: core es `f(paper, lente)` **módulo
-    curación declarada**, y la curación es auditable —motivo obligatorio, fechada, versionada, y el
-    registro viaja—. Lo que NO sería auditable es que el veredicto cambiara sin que nadie firme."""
-    return cfg.dropped_from_subject(slug)
-
-
 def aplicar_excluidos(recs: list, slug: str) -> list:
     """Marca como no-core los `recs` que el usuario excluyó de este sujeto. Devuelve los excluidos.
 
     ⛔ **No los borra de `recs`**: los deja con `relevant: False`, `via: manual-drop` y el motivo en
     `why_excluded`. Que sigan visibles es el punto — si desaparecieran, dentro de tres meses el
     registro se leería como «la búsqueda nunca los encontró», que es falso y borra el juicio."""
-    fuera = excluidos_del_sujeto(slug)
+    fuera = cfg.dropped_from_subject(slug)
     tocados = []
     for r in recs:
         if r.get("bibcode") in fuera and r.get("relevant"):
@@ -891,7 +867,6 @@ def sweep_star(slug: str, rows: int) -> int:
 
 # ── dry-run de re-clasificación (#40) ────────────────────────────────────────
 
-extra_core_snippet = cfg.extra_core_snippet   # #161: re-export, una sola implementación
 
 
 def to_record(d: dict) -> dict:
@@ -1167,6 +1142,24 @@ def classify_record(r: dict) -> tuple[list[str], bool]:
                                  "keyword": cfg.as_list(r.get("keyword")),
                                  "doctype": r.get("doctype") or ""})
     return facets, True if r.get("via") == "manual" else relevant
+
+
+def stamp_classification(rec: dict) -> dict:
+    """Stamp the classifier's keys on a record from another backend (`openalex`, `search_arxiv`) and
+    return it. ONE copy for both (#675): they carried these lines byte for byte.
+
+    Without these keys the record is not of the shared schema and consumers either crash (they index
+    with brackets) or report false cleans: an empty `core` in `ingest_theme`, and every note born
+    `relevance: low` in `make_notes` — which also drops it from `citation_index.corpus_idents`, i.e.
+    from gate 1 these backends exist to feed. `classify_record` is the ONLY lens. `puertas` is
+    ALWAYS declared (empty list = none, #126/#179), and `sin_abstract` says the paper was judged on
+    title + keywords alone (#86), same schema as `to_record`; `tests/test_backends_schema.py` pins it."""
+    facets, relevant = classify_record(rec)
+    rec["facets"], rec["relevant"] = facets, relevant
+    rec["puertas"] = []
+    rec["sin_abstract"] = not (rec.get("abstract") or "").strip()
+    rec["why_excluded"] = None if relevant else exclusion_reason(facets, rec.get("doctype") or "")
+    return rec
 
 
 # Estado de la nota de un paper (`extraida` / `stub` / `sin_nota`): UNA definición, con la
@@ -2018,7 +2011,7 @@ def main() -> int:
     # Es textualmente lo que #112 declara cerrado: *«una decisión que el clasificador ignora en
     # silencio es peor que no tomarla»*.
     # ⚠ Correr de nuevo es SEGURO y no pisa a `extra_core`: quien está ahí ya tuvo su decisión
-    # **anulada** en el registro (D-52, arriba), así que `excluidos_del_sujeto` —que se re-lee acá—
+    # **anulada** en el registro (D-52, arriba), así que `cfg.dropped_from_subject` —que se re-lee acá—
     # ya no lo devuelve. Y es idempotente sobre los que la primera pasada ya marcó.
     _fuera2 = aplicar_excluidos(recs, args.slug)
     if _fuera2:

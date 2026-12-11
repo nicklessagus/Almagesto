@@ -1213,3 +1213,15 @@ def test_593_la_segunda_autoridad_se_estampa_y_se_firma_en_pages(tmp_path, monke
     out = capsys.readouterr().out
     assert "campo: pages" in out and "declarado: '31'" in out and "catalogo: 81-84" in out, out
     assert f.read_text(encoding="utf-8") == antes, "propone, no escribe"
+
+
+def test_675_doi_candidate_toma_el_PRIMER_apellido_de_dos_autores(monkeypatch):
+    """#675 (D5) — `first_author: Rasmussen & Williams` es un libro de dos autores: el apellido que
+    se compara es el primero (`cfg.author_surname`, #612). La copia local `_family` tomaba el último
+    token y el título exacto se descartaba por «autor que no es»."""
+    monkeypatch.setattr(cfg, "get_mailto", lambda: "")
+    fake_net(monkeypatch, get=lambda *a, **k: _cr([
+        {"DOI": "10.7551/mitpress/3206.001.0001", "author": [{"family": "Rasmussen"}],
+         "title": ["Gaussian Processes for Machine Learning"], "issued": {"date-parts": [[2005]]}}]))
+    assert fb.doi_candidate("Gaussian Processes for Machine Learning", "Rasmussen & Williams",
+                            2006)[0] == "10.7551/mitpress/3206.001.0001"

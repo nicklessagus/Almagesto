@@ -213,9 +213,6 @@ def title_says_retracted(title: str) -> bool:
     return t.startswith(("retracted", "retraction:", "retracted article", "withdrawn"))
 
 
-_listify_curado = cfg.listify_curado      # ONE rule (R5/R7/R13), as in `query_ads` (AUD-275)
-
-
 def slug_notes(slug: str) -> list:
     """Notas de paper de UN ingest (modo --slug de la cadena): bibcodes relevantes de
     build/<slug>/ads.json (vía ADS) + `sources[].key` y `extra_core` de la entrada del tema en
@@ -231,10 +228,10 @@ def slug_notes(slug: str) -> list:
         _, meta = cfg.theme_by_slug(slug)
     except KeyError:
         meta = {}
-    # `_listify_curado`, no `or []` (R5/R7): `sources`/`extra_core` son campos de curación manual
+    # `cfg.listify_curado`, no `or []` (R5/R7): `sources`/`extra_core` son campos de curación manual
     # y un escalar (UN solo bibcode/clave, sin corchetes) es YAML válido. Un `s` de `sources` que
     # además llegue escalar (en vez de `{key: ..., ...}`) se toma como si fuera él mismo la clave.
-    stems += [key for s in _listify_curado(meta.get("sources"), "sources")
+    stems += [key for s in cfg.listify_curado(meta.get("sources"), "sources")
               for key in [s.get("key") if isinstance(s, dict) else s] if key]
     stems += [e["bibcode"] for e in cfg.load_extra_core(meta, entry=slug)]
     if not stems:
