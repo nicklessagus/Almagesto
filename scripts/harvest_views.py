@@ -468,8 +468,8 @@ def stamp_reading_aids(dest: Path, data: dict, *, force: bool = False) -> bool:
     citás, citás del original con su página.
 
     ⚠ **El original no se pisa.** El `## Abstract` verbatim es la capa auditable del cuerpo (copia
-    de catálogo) y `classify_offline` lo lee para el diff de lente offline (D-49); la traducción va
-    **al lado**, en su propia sección.
+    de catálogo) y `cfg.note_lens_text` lo lee para el diff de lente offline (D-49); la traducción
+    va **al lado**, en su propia sección.
 
     ⚠ **Documento largo: sin conclusiones.** Una fuente `unidad_cita: pagina` —un libro, un
     handbook— no tiene "conclusiones" como sección, y transcribir algo que no existe fabricaría una

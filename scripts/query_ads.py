@@ -1631,7 +1631,10 @@ def main() -> int:
         ("--criterio", args.criterio, "--registrar", args.registrar),
         *((f, v, "la búsqueda (sin --dry-run ni --probe)", not sin_busqueda)
           for f, v in (("--sweep", args.sweep), ("--extra-only", args.extra_only))),
-        ("--probe", args.probe is not None, "una corrida sin --dry-run", not args.dry_run)])
+        ("--probe", args.probe is not None, "una corrida sin --dry-run", not args.dry_run),
+        # #676 — a star probe with its QUERY given reads no slug (only to derive one, #248)
+        ("<slug>", args.slug, "--theme, --registrar o un --probe sin query",
+         not args.probe or args.theme or args.registrar)])
     if args.probe is not None:
         # #208 — `--probe` previsualizaba SIEMPRE con la lente global, o sea con la que D-26 declara
         # «activamente dañina» para un tema de método, y sobre exactamente la población que el tema

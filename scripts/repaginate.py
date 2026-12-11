@@ -758,7 +758,12 @@ def main(argv=None) -> int:
     modos.add_argument("--apply", help="el resultado del lector, a escribir en la extracción")
     ap.add_argument("--dry-run", action="store_true", help="no escribe nada")
     args = ap.parse_args(argv)
-    if args.list or not args.bibcode:
+    # #676 — `--list` read no bibcode, and with no bibcode the list ran over `--out`/`--apply`
+    listado = args.list or not args.bibcode
+    cfg.refuse_unhonored(ap, [("<bibcode>", args.bibcode, "--out o --apply", not args.list),
+                              ("--out", args.out, "un <bibcode>", not listado),
+                              ("--apply", args.apply, "un <bibcode>", not listado)])
+    if listado:
         return print_list()
     if args.apply:
         return _apply_cli(args)

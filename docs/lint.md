@@ -450,9 +450,9 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   producible — una nota puede publicar dos de las tres fechas obligatorias y pasar el gate.
 - **Nota de paper sin `## Abstract`** (#124/#277, **bloqueante** — listada arriba en
   *Bloqueantes*; el detalle vive acá con sus hermanas): es la única capa **auditable**
-  del cuerpo —copia de catálogo, no síntesis— y `classify_offline` la lee para re-clasificar sin
-  `build/` (D-49). Medido: **39 de 138** notas de una bóveda real ya no la tenían, con el lint en
-  rc 0, porque el stub off-ADS nunca la escribía y nadie chequeaba. Se cierra con
+  del cuerpo —copia de catálogo, no síntesis— y `lib_config.note_lens_text` la lee para
+  re-clasificar sin `build/` (D-49). Medido: **39 de 138** notas de una bóveda real ya no la tenían,
+  con el lint en rc 0, porque el stub off-ADS nunca la escribía y nadie chequeaba. Se cierra con
   `python scripts/make_notes.py --restamp-abstracts` (escribe la SECCIÓN con `_(no disponible)_`;
   el contenido lo completa la próxima extracción, que no pisa un verbatim ya puesto).
 - **Nota de paper sin `## Conclusiones`** (#124/#277, backlog): son lo que el paper afirma **sin
@@ -1224,6 +1224,11 @@ página — existe pero no sirve para grep ni verify; rescate: PDF sano, OCR, o 
   permanente en todo tema de método (medido: «−45 saldrían» sobre el canon de `ica`). El comando
   que manda para el caso no evaluable es `query_ads.py <slug> [--theme] --dry-run` (el slug es
   posicional; el `--slug` que imprimía no existía).
+- **Puntero a datos públicos incompleto** (#424, `data_availability_mal_formada`, backlog): una
+  entrada de `data_availability` que no es un mapa o a la que le falta `doi|url` (no hay qué
+  seguir), `que` (es un link, no un dato) o `localizador` (la afirmación no se puede chequear contra
+  el paper que la hace). Backlog y no bloqueante: un puntero incompleto vale más que ninguno, y
+  completarlo es abrir el PDF.
 
 ## Backlog — curación, registro y búsqueda
 

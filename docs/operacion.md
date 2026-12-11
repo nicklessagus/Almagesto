@@ -211,7 +211,7 @@ python scripts/contrast.py <slug> --incluir-dropeados
                                     # la escotilla: las muestra, cada una detrás de su banner con el
                                     #   MOTIVO del descarte. Se marca, no se borra en silencio — la
                                     #   extracción se pagó (#311) y sigue en disco
-python scripts/contrast.py [<slug>] --validar <nota>
+python scripts/contrast.py --validar <nota>
                                     # cruza la nota contra las extracciones (#315/#317). Bloquea
                                     #   con EVIDENCIA POSITIVA (#321): la frase verbatim bajo otro
                                     #   bibcode (atribución movida) o el arranque que coincide con

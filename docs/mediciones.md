@@ -5414,3 +5414,29 @@ Los dos `_family` pasan a `cfg.author_surname` (`Rasmussen & Williams` → `Rasm
 Sin tocar `bench_verify` (salvo su docstring) ni `lint.note_files` (D9, cambiaría la población del
 gate del fan-out). ⚠ Declarado: `replace_pdf` avisa ahora también del JSON propio que parsea pero
 no es un objeto (antes lo salteaba callado).
+
+## #676 — sueltos de L1/L2/L13: la doc nombra lo que existe y el posicional se rehúsa (v1.415.77)
+
+Cinco ítems, los cinco re-verificados ciertos. (1) `classify_offline` no existe: se nombraba en
+`CLAUDE.md`, `docs/lint.md`, `docs/contrato.md` (INV-156), el mensaje de `sin_abstract` y tres
+docstrings; la función es `cfg.note_lens_text`. Queda una mención, la de § #664 de este archivo, que
+la registra como obsoleta. (2) `data_availability_mal_formada` entra a `docs/lint.md` (el docstring
+de `lint.py` decía `data_mal_formada`). (3) La cifra «7 de 13» venía de `2f5999a`: 13 defectos = 4
+`no-soportada` + 3 `contradice` + sobre-generalizaciones, y las siete fallas eran de atribución; es la
+medición que registra #119, que pasa a ser el ancla. (4) En HEAD, 12 casos nuevos del test
+paramétrico de #666 salían con rc 0 (o, en `--rename-paper A B <slug>`, intentaban renombrar): el slug
+con los barridos y `--rename-paper` de `make_notes` (y `--force`/`--theme`), el bibcode con
+`repaginate --list` y `--out`/`--apply` sin bibcode (corrían el listado), el slug de `contrast` con
+`--preflight`, `--parafrasis` o `--validar <valor>`, y el de `query_ads <slug> --probe "<query>"`
+sin `--theme` ni `--registrar`. Portadores del posicional opcional
+(`carriers.py --propose lib_config.refuse_unhonored --patron 'add_argument\("[a-z]+", nargs="[?*]"'`):
+esos cuatro más `replace_pdf` (#657) y `tools/mutar.py` (#666), que ya rehusaban, `write_verif_sidecar`
+(todo modo lee la nota) y `proposals` (un modo). Sale el bloque `--dry-run` + slug de `make_notes`
+(#507), que el grupo y el posicional dejaban muerto. Un comando publicado lo hacía: `operacion.md`
+documentaba `contrast.py [<slug>] --validar <nota>`, con el slug ignorado; queda sin él.
+(5) `sujetos=` sale de los cuatro chequeos por sujeto: `collect` corre dentro de
+`cfg.config_read_once` (#667), así que `cfg.all_subjects()` ya no re-parsea.
+
+Copia desechable de la Tesis (`b66a7645`, `scripts/` idénticos a HEAD del template, PDFs por
+symlink): `lint.py` entero, rc 0 → 0, stdout (10 538 líneas) y `outputs/lint-*.md` **idénticos byte a
+byte**; `contrast.py --validar`, rc 0 → 0, salida idéntica. Lint 2 min 0 s → 1 min 54 s.

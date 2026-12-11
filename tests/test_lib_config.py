@@ -4538,6 +4538,19 @@ def test_659_el_comando_que_quita_la_caratula_cita_las_rutas(tmp_path, monkeypat
     ("mutar", ["--todo", "--dirigida", "scripts/triage.py"]),
     ("mutar", ["--dirigida", "scripts/triage.py", "--ratchet"]),
     ("mutar", ["--todo", "--solo", "main"]),
+    # #676 — the positional (and `--force`/`--theme`) a sweep mode never reads was dropped with rc 0
+    ("make_notes", ["test_star", "--restamp-index"]),
+    ("make_notes", ["--rename-paper", "A", "B", "test_star"]),
+    ("make_notes", ["--restamp-matrix", "--force"]),
+    ("make_notes", ["--restamp-headers", "--theme"]),
+    ("make_notes", ["2006X", "--web", "--theme"]),
+    ("repaginate", ["X", "--list"]),
+    ("repaginate", ["--out", "d"]),
+    ("repaginate", ["--apply", "r.json"]),
+    ("contrast", ["test_star", "--preflight"]),
+    ("contrast", ["test_star", "--validar", "gp"]),
+    ("contrast", ["test_star", "--parafrasis", "n.md"]),
+    ("query_ads", ["test_star", "--probe", "q"]),
 ])
 def test_666_dos_modos_o_un_modificador_sin_su_modo_REHUSAN(toy_vault, monkeypatch, mod, argv):
     # @inv INV-169

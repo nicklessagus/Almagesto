@@ -1010,7 +1010,9 @@ def main(argv=()) -> int:
     cfg.refuse_unhonored(ap, [(f, v, "el listado de un slug", listado) for f, v in (
         ("--campo", args.campo), ("--grep", args.grep), ("--eje", args.eje),
         ("--filas", args.filas), ("--cita", args.cita), ("--incluir-dropeados", args.incluir_dropeados))]
-        + [("--paper", args.paper, "el listado o --parafrasis", listado or bool(args.parafrasis))])
+        + [("--paper", args.paper, "el listado o --parafrasis", listado or bool(args.parafrasis)),
+           # #676 — `validar_todo(args.validar or args.slug)`: only a bare `--validar` reads it
+           ("<slug>", args.slug, "el listado o --validar sin valor", listado or args.validar == "")])
 
     if args.preflight:
         return preflight(args.preflight)

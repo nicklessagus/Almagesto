@@ -1119,7 +1119,7 @@ def clean_catalog_markup_notes() -> int:
 def restamp_abstracts() -> int:
     """Backfill #277: writes the `## Abstract` section into every paper note that lacks it.
 
-    The section is the body's only **auditable** layer and `classify_offline` reads it to
+    The section is the body's only **auditable** layer and `cfg.note_lens_text` reads it to
     re-classify without `build/` (D-49), yet nothing ever checked it was there — the off-ADS stub
     never wrote it. The content is the placeholder, never invented: what is missing is the SECTION, and
     the harvester fills it from the PDF on the next extraction (it overwrites the placeholder,
@@ -3992,25 +3992,23 @@ def main() -> int:
     ap.add_argument("--reason", dest="pending_motivo",
                     help="(--web --pending) POR QUÉ está pendiente y quién la consigue (obligatorio)")
     args = ap.parse_args()
+    # #676 — the sweeps and `--rename-paper` read no slug, `--force` or `--theme`: they were dropped
+    # with rc 0. This also covers the `--dry-run` + slug block #507 kept (the group does the rest).
+    barrido = any(getattr(args, a.dest) not in (None, False)
+                  for a in modos._group_actions if a.dest != "web")
     # Una perilla que sólo aplica a un modo lo DICE, en vez de no hacer nada en los otros: un
     # `--dry-run` ignorado en silencio se lee como «no escribió» sobre una corrida que escribió.
     cfg.refuse_unhonored(ap, [("--dry-run", args.dry_run, "--fill-abstracts", args.fill_abstracts),
                               ("--fix-key", args.fix_key, "--rename-paper", args.rename_paper),
                               ("--reason", args.pending_motivo, "--web --pending",
-                               bool(args.web and args.pending))]
+                               bool(args.web and args.pending)),
+                              ("<slug>", args.slug, "la nota de un sujeto o --web", not barrido),
+                              ("--force", args.force, "la nota de un sujeto o --web", not barrido),
+                              ("--theme", args.theme, "la nota de un sujeto",
+                               not (barrido or args.web))]
                          + [(f"--{d.replace('_', '-')}", getattr(args, d), "--web", args.web)
                             for d in ("url", "slug_hint", "concept", "title", "author", "year",
                                       "n_authors", "doi", "venue", "accessed", "pending")])
-    if args.dry_run:
-        # #507 — `--fill-abstracts` se despachaba DESPUÉS de trece modos que escriben: con
-        # `--restamp-index --fill-abstracts --dry-run` el re-estampado corría y escribía. Y el
-        # otro modo tampoco se descarta callado: se rehúsa la combinación.
-        otros = [a.option_strings[0] for a in ap._actions
-                 if a.option_strings and a.dest not in ("dry_run", "fill_abstracts", "help")
-                 and getattr(args, a.dest, None) not in (None, False)]
-        if otros or getattr(args, "slug", None):
-            cfg.refuse_dry_run(ap, f"sólo --fill-abstracts; vino además {', '.join(otros) or 'un slug'}")
-        return fill_abstracts(dry_run=True)
 
     if args.restamp_pdf_links:
         return restamp_pdf_links()

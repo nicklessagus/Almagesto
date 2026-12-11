@@ -2575,8 +2575,8 @@ portadores:
     patron: 'add_argument\("--dry-run"'
     consumidores:
       - modulo: scripts/make_notes.py
-        estado: usa
-        motivo: "Sólo `--fill-abstracts` lo respeta; todo otro modo (los `--restamp-*`, el slug, `--rename-paper`, `--web`) rehúsa antes de despachar, y con `--dry-run` se despacha SÓLO `fill_abstracts` (antes corrían primero trece modos que escriben)."
+        estado: fuera-de-alcance
+        motivo: "Sólo `--fill-abstracts` lo respeta; en todo otro modo (los `--restamp-*`, el slug, `--rename-paper`, `--web`) rehúsa por `refuse_unhonored` (#676: salió el bloque propio, que el grupo de #666 y el posicional dejaron muerto)."
       - modulo: scripts/repaginate.py
         estado: usa
         motivo: "`--out` (escribe el paquete de relectura) rehúsa; `--apply` lo respeta (extracción y los dos re-estampados de la nota); `--list` no escribe."
@@ -4597,7 +4597,7 @@ portadores:
         motivo: "Re-exporta `txt_accuses`; no decide nada."
   - issue: 666
     regla: >-
-      Un flag que el modo elegido no lee rehúsa (exit 2), no se ignora (INV-169): dos modos
+      Un flag (o el posicional, #676) que el modo elegido no lee rehúsa (exit 2), no se ignora (INV-169): dos modos
       excluyentes van en `add_mutually_exclusive_group` (la cascada corría el primero y descartaba
       el resto con rc 0) y el modificador sin su modo pasa por UN helper, `refuse_unhonored`, con
       pares `(flag, dado, modo, honrado)`. Portador = todo `main` con argparse.
@@ -4609,7 +4609,7 @@ portadores:
         motivo: "`--campo`/`--motivo` sin `--firmar` rehúsan."
       - modulo: scripts/contrast.py
         estado: usa
-        motivo: "`--validar`/`--preflight`/`--parafrasis` en un grupo; los modificadores del listado (`--campo`, `--grep`, `--eje`, `--filas`, `--cita`, `--incluir-dropeados`, `--paper`) rehúsan fuera de él."
+        motivo: "`--validar`/`--preflight`/`--parafrasis` en un grupo; los modificadores del listado (`--campo`, `--grep`, `--eje`, `--filas`, `--cita`, `--incluir-dropeados`, `--paper`) rehúsan fuera de él, y el slug fuera del listado y de `--validar` sin valor (#676)."
       - modulo: scripts/discover.py
         estado: usa
         motivo: "`--topics`/`--seed`/`--resolve`/`--theme` en un grupo; `--seed-terms`/`--rows-por-termino` sin `--theme` rehúsan. `--rows`/`--min-citadores` tienen default y no se distinguen del no dado."
@@ -4624,10 +4624,10 @@ portadores:
         motivo: "`--restamp-salvedades`/`--propose-pdf-leido` en un grupo; `--force` fuera de la cosecha y `--paper` con `--propose-pdf-leido` rehúsan. `--theme` queda: es afirmación del tipo de slug (Decisión 3), no perilla."
       - modulo: scripts/make_notes.py
         estado: usa
-        motivo: "Los 13 `--restamp-*`/`--fill-abstracts`/`--sync-mirror`, `--rename-paper` y `--web` en un grupo; `--dry-run` sin `--fill-abstracts`, `--fix-key` sin `--rename-paper` y los campos de `--web` rehúsan. Queda el bloque `--dry-run` + slug/`--force`/`--theme`."
+        motivo: "Los 13 `--restamp-*`/`--fill-abstracts`/`--sync-mirror`, `--rename-paper` y `--web` en un grupo; `--dry-run` sin `--fill-abstracts`, `--fix-key` sin `--rename-paper` y los campos de `--web` rehúsan; desde #676 también el slug, `--force` y `--theme` con un barrido o `--rename-paper` (salió el bloque `--dry-run` + slug)."
       - modulo: scripts/query_ads.py
         estado: usa
-        motivo: "`--criterio` sin `--registrar` y `--sweep`/`--extra-only`/`--probe` bajo `--dry-run` o `--probe` (los dos bloques `_ajenos`)."
+        motivo: "`--criterio` sin `--registrar` y `--sweep`/`--extra-only`/`--probe` bajo `--dry-run` o `--probe` (los dos bloques `_ajenos`); el slug de un `--probe \"<query>\"` de estrella sin `--registrar` (#676)."
       - modulo: scripts/replace_pdf.py
         estado: usa
         motivo: "El PDF/`--slug` con `--backfill` y `--sha-anterior` sin él; el `--slug` con copia previa lee disco y sigue con `return 2`."
@@ -4647,8 +4647,8 @@ portadores:
         estado: fuera-de-alcance
         motivo: "`--paper`/`--slug` pasan a un grupo de argparse (salió el chequeo a mano); no tiene modificador de modo."
       - modulo: scripts/repaginate.py
-        estado: fuera-de-alcance
-        motivo: "`--list`/`--out`/`--apply` pasan a un grupo de argparse; `--dry-run` ya rehúsa por `refuse_dry_run`."
+        estado: usa
+        motivo: "`--list`/`--out`/`--apply` en un grupo; el bibcode con `--list` y `--out`/`--apply` sin bibcode rehúsan (#676); `--dry-run` sigue por `refuse_dry_run`."
       - modulo: tools/carriers.py
         estado: fuera-de-alcance
         motivo: "`--check`/`--propose` en un grupo y `--patron` sin `--propose` rehúsa con `ap.error` propio: `tools/` no importa `lib_config`."

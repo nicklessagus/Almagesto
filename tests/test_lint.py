@@ -6394,8 +6394,8 @@ def _pdf_en_disco(bib="2020aaa...1..1A"):
 
 def test_paper_sin_abstract_bloquea(toy_vault, capsys):
     # @inv INV-156
-    """#277 — `## Abstract` es la única capa AUDITABLE del cuerpo y `classify_offline` la lee para
-    re-clasificar sin `build/` (D-49). Medido: **39 de 138** notas de una bóveda real ya no la
+    """#277 — `## Abstract` es la única capa AUDITABLE del cuerpo y `cfg.note_lens_text` la lee
+    para re-clasificar sin `build/` (D-49). Medido: **39 de 138** notas de una bóveda real ya no la
     tenían, con el lint en rc 0 — el stub off-ADS nunca la escribió."""
     _paper_completo(body=f"# p\n\n{mn.LLM_DISCLAIMER['paper']}\n\n## Conclusiones\nx\n")
     link_from_log(toy_vault, "2020aaa...1..1A")

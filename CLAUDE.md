@@ -110,7 +110,7 @@ afirmación de la bóveda sin arrastrar su respaldo bibliográfico — ese es el
 Al sacar un valor, una ecuación o un mecanismo de una nota para llevarlo a código, a un informe o a
 otra síntesis, confirmá que la fuente dice eso **antes** de propagarlo — chequeo por par, no
 re-lectura del paper. La prosa de una ficha es **capa LLM** y `verify-citations` es **juicio de LLM,
-no prueba** (7 de 13 defectos medidos eran de atribución).
+no prueba** (las 7 fallas medidas eran de atribución, #119).
 
 **Cómo (#205, #599):** abrí el **PDF** (`vault/raw/pdfs/**/<bibcode>.pdf`) **en el localizador que
 declara la nota** (`p. 7`, `Tabla 2`, `§3.1`) y citá la **página** vista; si está en otro lugar,
@@ -454,7 +454,7 @@ resuelve, no promedia. Vocabulario **cerrado** y bloqueante.
 **auditable** (`## Abstract` verbatim + frontmatter de catálogo), la **traducción** (ayuda de
 lectura, **nunca fuente de la que citar**) y la **síntesis lenteada** (la vista).
 
-⛔ **`## Abstract` va en TODA nota de paper, verbatim (#124)** —capa auditable; `classify_offline` la
+⛔ **`## Abstract` va en TODA nota de paper, verbatim (#124)** —capa auditable; `note_lens_text` la
 lee (D-49)—. Una vista construida desde ahí se declara `fuente: abstract` (#207). **Se llena desde
 el catálogo, no sólo desde el PDF (#413):** `make_notes.py --fill-abstracts` (OpenAlex por `doi`),
 único camino para un `pending_source`, y respeta **`sin_abstract_motivo`** (un capítulo sin

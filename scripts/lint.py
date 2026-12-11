@@ -3124,7 +3124,7 @@ def check_unsynthesized(extracted, cited_in_entity) -> list:
     return unsynthesized
 
 
-def check_unsynthesized_by_subject(paper_fms: dict, ya: set, sujetos=None) -> tuple:
+def check_unsynthesized_by_subject(paper_fms: dict, ya: set) -> tuple:
     """`(filas, no_evaluados)` — the pair (paper, subject) the roll-up publishes as `extraído, no
     sintetizado` for a subject that claims the paper DIRECTLY (#559).
 
@@ -3137,7 +3137,7 @@ def check_unsynthesized_by_subject(paper_fms: dict, ya: set, sujetos=None) -> tu
     `ya` = stems the per-note check already reports, so a paper is not listed twice."""
     filas: list = []
     no_evaluados: list = []
-    for kind, slug, nombre, meta in (cfg.all_subjects() if sujetos is None else sujetos):
+    for kind, slug, nombre, meta in cfg.all_subjects():
         dest = mn.subject_note(slug, kind)
         if not dest.exists():                    # `all_subjects` only yields declared ones
             continue
@@ -3173,7 +3173,7 @@ def check_unsynthesized_by_subject(paper_fms: dict, ya: set, sujetos=None) -> tu
     return filas, no_evaluados
 
 
-def check_no_sintetizado_citado(paper_fms: dict, sujetos=None) -> list:
+def check_no_sintetizado_citado(paper_fms: dict) -> list:
     """`no_sintetizado_citado` — `no_sintetizado[X]` declared and the note of X cites the paper (#574).
 
     A pair hatch is a claim about the subject's note («this note does not synthesise this paper»);
@@ -3190,7 +3190,7 @@ def check_no_sintetizado_citado(paper_fms: dict, sujetos=None) -> list:
         except cfg.VistasError:
             pass                                 # the shape is `fm_broken`'s finding
     filas: list = []
-    for kind, slug, nombre, meta in (cfg.all_subjects() if sujetos is None else sujetos):
+    for kind, slug, nombre, meta in cfg.all_subjects():
         nombres = {slug, str(nombre), str(cfg.as_map(meta).get("concept") or slug)}
         suyos = [stem for stem, d in decl.items() if d & nombres]
         dest = mn.subject_note(slug, kind)
@@ -3206,7 +3206,7 @@ def check_no_sintetizado_citado(paper_fms: dict, sujetos=None) -> list:
     return filas
 
 
-def check_theme_pairs(paper_fms: dict, sujetos=None) -> tuple:
+def check_theme_pairs(paper_fms: dict) -> tuple:
     """`(sin_decidir, cola, no_evaluados)` — the pair (paper, theme) a theme gets through `methods`
     alone, i.e. from ANOTHER subject's ingest (#558).
 
@@ -3225,7 +3225,7 @@ def check_theme_pairs(paper_fms: dict, sujetos=None) -> tuple:
                 cola.append((stem, f"en cola de `{c['tema']}` desde {c['fecha']}: {c['motivo']}"))
         except cfg.VistasError as e:
             cola.append((stem, f"⛔ forma inválida: {e}"))
-    for kind, slug, nombre, meta in (cfg.all_subjects() if sujetos is None else sujetos):
+    for kind, slug, nombre, meta in cfg.all_subjects():
         if kind != "theme":
             continue
         dest = mn.subject_note(slug, kind)
@@ -3259,13 +3259,13 @@ def check_theme_pairs(paper_fms: dict, sujetos=None) -> tuple:
     return sin_decidir, cola, no_evaluados
 
 
-def check_outside_registry(paper_fms: dict, sujetos=None) -> tuple:
+def check_outside_registry(paper_fms: dict) -> tuple:
     """`(filas, no_evaluados)` — a paper READ for a subject (dated view) that no curation record
     of that subject covers (#582, #111/INV-24). One row per subject, naming the bibcodes, with the
     `extra_core` snippet `triage.py` prints (`cfg.extra_core_snippet`): the `motivo` is the user's."""
     filas: list = []
     no_evaluados: list = []
-    for kind, slug, _nombre, _meta in (cfg.all_subjects() if sujetos is None else sujetos):
+    for kind, slug, _nombre, _meta in cfg.all_subjects():
         try:
             fuera = mn.outside_registry(slug, kind, paper_fms)
         except (Exception, SystemExit) as _exc:     # noqa: BLE001 — D-43: declared, not a zero
@@ -4919,7 +4919,7 @@ def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf
     if cfg.section_start(text, "## Abstract") < 0:
         sin_abstract.append(
             (stem, "sin `## Abstract`: es la única capa AUDITABLE del cuerpo (copia de "
-                   "catálogo, no síntesis) y `classify_offline` la lee para re-clasificar "
+                   "catálogo, no síntesis) y `cfg.note_lens_text` la lee para re-clasificar "
                    "sin `build/` (D-49) → `python scripts/make_notes.py --restamp-abstracts`"))
     # `## Conclusiones` es lo que el paper afirma SIN lente (#124): lo que hace barata una
     # segunda vista cuando otro sujeto reclama el mismo paper. Tres exenciones, las tres
@@ -5208,7 +5208,8 @@ def check_bibtex_claves_repetidas(por_clave: dict) -> list:
 
 
 def check_data_availability(stem: str, fm: dict) -> list:
-    """`data_mal_formada` — entries of `data_availability` that cannot be used or verified (#424).
+    """`data_availability_mal_formada` — entries of `data_availability` that cannot be used or
+    verified (#424).
 
     The field is the PUBLIC and citable pointer to a paper's data (the CDS/VizieR DOI the paper
     declares in its *Data availability*), and it exists because fixing #421 opens the hole: with
@@ -7494,17 +7495,15 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     found["incomplete"] += check_star_without_ground_truth(vistos_gt)
     orphans = check_orphans(sweep.incoming, sweep.kinds, refs_stems)
     found["unsynthesized"] = check_unsynthesized(sweep.extracted, sweep.cited_in_entity)
-    _sujetos = cfg.all_subjects()          # once: each call re-parses the two YAMLs (`test_escala`)
-    found["par_tema_sin_decidir"], found["cola_tema"], _tp_no_eval = check_theme_pairs(paper_fms,
-                                                                                        _sujetos)
+    found["par_tema_sin_decidir"], found["cola_tema"], _tp_no_eval = check_theme_pairs(paper_fms)
     found["not_evaluated"] += _tp_no_eval
-    found["fuera_del_registro"], _fr_no_eval = check_outside_registry(paper_fms, _sujetos)   # #582
+    found["fuera_del_registro"], _fr_no_eval = check_outside_registry(paper_fms)   # #582
     found["not_evaluated"] += _fr_no_eval
     _us, _us_no_eval = check_unsynthesized_by_subject(
-        paper_fms, {stem for stem, _m in found["unsynthesized"]}, _sujetos)
+        paper_fms, {stem for stem, _m in found["unsynthesized"]})
     found["unsynthesized"] += _us
     found["not_evaluated"] += _us_no_eval
-    found["no_sintetizado_citado"] = check_no_sintetizado_citado(paper_fms, _sujetos)   # #574
+    found["no_sintetizado_citado"] = check_no_sintetizado_citado(paper_fms)   # #574
     # ⛔ UNA regla para las dos categorías dangling (#243/#348): «¿este nombre tiene nota
     # destino?» por CLAVE NORMALIZADA, la del roll-up. Difieren en SEVERIDAD, nunca en qué cuenta
     # como destino, y dos copias de esa regla ya divergieron una vez.
