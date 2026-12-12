@@ -925,14 +925,15 @@ def main(argv=()) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     # #666 — one mode per run: the cascade ran the first and dropped the rest with rc 0.
+    # #682 · AUD-717 — the modes are declared CONTIGUOUS so `usage:` prints them as `[--a | --b]`.
     modos = ap.add_mutually_exclusive_group()
     modos.add_argument("--topics", metavar="TEXTO", help="buscar el subtema en la taxonomía de OpenAlex")
     modos.add_argument("--seed", metavar="TOPIC_ID", help="top works de ese topic, por citas")
-    ap.add_argument("--rows", type=int, default=25)
     modos.add_argument("--resolve", metavar="DOI", help="buscar una copia libre del PDF de ese DOI")
     modos.add_argument("--theme", metavar="SLUG",
                     help="cascada completa para un tema de themes.yaml (ADS + arXiv + OpenAlex, "
                          "más el anclaje si el tema ya bajó papers con DOI)")
+    ap.add_argument("--rows", type=int, help="(--seed/--theme) cuántos works traer (default 25)")
     ap.add_argument("--seed-terms", metavar="T1,T2,…",
                     help="slice de texto por término DENTRO del topic de OpenAlex (#107): el único "
                          "eje que alcanza la cola especialista (11-72 citas dentro de un topic de "
@@ -948,7 +949,11 @@ def main(argv=()) -> int:
                          "Por default sale de `rows_por_termino:` de la entrada del tema.")
     args = ap.parse_args(list(argv) or None)
     cfg.refuse_unhonored(ap, [("--seed-terms", args.seed_terms, "--theme", args.theme),
-                              ("--rows-por-termino", args.rows_por_termino, "--theme", args.theme)])
+                              ("--rows-por-termino", args.rows_por_termino, "--theme", args.theme),
+                              # #682 · AUD-706 — with `default=25` it was dropped with rc 0 by
+                              # --topics/--resolve; the default resolves after the refusal.
+                              ("--rows", args.rows, "--seed o --theme", args.seed or args.theme)])
+    args.rows = 25 if args.rows is None else args.rows
 
     if args.topics:
         return print_topics(args.topics)

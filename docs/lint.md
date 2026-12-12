@@ -1098,8 +1098,9 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   con el `citation_count` de la nota contra el umbral guardado ∨ lente global), `cfg.theme_core`—
   y exime el `extra_core` por bibcode: con la global pelada la categoría era un falso positivo
   permanente en todo tema de método (medido: «−45 saldrían» sobre el canon de `ica`). El comando
-  que manda para el caso no evaluable es `query_ads.py <slug> [--theme] --dry-run` (el slug es
-  posicional; el `--slug` que imprimía no existía).
+  que manda para el caso no evaluable es `query_ads.py <slug> --dry-run` (el slug es
+  posicional; el `--slug` que imprimía no existía; sin `--theme`: la lente sale del slug y el
+  dry-run lo rehúsa, #682).
 - `data_availability_mal_formada` — **Puntero a datos públicos incompleto** (#424, `data_availability_mal_formada`, backlog): una
   entrada de `data_availability` que no es un mapa o a la que le falta `doi|url` (no hay qué
   seguir), `que` (es un link, no un dato) o `localizador` (la afirmación no se puede chequear contra

@@ -1253,3 +1253,21 @@ def test_683_ads_roto_no_es_nada_pendiente(toy_vault, monkeypatch, forma):
     with pytest.raises(SystemExit) as exc:
         cfg.cli_exit(triage.main)
     assert str(exc.value.code).startswith("⛔") and "build/test_star/ads.json" in str(exc.value.code)
+
+
+@pytest.mark.parametrize("extra, via, en_cadena", [
+    ([], "usuario", False),
+    (["--via", "descubrimiento"], "descubrimiento", True),
+])
+def test_682_via_resuelve_su_default_en_el_modo_que_lo_lee(toy_vault, monkeypatch, extra, via,
+                                                          en_cadena):
+    """  @inv INV-169
+    #682 · AUD-706 — `--via` dejó de tener `default="usuario"` para que `refuse_unhonored` lo vea
+    fuera de `--accept-source`; el default se resuelve en la llamada que lo lee, y `cadena` lleva
+    `--via=…` sólo si se pasó."""
+    vistos = []
+    monkeypatch.setattr(triage, "accept_source", lambda slug, ids, v, motivo: vistos.append(v) or 0)
+    assert run_main(monkeypatch, ["test_star", "--accept-source", "10.1/x", "--reason", "r", *extra]) == 0
+    assert vistos == [via]
+    flags = cfg.load_registro("test_star")["cadena"][-1]["flags"]
+    assert (f"--via={via}" in flags) is en_cadena, flags

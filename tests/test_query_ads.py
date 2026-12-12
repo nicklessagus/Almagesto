@@ -1557,6 +1557,24 @@ def test_escotillas_quedan_en_el_registro(toy_vault, toy_classifier, no_sleep, m
     assert "--rows" in str(cfg.load_busquedas("test_star")[-1]["escotillas"])
 
 
+@pytest.mark.parametrize("argv, escotilla", [([], None), (["--rows", "2000"], "--rows=2000")])
+def test_682_rows_sin_default_en_el_parser_no_ensucia_las_escotillas(toy_vault, toy_classifier, no_sleep,
+                                                                     monkeypatch, argv, escotilla):
+    """  @inv INV-44
+    #682 · AUD-706 — `--rows` se declara sin default para que `--dry-run --rows N` rehúse; los 2000
+    se resuelven después, como default del parser, así que la corrida sin `--rows` no estampa
+    `--rows=2000` como escotilla, y ahora sí se distingue el `--rows 2000` pasado a mano."""
+    pedidos = []
+    monkeypatch.setattr(qa, "query_ads",
+                        lambda q, rows=None, quiet_truncate=False, meta=None, expect_hits=False, **k:
+                        pedidos.append(rows) or [rec("2020dirA....1A")])
+    monkeypatch.setattr(qa, "chain_candidates", lambda *a, **k: [])
+    assert run_main(monkeypatch, ["test_star", *argv]) == 0
+    b = cfg.load_busquedas("test_star")[-1]
+    assert pedidos[0] == 2000 and b["rows"] == 2000
+    assert [e for e in b["escotillas"] if e.startswith("--rows")] == ([escotilla] if escotilla else [])
+
+
 def test_probe_reporta_el_costo_proyectado(capsys):
     """T-3: la lente es un PRESUPUESTO, no sólo un filtro. El probe existe para afinar el corte
     core/no-core, y hasta ahora mostraba cuántos papers entran pero no qué cuesta leerlos — que es

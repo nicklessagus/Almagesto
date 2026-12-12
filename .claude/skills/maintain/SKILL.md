@@ -174,7 +174,7 @@ p. ej. volviste obligatoria la faceta del eje para frenar el ruido del chaining)
 0. **Mirar el delta ANTES de tocar nada** (dry-run, offline — no consulta ADS ni escribe):
    ```bash
    python scripts/query_ads.py --dry-run              # todos los sujetos ya ingestados
-   python scripts/query_ads.py <slug> --dry-run       # uno solo (temas: `<slug> --theme --dry-run`)
+   python scripts/query_ads.py <slug> --dry-run       # uno solo (un tema también, sin `--theme`)
    ```
    Re-clasifica en memoria los `build/<slug>/ads.json` con la regla vigente —para un tema con
    `facet:`, la del tema y no la global, con el `extra_core` eximido por bibcode (#447)— y reporta core

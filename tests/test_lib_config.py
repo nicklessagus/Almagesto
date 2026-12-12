@@ -4582,13 +4582,22 @@ def test_659_el_comando_que_quita_la_caratula_cita_las_rutas(tmp_path, monkeypat
     ("contrast", ["test_star", "--parafrasis", "n.md"]),
     ("query_ads", ["test_star", "--probe", "q"]),
 ])
-def test_666_dos_modos_o_un_modificador_sin_su_modo_REHUSAN(toy_vault, monkeypatch, mod, argv):
+def test_666_dos_modos_o_un_modificador_sin_su_modo_REHUSAN(toy_vault, monkeypatch, capsys, mod, argv):
     # @inv INV-169
     """#666 — `make_notes`, `triage` y `harvest_views` (y los otros portadores) despachaban en
     cascada: con dos modos corría el primero y el otro se descartaba con rc 0; y un modificador
     sin el modo que lo lee
     (`--url` sin `--web`, `--pointer` sin `--drop-source`, `--campo` sin `--firmar`…) no hacía
     nada. Exit 2 de argparse, sin escribir."""
+    err = _refused(toy_vault, monkeypatch, capsys, mod, argv)
+    # #682 — rc 2 alone also passes for a flag that was DELETED («unrecognized arguments»): the
+    # refusal has to name an argument of this command line.
+    nombrados = set(re.findall(r"--[\w-]+|<\w+>|archivos", err))
+    assert nombrados & ({a for a in argv if a.startswith("--")} | {"<slug>", "<bibcode>", "archivos"}), err
+
+
+def _refused(toy_vault, monkeypatch, capsys, mod, argv) -> str:
+    """Run `mod.main()` with `argv`: exit 2, nothing written, and argparse's error text back."""
     import importlib
     from conftest import tree_digest
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "tools"))
@@ -4599,6 +4608,34 @@ def test_666_dos_modos_o_un_modificador_sin_su_modo_REHUSAN(toy_vault, monkeypat
         m.main()
     assert e.value.code == 2
     assert tree_digest(toy_vault.ROOT) == antes
+    err = capsys.readouterr().err
+    assert "unrecognized arguments" not in err, err
+    return err.rpartition("error:")[2]
+
+
+@pytest.mark.parametrize("mod, argv, flag", [
+    # AUD-698 — the dry-run and the re-stamp modes take the lens/type from the slug
+    ("query_ads", ["test_star", "--theme", "--dry-run"], "`--theme`"),
+    ("harvest_views", ["test_star", "--theme", "--restamp-salvedades"], "`--theme`"),
+    ("harvest_views", ["test_star", "--theme", "--propose-pdf-leido"], "`--theme`"),
+    # AUD-706 — a flag WITH a default (`usuario`, `""`, 2000, 25) never looked given
+    ("query_ads", ["test_star", "--dry-run", "--rows", "5"], "`--rows`"),
+    ("triage", ["test_star", "--via", "descubrimiento"], "`--via`"),
+    ("triage", ["test_star", "--drop", "X", "--reason", "r", "--via", "descubrimiento"], "`--via`"),
+    ("triage", ["test_star", "--pointer", "p"], "`--pointer`"),
+    ("triage", ["test_star", "--prioridad", "--reason", ""], "`--reason`"),
+    ("discover", ["--topics", "x", "--rows", "7"], "`--rows`"),
+    ("discover", ["--resolve", "10.1/x", "--rows", "7"], "`--rows`"),
+    ("mutar", ["--todo", "--solo", ""], "--solo"),
+])
+def test_682_el_flag_con_default_o_el_theme_que_el_modo_no_lee_REHUSA(toy_vault, monkeypatch, capsys,
+                                                                     mod, argv, flag):
+    # @inv INV-169
+    """#682 — `refuse_unhonored` saw only what differed from `None`/`False`: a flag declared with a
+    default (`--via usuario`, `--rows 2000`, `--pointer ""`) looked «not given» in every mode, and
+    `--theme` was not paired where the mode reads the lens from the slug. All were dropped with
+    rc 0 — and `triage --drop … --via descubrimiento` left `--via=descubrimiento` in `cadena`."""
+    assert flag in _refused(toy_vault, monkeypatch, capsys, mod, argv)
 
 
 # AUD-218 — cerrado en la pasada de fix de la auditoría 2026-09-04; vive acá desde #675

@@ -196,7 +196,7 @@ def accept_key(slug: str, claves: list[str], reason: str) -> int:
             cfg.star_by_slug(slug)
         except KeyError:
             sys.exit(f"slug desconocido: '{slug}' — no está en themes.yaml ni en stars.yaml.")
-    reason = reason.strip()
+    reason = (reason or "").strip()
     if not reason:
         sys.exit("--accept-key necesita un --reason con contenido: el motivo es la decisión.")
     decisiones = cfg.load_decisiones(slug)
@@ -704,26 +704,18 @@ def main() -> int:
                     "persiste la decisión en el registro VERSIONADO (viaja en git). Sin flags, "
                     "lista lo pendiente. Todo lo que decide algo exige --reason: no se cura en "
                     "silencio.")
-    # #666 — one mode per run: the cascade below ran the first and dropped the rest with rc 0.
-    modos = ap.add_mutually_exclusive_group()
     ap.add_argument("slug", help="estrella (o tema) con build/<slug>/ads.json; con --drop-source "
                                  "(fuente declarada off-ADS) no hace falta el ads.json")
     ap.add_argument("--report", action="store_true",
                     help="además de listar, escribir la tabla en outputs/triage-<slug>.md")
+    # #666 — one mode per run: the cascade below ran the first and dropped the rest with rc 0.
+    # #682 · AUD-717 — the modes are declared CONTIGUOUS so `usage:` prints them as `[--a | --b]`.
+    modos = ap.add_mutually_exclusive_group()
     modos.add_argument("--drop", nargs="+", metavar="BIBCODE",
                     help="persistir el descarte de estos candidatos (no se re-proponen)")
     modos.add_argument("--drop-source", nargs="+", metavar="CLAVE", dest="drop_source",
                     help="#81: persistir el rechazo de una FUENTE DECLARADA (tema off-ADS): la "
                          "clave de cita sintética, o la url si no tiene. No requiere ads.json")
-    ap.add_argument("--pointer", default="",
-                    help="(--drop-source) url/doi/ruta de la fuente rechazada — lo que vuelve "
-                         "resoluble una clave sintética meses después")
-    ap.add_argument("--reason", default="",
-                    # AUD-210: el help nombraba dos de las CINCO operaciones que lo exigen.
-                    help="el motivo, y queda en el registro versionado. OBLIGATORIO con --drop, "
-                         "--drop-source, --drop-core, --accept-source, --accept-key, --acepta-preprint y "
-                         "--extraccion subconjunto "
-                         "(ahí es el criterio del recorte). Con --sintesis es opcional, como nota")
     modos.add_argument("--extraccion", choices=("todos", "subconjunto"),
                     help="D-13/INV-83: declarar QUÉ SE LEYÓ de los core de este sujeto. `todos` = "
                          "el default del contrato; `subconjunto` = se recortó, y entonces --reason "
@@ -733,8 +725,6 @@ def main() -> int:
                     help="INV-82: declarar que ACÁ se sintetizó el sujeto (la tercera fecha de la "
                          "cabecera). Opcional `--n-papers N` y `--reason` como nota. Se estampa en "
                          "la ficha con `make_notes.py <slug>`")
-    ap.add_argument("--n-papers", type=int, dest="n_papers",
-                    help="(--sintesis) sobre cuántos papers se sintetizó")
     modos.add_argument("--drop-core", nargs="+", metavar="BIBCODE", dest="drop_core",
                     help="sacar de ESTE sujeto papers que la lente dice core, y borrar sus "
                          "artefactos: PDF, .txt y —si el paper no pertenece a otro sujeto y no "
@@ -751,17 +741,11 @@ def main() -> int:
                     help="candidato OFF-ADS aceptado → arma la entrada de `sources:` (metadata "
                          "real + archivo resuelto + procedencia) lista para pegar. Es la salida "
                          "que al carril off-ADS le faltaba: sin esto, el descubrimiento proponía "
-                         "el paper y el trabajo de bajarlo quedaba a mano. Exige --reason y --via.")
-    ap.add_argument("--via", default="usuario", choices=cfg.SOURCES_VIA,
-                    # AUD-210: nombraba `reporte`, RETIRADO en #206 y ausente de `choices` —
-                    # el help contradecía a su propio parser. Los dos vocabularios salen del código.
-                    help=f"quién acepta la fuente OFF-ADS (vocabulario CERRADO): "
-                         f"{' | '.join(cfg.SOURCES_VIA)}. ⚠ NO es el de `extra_core` (carril ADS), que "
-                         f"es {' | '.join(cfg.EXTRA_CORE_VIA)}")
+                         "el paper y el trabajo de bajarlo quedaba a mano. Exige --reason; "
+                         "--via es opcional (default `usuario`).")
     modos.add_argument("--promote-source", metavar="CLAVE", dest="promote_source",
                     help="#353 (T5b): migra la fuente declarada CLAVE a su identidad ADS (--bibcode), "
                          "preservando la curación de la nota; imprime el `extra_core` y no edita themes.yaml")
-    ap.add_argument("--bibcode", default="", help="bibcode ADS destino de --promote-source")
     modos.add_argument("--acepta-preprint", nargs="+", metavar="BIBCODE", dest="acepta_preprint",
                     help="#512: declarar que se LEE EL PREPRINT de un paper con versión publicada "
                          "(publisher-first no la consiguió). Imprime el bloque `acepta_preprint:` "
@@ -772,16 +756,39 @@ def main() -> int:
                          "(citas como desempate); #126: agrupado por POLÍTICA, o sea por cuál puerta "
                          "de D-26 entró (fundacional / astro / las dos), que es con lo que se decide "
                          "el recorte de lectura UNA vez y se declara con --extraccion.")
+    ap.add_argument("--pointer",
+                    help="(--drop-source) url/doi/ruta de la fuente rechazada — lo que vuelve "
+                         "resoluble una clave sintética meses después")
+    ap.add_argument("--reason",
+                    # AUD-210: el help nombraba dos de las CINCO operaciones que lo exigen.
+                    help="el motivo, y queda en el registro versionado. OBLIGATORIO con --drop, "
+                         "--drop-source, --drop-core, --accept-source, --accept-key, --acepta-preprint y "
+                         "--extraccion subconjunto "
+                         "(ahí es el criterio del recorte). Con --sintesis es opcional, como nota")
+    ap.add_argument("--n-papers", type=int, dest="n_papers",
+                    help="(--sintesis) sobre cuántos papers se sintetizó")
+    ap.add_argument("--via", choices=cfg.SOURCES_VIA,
+                    # AUD-210: nombraba `reporte`, RETIRADO en #206 y ausente de `choices` —
+                    # el help contradecía a su propio parser. Los dos vocabularios salen del código.
+                    help=f"quién acepta la fuente OFF-ADS (vocabulario CERRADO): "
+                         f"{' | '.join(cfg.SOURCES_VIA)} (default `usuario`; sólo con "
+                         f"--accept-source). ⚠ NO es el de `extra_core` (carril ADS), que "
+                         f"es {' | '.join(cfg.EXTRA_CORE_VIA)}")
+    ap.add_argument("--bibcode", help="bibcode ADS destino de --promote-source")
     args = ap.parse_args()
     lista = not any((args.drop, args.drop_source, args.extraccion, args.sintesis, args.drop_core,
                      args.accept_key, args.accept_source, args.promote_source,
                      args.acepta_preprint, args.prioridad))
     cfg.refuse_unhonored(ap, [
-        ("--pointer", bool(args.pointer), "--drop-source", args.drop_source),
+        ("--pointer", args.pointer, "--drop-source", args.drop_source),
         ("--n-papers", args.n_papers, "--sintesis", args.sintesis),
-        ("--bibcode", bool(args.bibcode), "--promote-source", args.promote_source),
+        ("--bibcode", args.bibcode, "--promote-source", args.promote_source),
+        # #682 · AUD-706 — `--via` had `default="usuario"`, so outside `--accept-source` it was
+        # dropped with rc 0 and still landed in `cadena` as `--via=descubrimiento`. The default
+        # now resolves at the one call that reads it.
+        ("--via", args.via, "--accept-source", args.accept_source),
         ("--report", args.report, "el listado sin modo", lista),
-        ("--reason", bool(args.reason), "un modo que decide algo",
+        ("--reason", args.reason, "un modo que decide algo",
          not (lista or args.prioridad or args.promote_source))])
 
     def close(rc: int, paso: str) -> int:
@@ -805,7 +812,7 @@ def main() -> int:
     if args.accept_key:
         return close(accept_key(args.slug, args.accept_key, args.reason), "triage")
     if args.accept_source:
-        return close(accept_source(args.slug, args.accept_source, args.via, args.reason), "triage")
+        return close(accept_source(args.slug, args.accept_source, args.via or "usuario", args.reason), "triage")
     if args.acepta_preprint:
         return close(acepta_preprint(args.slug, args.acepta_preprint, args.reason), "triage")
     if args.promote_source:

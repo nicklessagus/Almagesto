@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.87"
+ALMAGESTO_VERSION = "1.415.88"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -6403,7 +6403,9 @@ def refuse_unhonored(ap, pairs) -> None:
     whether that mode is the one running; `None`/`False` mean «not given» (a flag whose default
     is `""` passes `bool(...)`: `--eje` with no value is `""` and IS given). Two exclusive modes go
     in `add_mutually_exclusive_group`; this is the other half of the rule — a knob no mode reads
-    used to do nothing with rc 0."""
+    used to do nothing with rc 0. A flag with a real default (`--via usuario`, `--rows 2000`) is
+    declared WITHOUT one and resolved after this call (#682): with the default in the parser it
+    never looks given, and it was dropped with rc 0 in every mode that does not read it."""
     ajenos = [f"`{flag}` (va con {mode})" for flag, given, mode, honored in pairs
               if given is not None and given is not False and not honored]
     if ajenos:

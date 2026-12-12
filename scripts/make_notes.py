@@ -3724,19 +3724,20 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
 def main() -> int:
     cfg.stdout_tolerante()  # Tolera encoding no-UTF8 en argparse --help
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    # #666 — one mode per run: the cascade below ran the first and dropped the rest with rc 0.
-    modos = ap.add_mutually_exclusive_group()
-    ap.add_argument("--fix-key", action="store_true", dest="fix_key",
-                    help="con --rename-paper: la clave vieja era ERRÓNEA (no un alias D-19), así que "
-                         "no va a `versions[]`; el rastro va al log (#355)")
-    modos.add_argument("--rename-paper", nargs=2, metavar=("VIEJO", "NUEVO"),
-                    help="renombra una nota de paper y sus artefactos, agrega el bibcode viejo a "
-                         "`versions[]` y reescribe los wikilinks de la bóveda (ciclo "
-                         "preprint→publicado, D-19). No requiere slug.")
     ap.add_argument("slug", nargs="?",
                     help="slug de estrella/tema; en --web es la CLAVE de cita (AAAA+Autor). "
                          "Opcional con los backfills que abajo dicen «sin slug» / "
                          "«no requiere slug».")
+    ap.add_argument("--fix-key", action="store_true", dest="fix_key",
+                    help="con --rename-paper: la clave vieja era ERRÓNEA (no un alias D-19), así que "
+                         "no va a `versions[]`; el rastro va al log (#355)")
+    # #666 — one mode per run: the cascade below ran the first and dropped the rest with rc 0.
+    # #682 · AUD-717 — the modes are declared CONTIGUOUS so `usage:` prints them as `[--a | --b]`.
+    modos = ap.add_mutually_exclusive_group()
+    modos.add_argument("--rename-paper", nargs=2, metavar=("VIEJO", "NUEVO"),
+                    help="renombra una nota de paper y sus artefactos, agrega el bibcode viejo a "
+                         "`versions[]` y reescribe los wikilinks de la bóveda (ciclo "
+                         "preprint→publicado, D-19). No requiere slug.")
     modos.add_argument("--restamp-pdf-links", action="store_true", dest="restamp_pdf_links",
                     help="backfill #47: barre TODAS las notas de papers y re-estampa el link "
                          "[📄 PDF] de la cabecera desde el frontmatter `pdf` (agrega/corrige/quita). "
@@ -3774,8 +3775,6 @@ def main() -> int:
                     help="#395: re-estampa `vistas[].lente` y backfillea las líneas de eje desde la "
                          "extracción versionada (la lente son los ejes que se PREGUNTARON, no los "
                          "vigentes al cosechar). No requiere slug.")
-    ap.add_argument("--dry-run", action="store_true", dest="dry_run",
-                    help="sólo con --fill-abstracts: dice qué llenaría y no escribe nada")
     modos.add_argument("--fill-abstracts", action="store_true", dest="fill_abstracts",
                     help="#413: completa el `## Abstract` con el placeholder desde el CATÁLOGO "
                          "(OpenAlex por `doi`, red). Para una nota `pending_source` es el único "
@@ -3797,11 +3796,13 @@ def main() -> int:
                          "null y el ground-truth sí trae (spectral_type/teff_K/dist_pc/P_rot_days y "
                          "los cinco de cada planeta). Add-only: nunca pisa un valor existente ni "
                          "distinto del ground-truth (eso se reporta, no se toca). No requiere slug.")
+    modos.add_argument("--web", action="store_true",
+                    help="modo off-ADS: el positional es la CLAVE de cita de una fuente web/PDF sin ADS; crea sólo la nota de paper (stub)")
+    ap.add_argument("--dry-run", action="store_true", dest="dry_run",
+                    help="sólo con --fill-abstracts: dice qué llenaría y no escribe nada")
     ap.add_argument("--force", action="store_true", help="pisar notas existentes")
     ap.add_argument("--theme", action="store_true",
                     help="el slug es un TEMA de vault/config/themes.yaml: genera concept en vez de ficha de estrella")
-    modos.add_argument("--web", action="store_true",
-                    help="modo off-ADS: el positional es la CLAVE de cita de una fuente web/PDF sin ADS; crea sólo la nota de paper (stub)")
     ap.add_argument("--url", help="(--web) URL fuente del snapshot")
     ap.add_argument("--slug-hint", dest="slug_hint", help="(--web) tema al que pertenece, para el puntero al .txt")
     ap.add_argument("--concept", help="(--web) concept destino → thesis_links")

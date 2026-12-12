@@ -69,3 +69,10 @@ Guía: §0 (merge). Correr `python scripts/lint.py`: esperado **el mismo rc y el
 antes del merge, salvo fecha/versión (medido en una copia de `df989d78`: idéntico byte a byte, rc 0).
 Si sale un `RuntimeError … config write inside config_read_once`, es un defecto real (un chequeo
 del lint escribe `vault/config/`): devolverlo con el traceback.
+## §#682 — el flag con default y el `--theme` que el modo no lee rehúsan (v1.415.88)
+
+Tras el merge: `python scripts/lint.py` → mismo rc y mismo reporte que antes (medido idéntico en una
+copia de `df989d78`). `python scripts/query_ads.py <tema> --theme --dry-run` → **rc 2** nombrando
+`--theme`; la receta es `query_ads.py <tema> --dry-run` (misma salida que antes con `--theme`).
+`python scripts/triage.py <slug> --via descubrimiento` sin `--accept-source` → rc 2. Devolver si
+una receta de un skill o el comando que imprime el lint termina en rc 2.

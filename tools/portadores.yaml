@@ -4608,7 +4608,9 @@ portadores:
       Un flag (o el posicional, #676) que el modo elegido no lee rehúsa (exit 2), no se ignora (INV-169): dos modos
       excluyentes van en `add_mutually_exclusive_group` (la cascada corría el primero y descartaba
       el resto con rc 0) y el modificador sin su modo pasa por UN helper, `refuse_unhonored`, con
-      pares `(flag, dado, modo, honrado)`. Portador = todo `main` con argparse.
+      pares `(flag, dado, modo, honrado)`; el flag con default real se declara SIN default en el
+      parser y se resuelve después del rechazo (#682: si no, nunca parece dado). Portador = todo
+      `main` con argparse.
     funcion: lib_config.refuse_unhonored
     patron: 'parse_args\('
     consumidores:
@@ -4620,7 +4622,7 @@ portadores:
         motivo: "`--validar`/`--preflight`/`--parafrasis` en un grupo; los modificadores del listado (`--campo`, `--grep`, `--eje`, `--filas`, `--cita`, `--incluir-dropeados`, `--paper`) rehúsan fuera de él, y el slug fuera del listado y de `--validar` sin valor (#676)."
       - modulo: scripts/discover.py
         estado: usa
-        motivo: "`--topics`/`--seed`/`--resolve`/`--theme` en un grupo; `--seed-terms`/`--rows-por-termino` sin `--theme` rehúsan. `--rows`/`--min-citadores` tienen default y no se distinguen del no dado."
+        motivo: "`--topics`/`--seed`/`--resolve`/`--theme` en un grupo; `--seed-terms`/`--rows-por-termino` sin `--theme` rehúsan, y `--rows` con `--topics`/`--resolve` (#682: sin default en el parser, los 25 se resuelven después del rechazo)."
       - modulo: scripts/fetch_bibtex.py
         estado: usa
         motivo: "`--paper`/`--slug` en un grupo; `--campo`/`--motivo` sin `--firmar` y `--force` con `--firmar` rehúsan."
@@ -4629,13 +4631,13 @@ portadores:
         motivo: "Con `--no-note` los campos de la nota (`--concept`, `--title`, …, `--force-note`) rehúsan."
       - modulo: scripts/harvest_views.py
         estado: usa
-        motivo: "`--restamp-salvedades`/`--propose-pdf-leido` en un grupo; `--force` fuera de la cosecha y `--paper` con `--propose-pdf-leido` rehúsan. `--theme` queda: es afirmación del tipo de slug (Decisión 3), no perilla."
+        motivo: "`--restamp-salvedades`/`--propose-pdf-leido` en un grupo; `--force` fuera de la cosecha y `--paper` con `--propose-pdf-leido` rehúsan. `--theme` lo lee sólo la cosecha: con los dos re-estampados rehúsa (#682)."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: "Los 13 `--restamp-*`/`--fill-abstracts`/`--sync-mirror`, `--rename-paper` y `--web` en un grupo; `--dry-run` sin `--fill-abstracts`, `--fix-key` sin `--rename-paper` y los campos de `--web` rehúsan; desde #676 también el slug, `--force` y `--theme` con un barrido o `--rename-paper` (salió el bloque `--dry-run` + slug)."
       - modulo: scripts/query_ads.py
         estado: usa
-        motivo: "`--criterio` sin `--registrar` y `--sweep`/`--extra-only`/`--probe` bajo `--dry-run` o `--probe` (los dos bloques `_ajenos`); el slug de un `--probe \"<query>\"` de estrella sin `--registrar` (#676)."
+        motivo: "`--criterio` sin `--registrar` y `--sweep`/`--extra-only`/`--probe` bajo `--dry-run` o `--probe` (los dos bloques `_ajenos`); el slug de un `--probe \"<query>\"` de estrella sin `--registrar` (#676); `--theme` y `--rows` bajo `--dry-run`, que saca la lente del slug y no consulta ADS (#682: `--rows` sin default en el parser, los 2000 entran como default después del rechazo y no ensucian `escotillas`)."
       - modulo: scripts/replace_pdf.py
         estado: usa
         motivo: "El PDF/`--slug` con `--backfill` y `--sha-anterior` sin él; el `--slug` con copia previa lee disco y sigue con `return 2`."
@@ -4644,7 +4646,7 @@ portadores:
         motivo: "`--yes` con `--bibcodes` (que sólo reporta versiones) rehúsa."
       - modulo: scripts/triage.py
         estado: usa
-        motivo: "Los 10 modos en un grupo (sale el chequeo a mano `--drop`/`--drop-source`); `--pointer`, `--n-papers`, `--bibcode`, `--report` y `--reason` sin el modo que los lee rehúsan. `--via` tiene default y no se distingue."
+        motivo: "Los 10 modos en un grupo (sale el chequeo a mano `--drop`/`--drop-source`); `--pointer`, `--n-papers`, `--bibcode`, `--report`, `--reason` y `--via` sin el modo que los lee rehúsan (#682: sin default en el parser; `--via` resuelve `usuario` en la llamada de `--accept-source`, así que `cadena` lo lleva sólo si se pasó)."
       - modulo: scripts/verify_fanout.py
         estado: usa
         motivo: "`--fixes` sin `--solo-nuevos`; el alcance ya era un grupo."
@@ -4662,7 +4664,7 @@ portadores:
         motivo: "`--check`/`--propose` en un grupo y `--patron` sin `--propose` rehúsa con `ap.error` propio: `tools/` no importa `lib_config`."
       - modulo: tools/mutar.py
         estado: fuera-de-alcance
-        motivo: "`--todo`/`--dirigida`/`--guardas`/`--trazabilidad` en un grupo; `--diff`, `--ratchet`, `--solo` y los archivos fuera del modo que los lee rehúsan con `ap.error` propio (`tools/` no importa `lib_config`). `--trazabilidad --diff` es combinación válida (#491)."
+        motivo: "`--todo`/`--dirigida`/`--guardas`/`--trazabilidad` en un grupo; `--diff`, `--ratchet`, `--solo` (#682: también `--solo \"\"`) y los archivos fuera del modo que los lee rehúsan con `ap.error` propio (`tools/` no importa `lib_config`). `--trazabilidad --diff` es combinación válida (#491)."
       - modulo: scripts/apply_fixes.py
         estado: fuera-de-alcance
         motivo: "Un solo modo; `--write` lo modula."

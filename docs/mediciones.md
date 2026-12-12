@@ -5599,3 +5599,14 @@ objeto acumulaba traceback: **17 → 19 → 21** cuadros en tres llamadas; hoy s
 traceback original (constante). Tesis (copia en `df989d78`, PDFs enlazados): `python scripts/lint.py`
 rc 0 → 0 y reporte **idéntico byte a byte** con la guarda puesta — ninguna escritura de config
 dentro de `collect`, la guarda no saltó.
+
+## #682 — el flag con default y el `--theme` que el modo no lee rehúsan (v1.415.88)
+
+Rojo en 1471cdb: 11 casos de `test_682_…_REHUSA` con rc 0 (`DID NOT RAISE`, o el `sys.exit` del
+listado de `triage` en vez del rc 2), y `--rows 2000` pasado a mano no llegaba a `escotillas`.
+Copia de la Tesis en `df989d78` (v1.415.84): `lint.py` rc 0 → 0, reporte **idéntico byte a byte**
+(10 564 líneas; la categoría que cambia de texto, *lente no evaluable* de un tema, no tiene filas
+allá). Invocaciones: `query_ads.py ica --theme --dry-run`, `query_ads.py ica --dry-run --rows 5`,
+`harvest_views.py ica --theme --propose-pdf-leido` y `triage.py ica --via descubrimiento` pasan de
+rc 0 a rc 2 nombrando el flag; `query_ads.py ica --dry-run` (la receta de `maintain` D.0) da la misma
+salida que el `--theme --dry-run` de antes (la lente sale del slug, #447). Nada escrito en `vault/`.

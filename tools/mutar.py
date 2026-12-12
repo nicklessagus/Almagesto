@@ -314,7 +314,7 @@ def _directed(args) -> int:
         print(rechazo)
         return 2
     propio = test_file_for(blanco)
-    only = {s.strip() for s in args.solo.split(",") if s.strip()} or None
+    only = {s.strip() for s in (args.solo or "").split(",") if s.strip()} or None
     nombres = {n for n, _, _ in funciones(blanco)}
     # #339 — el mismo `--solo main scripts/triage.py` que #335 arregló en `--guardas` seguía acá
     # diciendo «no existen en triage.py: ['main']» sobre una función que existe y tiene 56 `if`:
@@ -566,7 +566,7 @@ def _guards(args) -> int:
         print(rechazo)
         return 2
     propio = test_file_for(blanco)
-    only = {s.strip() for s in args.solo.split(",") if s.strip()} or None
+    only = {s.strip() for s in (args.solo or "").split(",") if s.strip()} or None
     todas = guards(blanco)
     # #335 — «está en EXENTAS» y «el símbolo no existe» piden acciones OPUESTAS y salían con el
     # mismo texto: es el D-43 que este módulo predica dos líneas más abajo, aplicado al conteo de
@@ -734,7 +734,7 @@ def _trazabilidad(args) -> int:
     if not pares:
         print("⛔ no evaluado: ningún invariante tiene marca de implementación Y de test")
         return 2
-    solo = {x.strip() for x in args.solo.split(",") if x.strip()}
+    solo = {x.strip() for x in (args.solo or "").split(",") if x.strip()}
     # #491 — el paso de TANDA, hermano de `--dirigida` en la red 1: auditar los invariantes cuyas
     # marcas toca ESTE diff, en segundos, al escribirlas. Hasta acá la única cadencia era el barrido
     # de ~20 min sobre las 223 filas, o sea el momento en que nadie quiere abrir un frente: medido,
@@ -821,7 +821,7 @@ def main() -> int:
                     help="AUD-213: muta cada CONDICIÓN (no el cuerpo) de UN módulo contra su "
                          "archivo de tests — mide si algún test ejercita el caso que la guarda "
                          "ataja. No toca el ratchet.")
-    ap.add_argument("--solo", default="",
+    ap.add_argument("--solo",
                     help="con --dirigida/--guardas: nombres de función separados por coma; con "
                          "--trazabilidad: ids de invariante (default: todos)")
     modos.add_argument("--trazabilidad", action="store_true",
@@ -834,7 +834,7 @@ def main() -> int:
     ajenos = [f for f, dado, lee in (
         ("--diff", args.diff, (barrido and not args.todo) or args.trazabilidad),
         ("--ratchet", args.ratchet, barrido),
-        ("--solo", bool(args.solo), not barrido),
+        ("--solo", args.solo is not None, not barrido),   # #682: `--solo ""` is given too
         ("archivos", bool(args.archivos), args.dirigida or args.guardas
          or (barrido and not args.todo and not args.diff))) if dado and not lee]
     if ajenos:

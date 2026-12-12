@@ -4,7 +4,7 @@ Uso:
     python scripts/query_ads.py <slug> [--rows N] [--sweep]
     python scripts/query_ads.py <slug> --theme            # tema (query cruda de themes.yaml)
     python scripts/query_ads.py <slug> --extra-only       # sólo los bibcodes de extra_core (tema mixto)
-    python scripts/query_ads.py <slug> [--theme] --dry-run  # re-clasificar en memoria, sin red ni escritura
+    python scripts/query_ads.py <slug> --dry-run          # re-clasificar en memoria, sin red ni escritura
     python scripts/query_ads.py --probe "<query>"         # previsualizar el corte core/no-core, sin bajar
     python scripts/query_ads.py <slug> --theme --probe    # ídem con la lente PROPIA del tema (D-26) y su `query:`
     python scripts/query_ads.py <slug> [--theme] --probe ["<q>"] --registrar --criterio "<recorte>"
@@ -1573,7 +1573,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("slug", nargs="?",
                     help="slug de estrella (o tema con --theme). Se omite con --probe.")
-    ap.add_argument("--rows", type=int, default=2000,
+    ap.add_argument("--rows", type=int,
                     help="tope de registros por query (default 2000 ≈ el máximo de una request ADS; "
                          "cubre la enorme mayoría de sujetos sin truncar). Si igual trunca, queda "
                          "marcado en build/<slug>/ads.json y el lint lo surface")
@@ -1630,9 +1630,16 @@ def main() -> int:
         *((f, v, "la búsqueda (sin --dry-run ni --probe)", not sin_busqueda)
           for f, v in (("--sweep", args.sweep), ("--extra-only", args.extra_only))),
         ("--probe", args.probe is not None, "una corrida sin --dry-run", not args.dry_run),
+        # #682 · AUD-698/706 — `reclass_diff` picks the lens from the slug (#447) and never
+        # queries ADS: `--theme` and `--rows` were accepted there with rc 0.
+        *((f, v, "una corrida sin --dry-run", not args.dry_run)
+          for f, v in (("--theme", args.theme), ("--rows", args.rows))),
         # #676 — a star probe with its QUERY given reads no slug (only to derive one, #248)
         ("<slug>", args.slug, "--theme, --registrar o un --probe sin query",
          not args.probe or args.theme or args.registrar)])
+    if args.rows is None:   # resolved AFTER the refusal; as the parser default it stays out of `cadena`
+        ap.set_defaults(rows=2000)
+        args.rows = 2000
     if args.probe is not None:
         # #208 — `--probe` previsualizaba SIEMPRE con la lente global, o sea con la que D-26 declara
         # «activamente dañina» para un tema de método, y sobre exactamente la población que el tema
