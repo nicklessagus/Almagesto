@@ -90,6 +90,19 @@ def write_yaml(path: Path, data) -> None:
     path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
+#: #683 — the shapes of a broken `build/<slug>/ads.json` (INV-172): every reader refuses all four.
+ADS_ROTOS = {"cortado": '{"records": [', "lista": "[]",
+             "sin_records": '{"slug": "x", "candidates": []}', "records_no_lista": '{"records": {}}'}
+
+
+def write_ads_roto(slug: str, forma: str) -> Path:
+    """Write `build/<slug>/ads.json` in one of the broken shapes of `ADS_ROTOS`."""
+    f = cfg.ROOT / "build" / slug / "ads.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(ADS_ROTOS[forma], encoding="utf-8")
+    return f
+
+
 def mk_note(dirpath: Path, stem: str, fm: dict, body: str = "", crudo: bool = False) -> Path:
     """Nota .md con frontmatter, mismo formato que make_notes.fm().
 

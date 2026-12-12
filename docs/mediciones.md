@@ -5563,3 +5563,16 @@ Tesis (copia en `5bb3d653`): `headerless` 0 → 0 y reporte del lint idéntico s
 `--restamp-headers` 0 de 692 antes y después (ninguna nota lleva «Capa LLM» en el frontmatter).
 Sembrando el caso en `1901Pearson` (aviso quitado del cuerpo + comentario YAML): con v1.415.80,
 1 → «0 de 692» → 1; con v1.415.84, 1 → «1 de 692» → 0.
+## #683 — `ads.json` roto es una negativa en todo lector (v1.415.85)
+
+Copia de la Tesis en `df989d78` con los 35 `build/*/ads.json` reales, v1.415.84 contra v1.415.85.
+Sanos: lint con el **mismo reporte** salvo la versión, rc 0 → 0; `contrast --validar` idéntico.
+Cortados a mano `eps_eri` (estrella, 7 candidatos; JSON truncado) y `ica-ruido` (tema con
+`truncated`; objeto sin `records`). Antes: lint rc 0, *Corpus truncado* 1 → 0 sin aviso y `eps_eri`
+caía al registro con «sin build/eps_eri/ local» (falso); `triage ica-ruido` «nada pendiente» rc 0;
+`make_notes ica-ruido --theme` moría con `KeyError: 'records'` **después** de quitar el apéndice
+«Excluidos por el filtro» del concepto (19 líneas borradas: el objeto sin `records` pasaba por sano
+y `stamp_excluded` lo leía como «no excluye a nadie», INV-139); `--restamp-keywords` rc 0 con
+«no había de dónde». Después: lint rc 1 con **2** ⛔ no evaluado (uno por sujeto, nombrando el
+`query_ads` con `--theme` en el tema); `triage`, `make_notes --theme`, `fetch_pdf` rc 1 sin tocar
+`vault/`; `--restamp-keywords` nombra los 2 y sale 1; `check_retractions --slug` rc 2 con el archivo.

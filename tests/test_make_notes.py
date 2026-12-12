@@ -14,7 +14,7 @@ import yaml
 import lib_config as cfg
 import lint
 import make_notes as mn
-from conftest import mk_note, read_fm, write_yaml
+from conftest import ADS_ROTOS, mk_note, read_fm, write_ads_roto, write_yaml
 
 GT = {"star": "Estrella Test", "slug": "test_star",
       "host": {"spectral_type": "G8V", "teff_K": 5344, "dist_pc": 3.65, "st_rotp_days": 34.0},
@@ -5652,3 +5652,35 @@ def test_a_LIST_frontmatter_is_refused_not_a_crash(toy_vault, lector):
         (cfg.GROUND_TRUTH / "nota.json").write_text("{}", encoding="utf-8")
         assert mn.sync_mirror() == 0
     assert dest.read_text(encoding="utf-8") == texto
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_ads_roto_rehusa_ANTES_de_escribir_el_stub(toy_vault, monkeypatch, forma):
+    """#683 — `make_notes <tema> --theme` wrote the concept stub and only then refused on the broken
+    `ads.json` (in `write_paper_notes`): a refusal that leaves a file behind is half a run. The star
+    takes the same path.  @inv INV-172"""
+    seed_topic()
+    for slug, argv, dest in (("gp", ["gp", "--theme"],
+                              toy_vault.CONCEPTS / "methods" / "gaussian-processes.md"),
+                             ("test_star", ["test_star"], toy_vault.STARS / "test_star.md")):
+        write_ads_roto(slug, forma)
+        monkeypatch.setattr(sys, "argv", ["make_notes.py", *argv])
+        with pytest.raises(SystemExit) as exc:
+            cfg.cli_exit(mn.main)
+        assert str(exc.value.code).startswith("⛔"), exc.value.code
+        assert not dest.exists(), f"{dest.name}: la negativa dejó el stub escrito"
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_restamp_keywords_nombra_el_roto_y_sigue(toy_vault, capsys, forma):
+    """#683 — a broken `ads.json` in the sweep was skipped and the run said «no había de dónde»
+    (the absent case), rc 0. Now it is named, the sweep goes on with the readable ones, and the
+    run is a refusal (rc 1).  @inv INV-172"""
+    _ads_json("test_star", [{"bibcode": "2020A", "keyword": ["stellar activity"]}])
+    write_ads_roto("ica", forma)
+    mk_note(cfg.PAPERS, "2020A", {"bibcode": "2020A", "title": "T", "facets": ["rv"],
+                                  "tags": ["paper"]}, "# T\n")
+    assert mn.restamp_keywords() == 1
+    out = capsys.readouterr().out
+    assert "build/ica/ads.json" in out and "1 `ads.json`" in out, out
+    assert read_fm(cfg.PAPERS / "2020A.md")["keywords"] == ["stellar activity"]

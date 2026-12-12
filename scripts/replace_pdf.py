@@ -156,18 +156,22 @@ def drop_from_residue(bibcode: str) -> list:
     return tocados
 
 
-def ads_page_count(bibcode: str) -> int | None:
-    """ADS's `page_count` of `bibcode`, from any subject's `build/<slug>/ads.json` (#531); `None`
-    when no record carries it (an `ads.json` older than v1.340.2, or a paper off ADS)."""
+def ads_page_count(bibcode: str) -> tuple[int | None, list]:
+    """`(page_count, broken)`: ADS's `page_count` of `bibcode` from any subject's
+    `build/<slug>/ads.json` (#531) —`None` when no record carries it (an `ads.json` older than
+    v1.340.2, or a paper off ADS)— and the slugs whose `ads.json` could not be read (#683: a
+    broken file is not «it does not carry it»)."""
+    rotos = []
     for f in sorted((cfg.ROOT / "build").glob("*/ads.json")):
         try:
-            recs = json.loads(f.read_text(encoding="utf-8")).get("records") or []
-        except (OSError, ValueError):
+            data = cfg.load_ads(f.parent.name)
+        except cfg.UnreadableAds:
+            rotos.append(f.parent.name)
             continue
-        for r in recs:
-            if r.get("bibcode") == bibcode and r.get("page_count"):
-                return int(r["page_count"])
-    return None
+        for r in data["records"]:
+            if isinstance(r, dict) and r.get("bibcode") == bibcode and r.get("page_count"):
+                return int(r["page_count"]), rotos
+    return None, rotos
 
 
 def ads_page_warning(bibcode: str, nuevo: Path, source: str) -> str | None:
@@ -177,12 +181,14 @@ def ads_page_warning(bibcode: str, nuevo: Path, source: str) -> str | None:
     own pagination is expected. Not evaluable is said, never silent (D-43)."""
     if source != "publisher":
         return None
-    esperado = ads_page_count(bibcode)
+    esperado, rotos = ads_page_count(bibcode)
     n, why = cfg.pdf_page_count(nuevo) if esperado is not None else (None, "")
     if n is None:
-        return (f"no se pudo cruzar la cantidad de páginas contra ADS "
-                f"({why or 'ningún `ads.json` trae su `page_count`'}): revisá a mano que la página 1 "
-                f"del PDF sea la primera del artículo")
+        why = why or "ningún `ads.json` legible trae su `page_count`" + (
+            f"; ⛔ {len(rotos)} no se pudieron leer: "
+            + ", ".join(f"`build/{s}/ads.json`" for s in rotos) if rotos else "")
+        return (f"no se pudo cruzar la cantidad de páginas contra ADS ({why}): revisá a mano que "
+                f"la página 1 del PDF sea la primera del artículo")
     if n != esperado:
         return (f"el PDF tiene {n} página(s) y ADS dice {esperado}: si sobra una ADELANTE (carátula, "
                 f"hoja de licencia) todos los «p. N» quedan corridos — quitala antes de instalar; "

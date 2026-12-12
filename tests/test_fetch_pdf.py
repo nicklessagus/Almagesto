@@ -10,7 +10,7 @@ import requests as real_requests
 
 import fetch_pdf as fp
 import lib_config as cfg
-from conftest import mk_note
+from conftest import ADS_ROTOS, mk_note, write_ads_roto
 
 
 # ── candidatos desde el resolver ─────────────────────────────────────────────
@@ -320,7 +320,7 @@ RECORDS_UNO = [{"bibcode": "2020xxxA...1..0A", "title": "paper 0", "relevant": T
 def test_678_sin_limit_y_el_ads_json_corrupto_se_declara(toy_vault, monkeypatch):
     """#678 — sin `--limit`: una corrida parcial dejaba un residuo que nada registraba (H-05), así
     que toda corrida es completa. Y el `ads.json` roto sale como la guarda declarada
-    (`cfg.UnreadableAds`, que `cli_exit` traduce), no como un `JSONDecodeError`.  @inv INV-139"""
+    (`cfg.UnreadableAds`, que `cli_exit` traduce), no como un `JSONDecodeError`.  @inv INV-172"""
     ads_json(toy_vault.ROOT, "test_star", RECORDS)
     with pytest.raises(SystemExit) as exc:
         run_main(monkeypatch, ["test_star", "--limit", "1"])
@@ -877,3 +877,11 @@ def test_AUD539_el_residuo_imprime_el_DOI_en_los_TRES_estados(toy_vault, capsys)
     for doi in ("10.1/pub", "10.1/bloq", "10.1/sin"):
         assert doi in out, (doi, out)
     assert "https://hal.science/hal-2/document" in out, out
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_ads_roto_es_la_negativa_y_no_un_KeyError(toy_vault, monkeypatch, forma):
+    """#683 — an object without `records` died here with `KeyError: 'records'`.  @inv INV-172"""
+    write_ads_roto("test_star", forma)
+    with pytest.raises(cfg.UnreadableAds):
+        run_main(monkeypatch, ["test_star"])

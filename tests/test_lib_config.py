@@ -8,7 +8,7 @@ import yaml
 
 import lib_config as cfg
 import lib_blocks as lb
-from conftest import mk_note, write_yaml
+from conftest import ADS_ROTOS, mk_note, write_ads_roto, write_yaml
 
 
 # ── token ADS ────────────────────────────────────────────────────────────────
@@ -4750,7 +4750,7 @@ def test_678_load_ads_distingue_ausente_de_corrupto(toy_vault):
     """#678 — `build/<slug>/ads.json` AUSENTE es un estado legítimo (`None`: cada lector decide qué
     hace sin corrida); CORRUPTO no es «no hay corpus». Once lectores hacían `json.loads` a mano y el
     roto les llegaba como traceback, o se leía como corpus vacío. Y la negativa sale por
-    `cli_exit` como guarda, no como crash.  @inv INV-139"""
+    `cli_exit` como guarda, no como crash.  @inv INV-172"""
     assert cfg.load_ads("nunca_ingestado") is None
     d = cfg.ROOT / "build" / "roto"
     d.mkdir(parents=True)
@@ -4769,3 +4769,22 @@ def test_678_load_ads_distingue_ausente_de_corrupto(toy_vault):
     with pytest.raises(SystemExit) as out:
         cfg.cli_exit(revienta)
     assert "⛔" in str(out.value) and "ads roto de prueba" in str(out.value)
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_ads_json_roto_es_negativa_en_todas_sus_formas(toy_vault, forma):
+    """#683 — ABSENT is «no run» (`None`); BROKEN —does not parse, is not an object, or has no
+    `records` list— is a refusal. An object without `records` used to pass as healthy: `triage` read
+    it as «0 core, nothing pending» and the fetchers died with `KeyError`. The message gives the
+    command that regenerates the file, with `--theme` on a theme (INV-141).  @inv INV-172"""
+    assert cfg.load_ads("test_star") is None
+    write_ads_roto("test_star", forma)
+    with pytest.raises(cfg.UnreadableAds) as exc:
+        cfg.load_ads("test_star")
+    assert "`build/test_star/ads.json`" in str(exc.value)
+    assert "`python scripts/query_ads.py test_star`" in str(exc.value)
+    write_yaml(cfg.THEMES_YAML, {"ica": {"concept": "ica", "area": "methods"}})
+    write_ads_roto("ica", forma)
+    with pytest.raises(cfg.UnreadableAds) as exc:
+        cfg.load_ads("ica")
+    assert "`python scripts/query_ads.py ica --theme`" in str(exc.value), str(exc.value)

@@ -16,7 +16,7 @@ import pytest
 import lib_config as cfg
 import lib_blocks as lb
 import replace_pdf as rp
-from conftest import mk_note
+from conftest import ADS_ROTOS, mk_note, write_ads_roto
 
 
 PREPRINT = b"%PDF-1.4\nel preprint, con su marca al margen\n"
@@ -812,3 +812,19 @@ def test_604_sign_note_no_poda_una_entrada_no_mapa_de_pdf_reemplazo(toy_vault):
     rp.sign_note(nota, source="publisher", sha_anterior="a", sha="b", paginas="1", reason="m")
     lista = cfg.split_fm(nota.read_text(encoding="utf-8"))["pdf_reemplazo"]
     assert lista[0] == "nota a mano" and lista[1]["sha"] == "b"
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_page_count_nombra_el_ads_roto_y_sigue(toy_vault, forma):
+    """#683 — `ads_page_count` died with `AttributeError` on a JSON list and read the other broken
+    shapes as «no record carries it». The sweep goes on with the readable ones and the warning says
+    which could not be read.  @inv INV-172"""
+    write_ads_roto("ica", forma)
+    assert rp.ads_page_count("2020X") == (None, ["ica"])
+    d = cfg.ROOT / "build" / "test_star"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "ads.json").write_text(json.dumps({"records": [{"bibcode": "2020X", "page_count": 7}]}),
+                                encoding="utf-8")
+    assert rp.ads_page_count("2020X") == (7, ["ica"])
+    aviso = rp.ads_page_warning("2021Y", cfg.ROOT / "no.pdf", "publisher")
+    assert "build/ica/ads.json" in aviso, aviso

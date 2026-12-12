@@ -422,7 +422,7 @@ def load_targets(slug: str) -> tuple[str, list, Path] | None:
     the twin is where a fix stops. A corrupt `ads.json` raises `cfg.UnreadableAds`."""
     data = cfg.load_ads(slug)
     if data is None:
-        cfg.print_seguro(f"No existe build/{slug}/ads.json. Corré primero query_ads.py {slug}")
+        cfg.print_seguro(f"No existe build/{slug}/ads.json. Corré primero {cfg.query_ads_cmd(slug)}")
         return None
     # #629 — sólo los core: un no-core entra por `extra_core` (decisión registrada), no por flag
     recs = [r for r in data["records"] if r["relevant"]]

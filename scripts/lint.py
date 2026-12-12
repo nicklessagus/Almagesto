@@ -2949,7 +2949,8 @@ def check_registro_fallback(slug: str, reg: dict) -> tuple:
 
 
 def check_build_snapshots() -> tuple:
-    """`(triage_pending, truncated_corpora, bad_decisions, vistos)` — what `build/*/ads.json` says.
+    """`(triage_pending, truncated_corpora, bad_decisions, vistos, not_evaluated)` — what
+    `build/*/ads.json` says.
 
     Extracted from `lint.collect` by #396. FOUR checks lived inside one loop over the scratch
     snapshots; what they share is the read of the file and the `slug`, and nothing else, so each
@@ -2958,18 +2959,23 @@ def check_build_snapshots() -> tuple:
     `vistos` is not a finding: it is the set of subjects whose living truth was already reported
     here, and `check_registro_sweep` uses it to decide when the versioned registro has to answer
     instead. It comes back as a value because it crosses the two sweeps.
+
+    #683 — a broken file (`cfg.load_ads`) neither topples the CI gate (#h03) nor reads as a clean
+    zero: the subject is ⛔ not evaluated (D-43), and it is `vistos` so the registro does not
+    answer for it «sin build/ local», which would be false.  @inv INV-172
     """
     triage_pending: list = []
     truncated_corpora: list = []
     bad_decisions: list = []
     vistos: set = set()
+    not_evaluated: list = []
     for aj in sorted(glob.glob(str(cfg.ROOT / "build" / "*" / "ads.json"))):
         try:
-            # JSON válido pero no-objeto (`[]`, `null` — un ads.json cortado por un Ctrl-C a mitad
-            # de escritura) llegaba tal cual a `.get` y volteaba el barrido con AttributeError:
-            # build/ es scratch regenerable, no motivo para tumbar la compuerta de CI (#h03).
-            data = cfg.as_map(json.loads(open(aj, encoding="utf-8").read()))
-        except (ValueError, OSError):
+            data = cfg.load_ads(Path(aj).parent.name)
+        except cfg.UnreadableAds as exc:
+            vistos.add(Path(aj).parent.name)
+            not_evaluated.append((f"sujeto `{Path(aj).parent.name}` (triage pendiente, corpus "
+                                  f"truncado, compuertas, faceta sin frontera)", str(exc)))
             continue
         slug = data.get("slug") or Path(aj).parent.name
         vistos.add(slug)
@@ -2977,7 +2983,7 @@ def check_build_snapshots() -> tuple:
         truncated_corpora += check_truncated_corpus(slug, data)
         triage_pending += check_triage_pending(slug, data)
         truncated_corpora += check_truncated_glyph(slug, data)
-    return triage_pending, truncated_corpora, bad_decisions, vistos
+    return triage_pending, truncated_corpora, bad_decisions, vistos, not_evaluated
 
 
 def check_registro_sweep(stars_slugs, vistos) -> tuple:
@@ -6219,12 +6225,15 @@ def check_facet_boundary() -> list:
         _textos = []
         for _aj in sorted(glob.glob(str(cfg.ROOT / "build" / "*" / "ads.json"))):
             try:
-                for _r in (json.load(open(_aj, encoding="utf-8")) or {}).get("records", []):
-                    _t = _r.get("title")
-                    _textos.append(" ".join([_t if isinstance(_t, str) else " ".join(_t or []),
-                                             _r.get("abstract") or ""]))
-            except (OSError, ValueError):
-                continue
+                _recs = cfg.load_ads(Path(_aj).parent.name)["records"]
+            except cfg.UnreadableAds:
+                continue          # #683: `check_build_snapshots` declares it ⛔ not evaluated
+            for _r in _recs:
+                if not isinstance(_r, dict):
+                    continue
+                _t = _r.get("title")
+                _textos.append(" ".join([_t if isinstance(_t, str) else " ".join(_t or []),
+                                         _r.get("abstract") or ""]))
         for _nombre, _pat in (cfg.load_objective().get("relevance", {}).get("facets", {}) or {}).items():
             for _tok in cfg.facet_tokens_without_boundary(_pat):
                 _leaks = cfg.facet_token_leaks(_tok, _textos) if _textos else []
@@ -7510,8 +7519,10 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     found["root_obsidian"] = check_root_obsidian()
     # build/*/ads.json y el registro versionado; `vistos` cruza de uno al otro: qué sujetos ya
     # contestaron con su verdad viva.
-    found["triage_pending"], found["truncated_corpora"], _bd_ads, vistos = check_build_snapshots()
+    (found["triage_pending"], found["truncated_corpora"], _bd_ads, vistos,
+     _bs_no_eval) = check_build_snapshots()
     found["bad_decisions"] += _bd_ads
+    found["not_evaluated"] += _bs_no_eval
     (_reg_ileg, _reg_cad, _reg_bd, _reg_lente,
      _reg_tp, _reg_tc) = check_registro_sweep(stars_slugs, vistos)
     found["registro_ilegible"] += _reg_ileg

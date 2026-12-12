@@ -56,6 +56,9 @@ Deben quedar en **0**:
 
 - `not_evaluated` — **⛔ No evaluado**: un chequeo que no pudo correr (ver *Severidades y
   doctrina del reporte*). Es hecho del entorno; se cierra arreglando lo que le impidió correr.
+  Un `build/<slug>/ads.json` **roto** (no parsea, no es objeto o sin `records` lista) deja así al
+  sujeto —triage pendiente, corpus truncado, compuertas— y se cierra re-corriendo el `query_ads`
+  que la fila nombra (#683, INV-172); el **ausente** no: cae al registro con su fecha.
 - `broken` — **Wikilinks rotos.**
 - `fm_broken` — **Frontmatter no parseable o con forma inválida**: nota que empieza con `---` y cuyo YAML no
   parsea, o un campo que el schema declara **lista** escrito como escalar / con elementos que no son

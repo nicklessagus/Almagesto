@@ -45,3 +45,13 @@ Guía: §0 (merge). Correr `python scripts/lint.py` y mirar «Cabecera no estamp
 (medido en una copia en `5bb3d653`; ninguna nota lleva «Capa LLM» en el frontmatter). Después
 `python scripts/make_notes.py --restamp-headers`: esperado «0 de 692 estampadas» y el `git status`
 de `vault/` limpio. Devolver si el lint reporta un paper sin aviso que el restamp no cierra.
+## §#683 — `build/<slug>/ads.json` roto es negativa, no corpus vacío (v1.415.85)
+
+Guía: §0 (merge). Con el `build/` de la máquina sano, `python scripts/lint.py` y `python
+scripts/contrast.py --validar`: esperado **el mismo rc y el mismo reporte** que antes del merge
+(medido en una copia de `df989d78`: rc 0 → 0, idéntico salvo la versión). Prueba de la regla en una
+copia desechable (nunca en la bóveda): cortar a mano `build/eps_eri/ads.json` (`head -c 5000`) y
+escribir `{"slug": "ica-ruido"}` en el de `ica-ruido`. Esperado: lint rc 1 con **2** filas
+*⛔ No evaluado*; `triage.py ica-ruido` y `make_notes.py ica-ruido --theme` rc 1 nombrando
+`query_ads.py ica-ruido --theme`, con `git status vault/` limpio. Devolver si algún lector lo lee
+como corpus vacío o si el concepto pierde su apéndice «Excluidos por el filtro».

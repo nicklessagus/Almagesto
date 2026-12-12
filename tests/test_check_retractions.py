@@ -8,7 +8,7 @@ import requests as real_requests
 
 import check_retractions as cr
 import lib_config as cfg
-from conftest import mk_note, read_fm, write_yaml
+from conftest import ADS_ROTOS, mk_note, read_fm, write_ads_roto, write_yaml
 
 
 class FakeResp:
@@ -506,7 +506,7 @@ def test_main_slug_sin_fuentes_es_exit_2(toy_vault, monkeypatch, capsys):
 
 def test_678_ads_json_roto_es_exit_2_no_el_1_de_retractados(toy_vault, monkeypatch, capsys):
     """#678 — un `ads.json` cortado no es «corrió y limpio» ni «detectó retractados»: es «no pudo
-    chequear» (rc 2), con el archivo nombrado. Antes llegaba como `JSONDecodeError`.  @inv INV-139"""
+    chequear» (rc 2), con el archivo nombrado. Antes llegaba como `JSONDecodeError`.  @inv INV-172"""
     d = cfg.ROOT / "build" / "roto"
     d.mkdir(parents=True)
     (d / "ads.json").write_text('{"records": [', encoding="utf-8")
@@ -660,3 +660,14 @@ def test_corpus_mixto_reporta_los_sin_doi_pero_no_bloquea(toy_vault, monkeypatch
     out = capsys.readouterr().out
     assert rc == 0
     assert "1 sin DOI" in out and "2021SinDoi" in out
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_ads_roto_no_pudo_chequear(toy_vault, monkeypatch, capsys, forma):
+    """#683 — an object without `records` read as «no hay ads.json» (the absent case). The broken
+    file is named; rc 2 is this script's documented «could not check», which the chain reads apart
+    from rc 1 = «found retracted papers» (issue 0.1, AUD-417).  @inv INV-172"""
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    write_ads_roto("test_star", forma)
+    assert run_main(monkeypatch, ["--slug", "test_star"]) == 2
+    assert "`build/test_star/ads.json` no se puede leer" in capsys.readouterr().out

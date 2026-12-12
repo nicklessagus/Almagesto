@@ -10,6 +10,7 @@ import requests as real_requests
 
 import fetch_arxiv as fa
 import lib_config as cfg
+from conftest import ADS_ROTOS, write_ads_roto
 
 
 class StreamResp:
@@ -215,7 +216,7 @@ def test_main_skip_existente(toy_vault, no_sleep, monkeypatch, capsys):
 
 def test_678_sin_limit_y_el_ads_json_corrupto_se_declara(toy_vault, monkeypatch):
     """#678 — gemelo de `fetch_pdf`: sin `--limit` y con el mismo preludio, así que el `ads.json`
-    roto sale como la guarda declarada, no como un `JSONDecodeError`.  @inv INV-139"""
+    roto sale como la guarda declarada, no como un `JSONDecodeError`.  @inv INV-172"""
     ads_json(toy_vault.ROOT, "test_star", RECORDS)
     with pytest.raises(SystemExit) as exc:
         run_main(monkeypatch, ["test_star", "--limit", "1"])
@@ -303,3 +304,11 @@ def test_512_no_baja_el_eprint_de_un_publicado_sin_aceptacion(toy_vault, no_slee
     bajados.clear()
     assert run_main(monkeypatch, ["test_star"]) == 0
     assert "1409.00001" in bajados                  # (el doble no escribe: el otro se re-pide)
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_ads_roto_es_la_negativa_y_no_un_KeyError(toy_vault, monkeypatch, forma):
+    """#683 — an object without `records` died here with `KeyError: 'records'`.  @inv INV-172"""
+    write_ads_roto("test_star", forma)
+    with pytest.raises(cfg.UnreadableAds):
+        run_main(monkeypatch, ["test_star"])

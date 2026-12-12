@@ -4924,12 +4924,14 @@ portadores:
       decide qué es «no hay corrida») de CORRUPTO (`UnreadableAds`, que `cli_exit` traduce en una
       negativa): un archivo cortado no es un corpus vacío. Once lectores armaban la ruta y hacían
       `json.loads` a mano; el roto les llegaba como traceback o, donde alguien lo cuidó, como «nada».
+      #683 (INV-172): roto es también «objeto sin `records` lista», y los barridos de
+      `build/*/ads.json` (lint, keywords, `page_count`) leen por acá: el roto se nombra, no se saltea.
     funcion: lib_config.load_ads
     patron: 'ads\.json'
     consumidores:
       - modulo: scripts/check_retractions.py
         estado: usa
-        motivo: "`slug_notes`; el roto sale rc 2 («no pudo chequear»), no el 1 de «detectó retractados»."
+        motivo: "`slug_notes`; el roto sale rc 2 («no pudo chequear»), no el 1 de «detectó retractados» (#683: la cadena lee el 1 como hallazgo, AUD-417)."
       - modulo: scripts/fetch_pdf.py
         estado: usa
         motivo: "`load_targets`, el preludio de los dos fetchers."
@@ -4938,10 +4940,16 @@ portadores:
         motivo: "`expansion_guard`."
       - modulo: scripts/make_notes.py
         estado: usa
-        motivo: "`excluded_table` (el roto degrada a «sin snapshot»), `stamp_excluded` (el roto no borra el apéndice, INV-139) y `write_paper_notes`. El barrido de `keywords` sobre `build/*/ads.json` saltea el roto: no es el corpus de un sujeto."
+        motivo: "`excluded_table` (el roto degrada a «sin snapshot»), `stamp_excluded` (el roto no borra el apéndice, INV-139), `write_paper_notes`, `main` (#683: rehúsa ANTES de escribir el stub) y `restamp_keywords` (#683: nombra el roto, sigue con los demás y sale 1)."
       - modulo: scripts/query_ads.py
         estado: usa
         motivo: "`sweep_star` y `reclass_diff`; además ESCRIBE el archivo y lista los sujetos que lo tienen."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_build_snapshots` (#683: el roto es ⛔ no evaluado del sujeto, cuenta para el exit, y no cae al registro como «sin build/») y `check_facet_boundary` (lo saltea: ya quedó declarado)."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "`ads_page_count` (#683): el roto se nombra en el aviso y el barrido sigue con los demás."
       - modulo: scripts/triage.py
         estado: usa
         motivo: "`require_ads` (ausente → «corré la cadena») y la bifurcación off-ADS de `main`."
@@ -4954,12 +4962,6 @@ portadores:
       - modulo: scripts/ingest_star.py
         estado: fuera-de-alcance
         motivo: "Sólo lo nombra en el docstring; la guarda de expansión la corre el lector de `ingest_theme`."
-      - modulo: scripts/lint.py
-        estado: fuera-de-alcance
-        motivo: "Barre `build/*/ads.json` de TODOS los sujetos y saltea el roto (#h03: el scratch no tumba la compuerta); no es el corpus de un sujeto. Declarar el roto ahí cambia el reporte: queda fuera de #678."
-      - modulo: scripts/replace_pdf.py
-        estado: fuera-de-alcance
-        motivo: "`ads_page_count` busca `page_count` en cualquier `build/*/ads.json`; un roto cae en «ninguno lo trae» y el aviso manda a revisar a mano."
   - issue: 678
     regla: >-
       El preludio de los dos fetchers —`ads.json`, sólo los core (#629), sin lo dropeado ni los alias
@@ -5062,3 +5064,26 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Define la marca y `HEADER_MARKS` (ubica la cabecera estampada); no decide si el aviso está."
+  - issue: 683
+    regla: >-
+      El comando que regenera `build/<slug>/ads.json` lleva `--theme` cuando el slug es un tema (sólo
+      tema): la forma pelada muere con `KeyError` culpando a `stars.yaml` (AUD-714, misma regla que
+      `make_notes_cmd`, INV-141). Lo imprime la negativa de `load_ads` y todo aviso «corré query_ads».
+    funcion: lib_config.query_ads_cmd
+    patron: 'query_ads\.py \{'
+    consumidores:
+      - modulo: scripts/fetch_pdf.py
+        estado: usa
+        motivo: "`load_targets`, sin `ads.json`."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`stamp_excluded` ante la corrida parcial (`--extra-only` es sólo de temas: la forma pelada fallaba siempre)."
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: "`require_ads`, sin `ads.json`."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "`--sweep` es sólo de estrellas (`slug in stars_slugs`), y el `--dry-run` de la lente desincronizada ya pone `--theme` con su propio `es_tema`."
+      - modulo: scripts/query_ads.py
+        estado: fuera-de-alcance
+        motivo: "`sweep_star`: `--sweep` es sólo de estrellas (`star_by_slug` arriba)."

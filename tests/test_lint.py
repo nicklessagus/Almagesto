@@ -11,7 +11,7 @@ import lib_config as cfg
 import entity
 import make_notes as mn
 import lint
-from conftest import mk_note, write_yaml
+from conftest import ADS_ROTOS, mk_note, write_ads_roto, write_yaml
 
 MOJIBAKE = "ˆÿþ" * 150
 
@@ -1780,11 +1780,11 @@ def test_corpus_no_truncado_no_reporta(toy_vault, capsys):
 def test_ads_json_no_es_un_objeto_no_voltea_el_lint(toy_vault, capsys):
     """`ads.json` con forma rara (`[]` en vez de un objeto) es un camino documentado — un Ctrl-C a
     mitad de `query_ads` o un archivo a medio escribir— y el lint es la compuerta de CI: reporta,
-    no se muere."""
+    no se muere. Y desde #683 reporta ⛔ no evaluado, que cuenta para el exit.  @inv INV-172"""
     d = cfg.ROOT / "build" / "test_star"
     d.mkdir(parents=True, exist_ok=True)
     (d / "ads.json").write_text("[]", encoding="utf-8")
-    assert run_lint(capsys)[0] in (0, 1)
+    assert run_lint(capsys)[0] == 1
 
 
 # ── verificación stale (#56) ─────────────────────────────────────────────────
@@ -3497,7 +3497,7 @@ def test_capas_colgadas_se_reportan(toy_vault, capsys):
     # scratch del tooling, y tratar todo subdirectorio suyo como entidad garantizaba el falso
     # positivo (el directorio de trabajo de una auditoría se reportaba como defecto de la bóveda).
     (cfg.ROOT / "build" / "fantasma").mkdir(parents=True, exist_ok=True)
-    (cfg.ROOT / "build" / "fantasma" / "ads.json").write_text("{}", encoding="utf-8")
+    (cfg.ROOT / "build" / "fantasma" / "ads.json").write_text('{"records": []}', encoding="utf-8")
     (cfg.ROOT / "build" / "scratch-de-una-auditoria").mkdir(parents=True, exist_ok=True)
     rc, rep = run_lint_reporte(capsys)
     sec = _seccion(rep, "Capas colgadas")
@@ -10745,19 +10745,20 @@ def test_check_papers_table_stale_ve_el_ESTADO_y_las_tablas_de_ficha(toy_vault):
 def test_check_build_snapshots_junta_los_cuatro_veredictos_del_scratch(toy_vault):
     """#396 — el driver del scratch. `vistos` no es un hallazgo: es qué sujetos ya contestaron con
     su verdad viva, y cruza a `check_registro_sweep` para decidir cuándo contesta el registro."""
-    tp, tc, bd, vistos = lint.check_build_snapshots()
-    assert (tp, tc, bd, vistos) == ([], [], [], set()), "sin `build/` no hay nada que leer"
+    tp, tc, bd, vistos, no_eval = lint.check_build_snapshots()
+    assert (tp, tc, bd, vistos, no_eval) == ([], [], [], set(), []), "sin `build/` no hay nada que leer"
     d = cfg.ROOT / "build" / "ica"
     d.mkdir(parents=True)
     (d / "ads.json").write_text(json.dumps({
         "slug": "ica", "truncated": {"num_found": 900, "rows": 200},
         "candidates": [{"bibcode": "2001X"}],
         "records": [{"bibcode": "2001X", "puertas": ["fantasma"]}]}), encoding="utf-8")
-    tp, tc, bd, vistos = lint.check_build_snapshots()
-    assert vistos == {"ica"} and len(tp) == 1 and len(tc) == 1 and len(bd) == 1
+    tp, tc, bd, vistos, no_eval = lint.check_build_snapshots()
+    assert vistos == {"ica"} and len(tp) == 1 and len(tc) == 1 and len(bd) == 1 and not no_eval
     (d / "ads.json").write_text("no es json", encoding="utf-8")
-    assert lint.check_build_snapshots() == ([], [], [], set()), \
-        "`build/` es scratch regenerable: un JSON roto no tumba la compuerta de CI"
+    tp, tc, bd, vistos, no_eval = lint.check_build_snapshots()
+    assert (tp, tc, bd, vistos, len(no_eval)) == ([], [], [], {"ica"}, 1), \
+        "un JSON roto no tumba la compuerta de CI ni se lee como cero: es ⛔ no evaluado (#683)"
 
 
 def test_check_verif_sidecar_missing_nombra_el_hermano_ausente(toy_vault):
@@ -12228,3 +12229,22 @@ def test_675_el_apellido_de_pdftotext_con_dieresis_suelta_no_se_reporta(tmp_path
     monkeypatch.setattr(lint.cfg, "txt_slug", lambda stem, *a: "s")
     fms = {"2012Propio": {"year": 2012}, "1999Hyv": {"year": 1999, "first_author": "Hyvärinen, A."}}
     assert lint.check_comparative_view("2012Propio", [(6, "el método de [[1999Hyv]]")], fms) == []
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_ads_roto_es_no_evaluado_y_no_un_cero(toy_vault, capsys, forma):
+    """#683 — the two sweeps of `build/*/ads.json` (`check_build_snapshots`, `check_facet_boundary`)
+    skipped the broken file: the subject's unjudged candidates vanished from the report with rc 0.
+    The subject is declared ⛔ not evaluated (D-43), which counts for the exit.  @inv INV-172"""
+    d = cfg.ROOT / "build" / "test_star"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "ads.json").write_text(json.dumps({"slug": "test_star", "records": [],
+                                            "candidates": [{"bibcode": "2001X"}]}), encoding="utf-8")
+    assert len(lint.check_build_snapshots()[0]) == 1          # sano: el candidato sale
+    write_ads_roto("test_star", forma)
+    tp, _tc, _bd, vistos, no_eval = lint.check_build_snapshots()
+    assert tp == [] and vistos == {"test_star"}, "el roto no cae al registro como «sin build/»"
+    assert len(no_eval) == 1 and "build/test_star/ads.json" in no_eval[0][1], no_eval
+    assert lint.check_facet_boundary() is not None             # no se muere
+    rc, rep = run_lint_reporte(capsys)
+    assert rc != 0 and "build/test_star/ads.json" in rep

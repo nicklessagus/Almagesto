@@ -81,7 +81,7 @@ DESCARTADO, ACEPTADO, _ANULADA = cfg.DECISIONES
 def require_ads(slug: str) -> dict:
     if (data := cfg.load_ads(slug)) is None:
         sys.exit(f"no existe build/{slug}/ads.json — corré primero la cadena de ingest "
-                 f"(o python scripts/query_ads.py {slug}).")
+                 f"(o {cfg.query_ads_cmd(slug)}).")
     return data
 
 

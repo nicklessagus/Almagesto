@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.84"
+ALMAGESTO_VERSION = "1.415.85"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -454,7 +454,7 @@ def ads_parcial(data) -> str:
 
 
 class UnreadableAds(RuntimeError):
-    """`build/<slug>/ads.json` exists but does not parse into a mapping (#678).  @inv INV-139"""
+    """`build/<slug>/ads.json` exists but is broken (#678, #683).  @inv INV-172"""
 
 
 def load_ads(slug: str) -> dict | None:
@@ -464,18 +464,24 @@ def load_ads(slug: str) -> dict | None:
     decides what «no run» means for it); a file cut by a Ctrl-C halfway is not an empty corpus, so
     it raises `UnreadableAds`, which `cli_exit` turns into a clean refusal. Eleven readers used to
     build the path and `json.loads` by hand: the broken file reached them as a traceback, or —where
-    someone guarded it— as «nothing there».  @inv INV-139"""
+    someone guarded it— as «nothing there».
+
+    #683 — broken also means «an object without a `records` list», the minimum shape every reader
+    uses: it passed as healthy, `triage` read it as «0 core, nothing pending» and the fetchers died
+    with `KeyError`. Every sweep over `build/*/ads.json` reads through here too.  @inv INV-172"""
     f = ROOT / "build" / slug / "ads.json"
     if not f.exists():
         return None
     try:
         data = json.loads(f.read_text(encoding="utf-8"))
-        why = "" if isinstance(data, dict) else f"es un {type(data).__name__}, no un objeto"
+        why = ("" if isinstance(data, dict) and isinstance(data.get("records"), list)
+               else "no trae `records` como lista" if isinstance(data, dict)
+               else f"es un {type(data).__name__}, no un objeto")
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         why = type(exc).__name__
     if why:
         raise UnreadableAds(f"`build/{slug}/ads.json` no se puede leer ({why}): no es un corpus "
-                            f"vacío, es un archivo roto. Re-corré `python scripts/query_ads.py {slug}`.")
+                            f"vacío, es un archivo roto. Re-corré `{query_ads_cmd(slug)}`.")
     return data
 
 
@@ -2186,8 +2192,19 @@ def make_notes_cmd(slug: str) -> str:
     slug correctly defined in `themes.yaml`. A slug
     defined in both configs, or in neither, gets the bare form: that is the invocation `make_notes`
     resolves (or refuses) — never a flag guessed on its behalf."""
+    return _subject_cmd("make_notes.py", slug)
+
+
+def query_ads_cmd(slug: str) -> str:
+    """The `query_ads.py` invocation that regenerates `build/<slug>/ads.json`, with `--theme` on a
+    theme (#683): the bare form dies on a theme with a `KeyError` blaming `stars.yaml`."""
+    return _subject_cmd("query_ads.py", slug)
+
+
+def _subject_cmd(script: str, slug: str) -> str:
+    """`python scripts/<script> <slug>`, plus `--theme` only when `slug` is a theme alone (#331)."""
     theme_only = subject_kinds(slug) == ("theme",)
-    return f"python scripts/make_notes.py {slug}" + (" --theme" if theme_only else "")
+    return f"python scripts/{script} {slug}" + (" --theme" if theme_only else "")
 
 
 def subject_refusal(slug: str, expected: str, consequence: str,

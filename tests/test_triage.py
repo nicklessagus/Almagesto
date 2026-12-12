@@ -8,7 +8,7 @@ import yaml
 import lib_config as cfg
 import triage
 import make_notes as make_notes_mod
-from conftest import write_yaml
+from conftest import ADS_ROTOS, write_ads_roto, write_yaml
 
 
 def write_ads(toy_vault, slug="test_star", candidates=None, n_relevant=3):
@@ -90,7 +90,8 @@ def test_drop_avisa_si_la_clave_ya_tenia_decision(toy_vault, monkeypatch, capsys
     d = cfg.ROOT / "build" / "test_star"
     d.mkdir(parents=True, exist_ok=True)
     (d / "ads.json").write_text(json.dumps(
-        {"candidates": [{"bibcode": "2020aaa...1..1A", "title": "t"}]}), encoding="utf-8")
+        {"records": [], "candidates": [{"bibcode": "2020aaa...1..1A", "title": "t"}]}),
+        encoding="utf-8")
     cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
     cfg.save_decisiones("test_star", {"2020aaa...1..1A": {
         "decision": "descartado", "motivo": "motivo viejo que no hay que perder en silencio",
@@ -1242,3 +1243,13 @@ def test_626_promote_source_conserva_el_motivo_real_y_el_pdf_source(toy_vault, m
                             entry="t")[0]
     assert e["motivo"].startswith("extension de RAICAR:\ncon , { } #") and "2011Yang" in e["motivo"]
     assert e["pdf_source"] == "publisher" and e["via"] == "usuario"
+
+
+@pytest.mark.parametrize("forma", sorted(ADS_ROTOS))
+def test_683_ads_roto_no_es_nada_pendiente(toy_vault, monkeypatch, forma):
+    """#683 — with an object without `records` triage said «nada pendiente», rc 0.  @inv INV-172"""
+    write_ads_roto("test_star", forma)
+    monkeypatch.setattr(sys, "argv", ["triage.py", "test_star"])
+    with pytest.raises(SystemExit) as exc:
+        cfg.cli_exit(triage.main)
+    assert str(exc.value.code).startswith("⛔") and "build/test_star/ads.json" in str(exc.value.code)

@@ -874,12 +874,14 @@ def restamp_keywords() -> int:
     inventar un cero**: se dice cuántas notas quedaron sin cubrir y por qué. Recuperarlas ahí es un
     fetch de metadata por bibcode — sub-modo *refrescar* de `maintain`."""
     kw: dict = {}
-    for aj in sorted((cfg.ROOT / "build").glob("*/ads.json")) if (cfg.ROOT / "build").exists() else []:
+    rotos: list = []
+    for aj in sorted((cfg.ROOT / "build").glob("*/ads.json")):
         try:
-            data = cfg.as_map(json.loads(aj.read_text(encoding="utf-8")))
-        except (ValueError, OSError):
+            data = cfg.load_ads(aj.parent.name)
+        except cfg.UnreadableAds as exc:     # #683: named, and the sweep goes on with the others
+            rotos.append(str(exc))
             continue
-        for r in cfg.as_list(data.get("records")):
+        for r in data["records"]:
             if isinstance(r, dict) and r.get("bibcode") and cfg.as_list(r.get("keyword")):
                 kw.setdefault(r["bibcode"], cfg.as_list(r["keyword"]))
     notes = cfg.note_paths(cfg.PAPERS)
@@ -900,6 +902,10 @@ def restamp_keywords() -> int:
             f"  ⚠ {sin_registro} nota(s) sin keywords y sin registro en build/ — NO es 0, es "
             f"'no había de dónde': build/ es scratch gitignored. Recuperarlas es un fetch de "
             f"metadata por bibcode (sub-modo refrescar de `maintain`), o re-correr la cadena.")
+    if rotos:
+        cfg.print_seguro(f"  ⛔ {len(rotos)} `ads.json` no se pudieron leer (sus keywords no "
+                         f"entraron):\n    " + "\n    ".join(rotos))
+        return 1
     return 0
 
 
@@ -1464,7 +1470,7 @@ def stamp_excluded(slug: str, dest) -> bool:
         cfg.print_seguro(
             f"  ⚠ {dest.name}: `build/{slug}/ads.json` es de una corrida PARCIAL ({_motivo}) → NO "
             f"se re-estampa «Excluidos por el filtro» (dejarlo vacío borraría el snapshot del "
-            f"ingest completo); re-corré `python scripts/query_ads.py {slug}` sin `--extra-only`",
+            f"ingest completo); re-corré `{cfg.query_ads_cmd(slug)}` sin `--extra-only`",
             file=sys.stderr)
         return False
     new = excluded_table(slug)                  # "" si la corrida no dejó excluidos
@@ -3904,6 +3910,9 @@ def main() -> int:
         cfg.print_seguro(motivo)
         return 2
 
+    # #683 — the broken `ads.json` refuses BEFORE the stub is written (`write_paper_notes` read it
+    # only after `write_concept_note`/`write_star_note`): a refusal leaves nothing behind.
+    cfg.load_ads(args.slug)
     cfg.print_seguro(f"Generando notas para {args.slug}")
     if args.theme:
         write_concept_note(args.slug, args.force)
