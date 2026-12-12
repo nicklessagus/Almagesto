@@ -368,11 +368,12 @@ def test_row_muestra_cero_real_cuando_el_conteo_ES_cero():
 
 
 # ── el ancla se lee con el parser del tooling, NUNCA con grep ───────────────
-def test_theme_anchor_lee_las_dos_formas_de_thesis_links(tmp_path, monkeypatch):
+def test_theme_anchor_lee_las_dos_formas_de_thesis_links(toy_vault):
     """`thesis_links` viene en bloque (lo escribe make_notes) y en flow (lo deja el retro-linkeo).
     Un match textual pierde una de las dos — está registrado dos veces en CLAUDE.md."""
-    papers = tmp_path / "papers"
-    papers.mkdir()
+    write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "concept": "ica"},
+                                 "gp": {"title": "GP", "concept": "gp"}})
+    papers = cfg.PAPERS
     (papers / "bloque.md").write_text(
         "---\ntitle: A\ndoi: 10.1/a\nthesis_links:\n- ica\n---\ncuerpo\n", encoding="utf-8")
     (papers / "flow.md").write_text(
@@ -381,36 +382,34 @@ def test_theme_anchor_lee_las_dos_formas_de_thesis_links(tmp_path, monkeypatch):
         "---\ntitle: C\ndoi: 10.1/c\nthesis_links: [gp]\n---\ncuerpo\n", encoding="utf-8")
     (papers / "sin_doi.md").write_text(
         "---\ntitle: D\nthesis_links: [ica]\n---\ncuerpo\n", encoding="utf-8")
-    monkeypatch.setattr(d.cfg, "PAPERS", papers)
     ancla, del_tema = d._theme_anchor("ica")
     assert sorted(r["doi"] for r in ancla) == ["10.1/a", "10.1/b"]
     assert del_tema == 3, "el sin-DOI cuenta como paper del tema, aunque no ancle"
 
 
-def test_theme_anchor_matchea_el_CONCEPT_no_solo_el_slug(tmp_path, monkeypatch):
+def test_theme_anchor_matchea_el_CONCEPT_no_solo_el_slug(toy_vault):
     """AUD-134 — `thesis_links` guarda el **nombre del concepto**, no el slug del tema.
 
     Comparando contra el slug el ancla salía SIEMPRE vacía, y el CLI imprimía «el tema todavía no
     tiene papers con DOI en la bóveda»: una frase afirmativa sobre una búsqueda que nunca matcheó,
     con el eje de más apalancamiento de `discover` apagado. Es la misma confusión slug↔concept que
-    #188 arregló para el `sujeto` de la vista."""
-    papers = tmp_path / "papers"
-    papers.mkdir()
-    (papers / "a.md").write_text(
-        "---\ndoi: 10.1/a\nthesis_links:\n- análisis de componentes independientes\n---\n",
-        encoding="utf-8")
-    monkeypatch.setattr(d.cfg, "PAPERS", papers)
-    assert d._theme_anchor("ica") == ([], 0)                      # el slug NO está en la nota
-    ancla, n = d._theme_anchor("ica", "análisis de componentes independientes")
-    assert [r["doi"] for r in ancla] == ["10.1/a"] and n == 1
+    #188 arregló para el `sujeto` de la vista. #695 — y el nombre se resuelve con
+    `cfg.subject_slug` (#435): el `title`, un alias o la caja también son el tema.  @inv INV-154"""
+    write_yaml(cfg.THEMES_YAML, {"ica": {"title": "Independent Component Analysis",
+                                         "concept": "análisis de componentes independientes",
+                                         "aliases": ["noisy ICA"]}})
+    for stem, valor in (("a", "análisis de componentes independientes"),
+                        ("b", "independent  component analysis"), ("c", "Noisy ICA")):
+        (cfg.PAPERS / f"{stem}.md").write_text(
+            f"---\ndoi: 10.1/{stem}\nthesis_links:\n- {valor}\n---\n", encoding="utf-8")
+    ancla, n = d._theme_anchor("ica")
+    assert sorted(r["doi"] for r in ancla) == ["10.1/a", "10.1/b", "10.1/c"] and n == 3
 
 
-def test_theme_anchor_no_confunde_slugs_que_se_prefijan(tmp_path, monkeypatch):
-    papers = tmp_path / "papers"
-    papers.mkdir()
-    (papers / "x.md").write_text(
+def test_theme_anchor_no_confunde_slugs_que_se_prefijan(toy_vault):
+    write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "concept": "ica"}})
+    (cfg.PAPERS / "x.md").write_text(
         "---\ndoi: 10.1/x\nthesis_links: [ica-noise]\n---\n", encoding="utf-8")
-    monkeypatch.setattr(d.cfg, "PAPERS", papers)
     assert d._theme_anchor("ica") == ([], 0)   # compara por ELEMENTO, no por substring
 
 

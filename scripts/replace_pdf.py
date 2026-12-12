@@ -384,9 +384,7 @@ def install_first(bibcode: str, nuevo: Path, source: str, slug: str,
     one and nothing was replaced. The provenance lands where `stamp_fulltext` reads it
     (`record_pdf_source`) and, durably, on the note (`pdf_source` + `pdf_sha`, which #383 guards)."""
     errores = check_incoming(bibcode, nuevo, source)
-    declarado = any(s == slug for s in cfg.load_themes()) or any(
-        (m or {}).get("slug") == slug for m in cfg.load_stars().values())
-    if not declarado:
+    if not cfg.subject_kinds(slug):           # #695: «is it declared?» is one function (#331)
         # un typo crearía `raw/pdfs/<typo>/`: una capa colgada de un slug que no existe
         errores.append(f"`--slug {slug}` no está declarado en stars.yaml ni en themes.yaml")
     if errores:

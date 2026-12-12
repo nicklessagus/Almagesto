@@ -432,15 +432,11 @@ def drop_core(slug: str, bibcodes: list, motivo: str) -> int:
         if nota.exists():
             fm = cfg.split_fm(nota.read_text(encoding="utf-8"))
             # AUD-219 — `stars:` lleva el NOMBRE de la estrella y `thesis_links` el concepto del
-            # tema: el propio sujeto se nombra de tres maneras, y comparando sólo contra el slug
-            # contaba como «otro dueño» y el stub de una estrella no se borraba nunca.
-            propios = {slug, cfg.as_map(_tema_meta(slug)).get("concept") or slug}
-            try:
-                propios.add(cfg.star_by_slug(slug)[0])
-            except (KeyError, RuntimeError, OSError):
-                pass
+            # tema: el propio sujeto se nombra de varias maneras (alias, caja, `title`), y un nombre
+            # suyo contaba como «otro dueño» y el stub no se borraba nunca. #695: la regla es
+            # `cfg.subject_slug` (#435), no un set de nombres armado acá.
             otros = [x for x in cfg.as_list(fm.get("stars")) + cfg.as_list(fm.get("thesis_links"))
-                     if x not in propios]
+                     if cfg.subject_slug(str(x)) != slug]
             # ⛔ `methods` es SUFICIENTE pero NO NECESARIO para «tiene extracción» (#188/#207).
             # `methods` es lo que la lectura ENCONTRÓ; `vistas[].fecha` es lo que dice que la
             # lectura OCURRIÓ, y sólo la escribe la lectura. La brecha entre las dos es exactamente

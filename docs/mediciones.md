@@ -5714,3 +5714,22 @@ el fix no cambia lo escrito: lint (rc 0), `lint --cierre` (rc 1) y `contrast --v
 dan el mismo reporte antes y después salvo la versión. Con un sujeto real, `triage.py 61_vir
 --extraccion subconjunto --reason '<motivo>'` escribía `criterio: <motivo>` en el registro (rc 0) y
 ahora rehúsa sin escribir.
+
+## #695 — reclamo→sujeto por `subject_slug`, alcance por `declared_scopes` (v1.415.98)
+
+Copia de la Tesis en `f57b906f`, PDFs del checkout, `scripts/` de 191f684 contra los de v1.415.98.
+`lint`, `lint --cierre` y `contrast --validar`: **reporte idéntico** (diff vacío; rc 0 / 1 / 0 los
+dos lados): ningún `extra_core` de la Tesis declara `alcance`, ninguna vista de tema escribe su
+sujeto con otro espaciado y ningún reclamo `stars`/`thesis_links` usa un nombre no canónico (0 en el
+barrido), así que las copias que diferían no tienen allí el input que las separa. `entity`
+(`referencias` = lo que `delete`/`plan` tocan, y `notas_del_slug` = alcance de `--cierre`) sobre los
+37 sujetos: igual salvo **`nirps` cierre 37 → 38** (`2023A&A...675A.187O`, `methods: [lbl]`, alias
+`LBL` de `nirps` en otra caja). El primer borrador, con los alias de tema en el mismo nivel que los
+nombres propios, daba **`icasso` refs 20 → 0** e `ica` 105 → 110: `icasso` es alias de `ica` y slug
+de su radio, y «primero declarado» le daba el radio al hub (`delete ica` le sacaba el reclamo a 20
+papers de `icasso`). Hoy el nombre propio (clave, slug, `name`, `concept`, `title`) gana sobre el
+alias ajeno; es la única colisión nombre↔alias de la Tesis.
+Caso real forzado en la copia (`2009A&A...494..237T` con `stars: [HD 10700]`, alias de tau Ceti):
+`entity.py plan tau_ceti` lista 34 → **35** papers (el del alias entra a lo que `delete` toca) y
+`triage --drop-core` dice «pertenece también a HD 10700» → «ya tiene extracción LLM» (la nota se
+conserva por la lectura, no por un dueño inventado).

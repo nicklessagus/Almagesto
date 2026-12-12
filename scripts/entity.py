@@ -41,6 +41,7 @@ decidir por el usuario sobre trabajo de extracción ya pagado.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import re
 import shlex
@@ -120,22 +121,35 @@ def _campo_de(tipo: str) -> str:
     return "stars" if tipo == "star" else "thesis_links"
 
 
-def referencias(nombre: str, tipo: str) -> tuple[list, list]:
+def _names_subject(slug: str):
+    """`claim -> bool`: does this `stars`/`thesis_links`/`methods` value name the subject `slug`?
+
+    #695 — the rule is `cfg.subject_slug` (#435: aliases, case, a theme's `concept`/`title`), not an
+    exact string: `delete` left `stars: [HD 10700]` dangling and `--cierre` missed `[hd  10700]`.
+    Memoised per distinct name: a sweep asks the same few names once per note."""
+    resolve = functools.cache(lambda name: cfg.subject_slug(name) == slug)
+    return lambda claim: resolve(str(claim))
+
+
+@cfg.config_read_once()
+def referencias(slug: str, nombre: str, tipo: str) -> tuple[list, list]:
     """`(notas_de_paper_que_la_referencian, notas_con_wikilink)`.
 
     Se lee el frontmatter con `split_fm`, **no** con grep: `stars: [tau Cet]` en flow style y en
     bloque conviven en el mismo corpus, y el matcheo textual confunde `GJ 71` con `GJ 710`."""
     campo = _campo_de(tipo)
+    es_suyo = _names_subject(slug)
     papers, wikis = [], []
     for f in sorted(cfg.WIKI.rglob("*.md")):
         texto = f.read_text(encoding="utf-8")
-        if nombre in cfg.as_list(cfg.split_fm(texto).get(campo)):
+        if any(map(es_suyo, cfg.as_list(cfg.split_fm(texto).get(campo)))):
             papers.append(f)
         if cfg.wikilink_re(nombre).search(texto):          # AUD-509: also `#`/`^` anchors
             wikis.append(f)
     return papers, wikis
 
 
+@cfg.config_read_once()
 def notas_del_slug(slug: str) -> set[str] | None:
     """Los **stems de nota** que pertenecen a una entidad: su ficha/concepto y sus papers.
     `None` si el slug no existe.
@@ -169,11 +183,10 @@ def notas_del_slug(slug: str) -> set[str] | None:
     # todo el tiempo (`HD 10700` por `tau Ceti`). Un paper tagueado así quedaba fuera del gate de
     # cierre de su propio sujeto —o sea que `lint --cierre tau_ceti` daba verde sobre deuda suya— y
     # fuera del barrido de capas de `entity delete`.
-    claves = {nombre, slug, str(meta.get("concept") or slug)}
-    claves |= {str(a) for a in cfg.as_list(meta.get("aliases")) if str(a).strip()}
+    es_suyo = _names_subject(slug)        # #695: alias, caja, `concept`/`title` — `subject_slug`
     for f in cfg.note_paths(cfg.PAPERS):
         fm = cfg.split_fm(f.read_text(encoding="utf-8"))
-        if any(claves & set(cfg.as_list(fm.get(campo))) for campo in campos):
+        if any(map(es_suyo, (x for campo in campos for x in cfg.as_list(fm.get(campo))))):
             stems.add(f.stem)
     return stems
 
@@ -483,7 +496,7 @@ def plan(slug: str) -> int:
     faltan = set(CAPAS) - {k for k, _ in cs}
     if faltan:
         cfg.print_seguro(f"  (no existen: {', '.join(sorted(faltan))})")
-    papers, wikis = referencias(nombre, tipo)
+    papers, wikis = referencias(slug, nombre, tipo)
     cfg.print_seguro(f"\nreferencias: {len(papers)} nota(s) de paper con `{_campo_de(tipo)}: "
                      f"{nombre}` · {len(wikis)} nota(s) con `[[{nombre}]]`")
     for f in papers[:10]:
@@ -497,7 +510,7 @@ def delete(slug: str, yes: bool) -> int:
     """Borra la entidad en las ocho capas. Dry-run sin `--yes`.  @inv INV-19"""
     tipo, nombre, meta = resolver(slug)
     cs = capas(slug, tipo, meta)
-    papers, wikis = referencias(nombre, tipo)
+    papers, wikis = referencias(slug, nombre, tipo)
     if not yes:
         plan(slug)
         cfg.print_seguro("\n⛔ dry-run: no se borró nada. Repetí con `--yes` para aplicar.\n"
@@ -509,8 +522,10 @@ def delete(slug: str, yes: bool) -> int:
     cabecera = _header_comments(yaml_path, nombre) if yaml_nuevo is not None else []
     campo = _campo_de(tipo)
     huerfanos = []
+    es_suyo = _names_subject(slug)
     for f in papers:
-        _quitar_del_frontmatter(f, campo, nombre)
+        for valor in filter(es_suyo, cfg.as_list(cfg.split_fm(f.read_text(encoding="utf-8")).get(campo))):
+            _quitar_del_frontmatter(f, campo, valor)          # #695: every name it is claimed by
         fm = cfg.split_fm(f.read_text(encoding="utf-8"))
         if not any(cfg.as_list(fm.get(k)) for k in ("stars", "thesis_links", "methods")):
             huerfanos.append(f.stem)

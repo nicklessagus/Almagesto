@@ -695,6 +695,9 @@ def test_drop_core_avisa_de_los_wikilinks_que_deja_rotos(toy_vault, capsys):
     Su hermano `entity.py delete` (`scripts/entity.py:320-323`, cubierto por INV-19) ya lo hace, y
     con el criterio correcto: **no** se reparan solos —eso sería decidir por el usuario qué decía
     esa frase— se los deja rotos y **visibles**."""
+    # #695 — el sujeto se resuelve con `subject_slug`, que sólo conoce lo DECLARADO: un `ica` sin
+    # entrada en `themes.yaml` es «otro dueño» y la nota no se borra (la dirección segura).
+    write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "concept": "ica", "area": "methods"}})
     (cfg.FULLTEXT / "ica").mkdir(parents=True, exist_ok=True)
     (cfg.FULLTEXT / "ica" / "2009Icar..201..504M.txt").write_text("x", encoding="utf-8")
     cfg.PAPERS.mkdir(parents=True, exist_ok=True)
@@ -1323,3 +1326,16 @@ def test_682_via_resuelve_su_default_en_el_modo_que_lo_lee(toy_vault, monkeypatc
     assert vistos == [via]
     flags = cfg.load_registro("test_star")["cadena"][-1]["flags"]
     assert (f"--via={via}" in flags) is en_cadena, flags
+
+
+def test_695_drop_core_no_toma_un_ALIAS_del_propio_sujeto_por_otro_duenio(toy_vault, capsys):
+    """#695 — `drop_core` cruzaba los reclamos de la nota contra `{slug, concept, nombre}` crudos:
+    un alias o una diferencia de caja contaba como «otro dueño», la nota del stub no se borraba y el
+    mensaje decía «pertenece también a HD 12345» — que ES este sujeto. La regla vive en
+    `cfg.subject_slug` (#435).  @inv INV-127"""
+    nota = cfg.PAPERS / "2009Icar..201..504M.md"
+    nota.write_text("---\nbibcode: 2009Icar..201..504M\ntags: [paper]\n"
+                    "stars: [HD 12345, estrella  test]\n---\n# T\n", encoding="utf-8")
+    triage.drop_core("test_star", ["2009Icar..201..504M"], "off-topic")
+    assert "pertenece también" not in capsys.readouterr().out
+    assert not nota.exists()

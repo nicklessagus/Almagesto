@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.97"
+ALMAGESTO_VERSION = "1.415.98"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -2127,7 +2127,7 @@ def load_stars() -> dict:
 def star_by_slug(slug: str) -> tuple[str, dict]:
     """Devuelve (nombre_canonico, meta) buscando por slug. Lanza KeyError si no existe."""
     for name, meta in load_stars().items():
-        if meta.get("slug") == slug:
+        if isinstance(meta, dict) and meta.get("slug") == slug:
             return name, meta
     raise KeyError(f"slug desconocido: {slug!r}. Definilo en vault/config/stars.yaml")
 
@@ -3790,7 +3790,11 @@ def subject_slug(nombre: str) -> str | None:
     `refuta: ["GJ 581"]` failed to find the decision signed in `gj_581.yaml`.
 
     Resolves, casefolded: a star by `name`, by any of its `aliases` or by its slug; a theme by its
-    `concept`, its `title` or its slug. A name two subjects share resolves to the first declared —
+    `concept`, its `title`, any of its `aliases` or its slug (#695). A star with no `slug` is not a
+    subject (`all_subjects`), so its name resolves to nothing rather than to itself. A subject's OWN
+    names (key, slug, `name`, `concept`, `title`) win over another's alias: a theme slug can be an
+    alias of its hub (`icasso` of `ica`, measured in a real vault), and alias-first gave the radio's
+    papers to the hub. A name two subjects share at the same level resolves to the first declared —
     the vault cannot have it both ways, and the lint reports a foreign alias (#82)."""
     n = " ".join(str(nombre or "").split()).casefold()
     if not n:
@@ -3801,17 +3805,19 @@ def subject_slug(nombre: str) -> str | None:
     # `'GJ 581'`, `dropped_signature` buscara `registro/GJ 581.yaml`, y la propuesta firmada el
     # 09-10 siguiera pendiente: el mismo estado permanente que el issue vino a cerrar. El test no lo
     # vio porque su doble estaba indexado por slug — regla de método nº 2.
+    sujetos = []                                    # (slug, own names, aliases)
     for nombre_clave, meta in (load_stars() or {}).items():
         m = as_map(meta)
-        slug = str(m.get("slug") or nombre_clave)
-        nombres = [nombre_clave, slug, m.get("name")] + list(as_list(m.get("aliases")))
-        if n in {" ".join(str(x or "").split()).casefold() for x in nombres if x}:
-            return slug
+        if m.get("slug"):           # #695 — no slug, no subject (`all_subjects`): the NAME is not a slug
+            sujetos.append((str(m["slug"]), [nombre_clave, m["slug"], m.get("name")], m.get("aliases")))
     for slug, meta in (load_themes() or {}).items():
         m = as_map(meta)
-        nombres = [slug, m.get("concept"), m.get("title")]
-        if n in {" ".join(str(x or "").split()).casefold() for x in nombres if x}:
-            return slug
+        sujetos.append((str(slug), [slug, m.get("concept"), m.get("title")], m.get("aliases")))
+    for nivel in (1, 2):
+        for slug, propios, aliases in sujetos:
+            nombres = propios if nivel == 1 else as_list(aliases)
+            if n in {" ".join(str(x or "").split()).casefold() for x in nombres if x}:
+                return slug
     return None
 
 

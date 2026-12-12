@@ -4903,3 +4903,24 @@ def test_683_ads_json_roto_es_negativa_en_todas_sus_formas(toy_vault, forma):
     with pytest.raises(cfg.UnreadableAds) as exc:
         cfg.load_ads("ica")
     assert "`python scripts/query_ads.py ica --theme`" in str(exc.value), str(exc.value)
+
+
+def test_695_subject_slug_no_inventa_el_slug_de_una_estrella_sin_slug(monkeypatch):
+    """#695 — sin `slug` la estrella no es un sujeto (`all_subjects` la descarta, `star_by_slug` no la
+    encuentra): `subject_slug` devolvía su NOMBRE como slug, justo la forma de #435, y quien lo
+    usara buscaba `registro/GJ 581.yaml`. El alias de un tema resuelve, como ya lo contaba el
+    alcance de `--cierre`. Y `star_by_slug` tolera la entrada que no es mapa, como
+    las tres copias del lint que reemplaza.  @inv INV-154"""
+    monkeypatch.setattr(cfg, "load_stars", lambda: {"GJ 581": {"aliases": ["Gl 581"]},
+                                                    "Vacía": None, "tau Cet": {"slug": "tau_cet"}})
+    monkeypatch.setattr(cfg, "load_themes", lambda: {"ica": {"concept": "ica", "aliases": ["noisy ICA"]}})
+    assert cfg.subject_slug("Gl 581") is None
+    assert cfg.star_by_slug("tau_cet")[0] == "tau Cet"
+    # el alias de un TEMA también es un nombre de reclamo: `notas_del_slug` ya lo contaba
+    assert cfg.subject_slug("Noisy  ICA") == "ica"
+    # … pero el nombre PROPIO de un sujeto le gana al alias de otro: en la Tesis `icasso` es alias
+    # de `ica` y slug de su radio, y con el alias primero `delete ica` le sacaba el reclamo a 20
+    # papers de `icasso` y `delete icasso` no le sacaba ninguno.
+    monkeypatch.setattr(cfg, "load_themes", lambda: {"ica": {"concept": "ica", "aliases": ["ICASSO"]},
+                                                     "icasso": {"concept": "icasso"}})
+    assert cfg.subject_slug("icasso") == "icasso" and cfg.subject_slug("ICASSO") == "icasso"

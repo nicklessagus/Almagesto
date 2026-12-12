@@ -43,6 +43,7 @@ discovery run to the versioned registry — see `_preview_theme`):
 from __future__ import annotations
 
 import argparse
+import functools
 import sys
 import time
 import urllib.parse
@@ -721,7 +722,7 @@ def _row(r: dict) -> str:
             f'{",".join(r.get("found_in") or ["?"]):<12}  {t}')
 
 
-def _theme_anchor(slug: str, concept: str | None = None) -> tuple[list, int]:
+def _theme_anchor(slug: str) -> tuple[list, int]:
     """DOIs of the theme's papers already in the vault, plus how many of its papers were found.
 
     Reads the notes with `lib_config.split_fm`, the same parser the rest of the tooling uses, and
@@ -733,19 +734,22 @@ def _theme_anchor(slug: str, concept: str | None = None) -> tuple[list, int]:
     NAME. The anchor was therefore always empty and the CLI printed «sin anclaje: el tema todavía
     no tiene papers con DOI en la bóveda», an affirmative sentence about a lookup that never
     matched: the highest-leverage half of `discover` was off and said so as if it were a fact. It
-    is the same slug-vs-concept confusion #188 fixed for the view's `sujeto`.
+    is the same slug-vs-concept confusion #188 fixed for the view's `sujeto`. #695 — and the claim
+    is resolved with `cfg.subject_slug` (#435): a raw `{concept, slug}` set missed the `title`, the
+    aliases and any other case of the same name.
 
     The second return value is what makes the CLI able to tell «the theme has no papers here» from
     «it has papers and none carries a DOI» — two different next steps."""
-    nombres = {n for n in (concept, slug) if n}
     fuera, del_tema = [], 0
-    for f in cfg.note_paths(cfg.PAPERS):
-        fm = cfg.split_fm(f.read_text(encoding="utf-8"))
-        if not nombres & set(fm.get("thesis_links") or []):
-            continue
-        del_tema += 1
-        if fm.get("doi"):
-            fuera.append({"doi": fm["doi"], "title": fm.get("title")})
+    es_suyo = functools.cache(lambda name: cfg.subject_slug(name) == slug)
+    with cfg.config_read_once():
+        for f in cfg.note_paths(cfg.PAPERS):
+            fm = cfg.split_fm(f.read_text(encoding="utf-8"))
+            if not any(es_suyo(str(x)) for x in cfg.as_list(fm.get("thesis_links"))):
+                continue
+            del_tema += 1
+            if fm.get("doi"):
+                fuera.append({"doi": fm["doi"], "title": fm.get("title")})
     return fuera, del_tema
 
 
@@ -821,7 +825,7 @@ def _preview_theme(slug: str, rows: int = 25, min_citadores: int = 2,
     # las etapas que SÍ corrieron perdido — en la etapa que `CLAUDE.md` declara «la de más
     # apalancamiento». Y el registro no guardaba nada del anclaje, así que «corrió y devolvió N» y
     # «no llegó a preguntar» se leían igual desde el disco.
-    ancla, del_tema = _theme_anchor(slug, tema.get("concept"))
+    ancla, del_tema = _theme_anchor(slug)
     anclados: list = []
     no_res: list = []
     if ancla:

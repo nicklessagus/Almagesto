@@ -678,3 +678,27 @@ def test_685_rename_y_delete_conservan_el_comentario_a_mano_de_la_lista(toy_vaul
     nota.write_text(antes, encoding="utf-8")
     assert run(op + ["--yes"]) == 0
     assert nota.read_text(encoding="utf-8") == antes.replace("  - gp_viejo\n", linea)
+
+
+# ── #695 · el reclamo se resuelve a su sujeto con `subject_slug` (#435) ─────────────────────────
+
+def test_695_delete_y_el_cierre_resuelven_el_reclamo_por_ALIAS_caja_y_concept(toy_vault):
+    """#695 — `referencias` (delete/plan) y `notas_del_slug` (alcance de `--cierre`) cruzaban el
+    reclamo con el sujeto por igualdad EXACTA: `delete` dejaba colgado `stars: [HD 12345]` (alias) y
+    `[hd  12345]` (otra caja/espacios) quedaba fuera del gate de cierre de su propio sujeto. Y en un
+    tema `thesis_links` lleva el `concept`: `delete` buscaba el slug y no le quitaba nada a nadie.
+    La regla vive en `cfg.subject_slug` (#435).  @inv INV-19, INV-105"""
+    slug, _ = poblar()
+    for bib, valor in (("2020alias", "HD 12345"), ("2020caja", "hd  12345")):
+        mk_note(cfg.PAPERS, bib, {"bibcode": bib, "tags": ["paper"], "stars": [valor, "Otra"]}, "")
+    assert {"2020alias", "2020caja"} <= entity.notas_del_slug(slug)
+    assert run(["delete", slug, "--yes"]) == 0
+    for bib in ("2020alias", "2020caja"):
+        assert cfg.split_fm((cfg.PAPERS / f"{bib}.md").read_text(encoding="utf-8"))["stars"] == ["Otra"]
+
+    write_yaml(cfg.THEMES_YAML, {"pca": {"title": "PCA", "concept": "pca-hub", "area": "methods"}})
+    mk_note(cfg.PAPERS, "2021tema", {"bibcode": "2021tema", "tags": ["paper"],
+                                     "thesis_links": ["pca-hub", "ica"]}, "")
+    assert "2021tema" in entity.notas_del_slug("pca")
+    assert run(["delete", "pca", "--yes"]) == 0
+    assert cfg.split_fm((cfg.PAPERS / "2021tema.md").read_text(encoding="utf-8"))["thesis_links"] == ["ica"]

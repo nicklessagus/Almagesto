@@ -12304,3 +12304,30 @@ def test_683_ads_roto_es_no_evaluado_y_no_un_cero(toy_vault, capsys, forma):
     assert lint.check_facet_boundary() is not None             # no se muere
     rc, rep = run_lint_reporte(capsys)
     assert rc != 0 and "build/test_star/ads.json" in rep
+
+
+# ── #695 · el alcance de `extra_core` y el sujeto de la vista, por las funciones de #435 ────────
+
+def test_695_alcance_desfasado_mira_tambien_extra_core(toy_vault):
+    """#695 — `check_scope_desync` recorría sólo `sources[]` de los temas: el `alcance` declarado en
+    `extra_core` (temas y estrellas, #382) nunca se comparaba con la nota. Las dos patas salen de
+    `cfg.declared_scopes` (#435), la misma enumeración que usa `--restamp-alcance`.  @inv INV-154"""
+    write_yaml(cfg.THEMES_YAML, {"libros": {"title": "L", "area": "methods", "extra_core": [
+        {"bibcode": "2020ApJ...1....1A", "via": "usuario", "motivo": "m",
+         "alcance": "cap. 3", "unidad_cita": "pagina"}]}})
+    filas = lint.check_scope_desync({"2020ApJ...1....1A": {"alcance": "cap. 1", "unidad_cita": "pagina"}})
+    assert len(filas) == 1 and "cap. 3" in filas[0][1] and "extra_core" in filas[0][1], filas
+
+
+def test_695_la_vista_de_tema_resuelve_su_sujeto_con_subject_slug(toy_vault):
+    """#695 — `theme_lookups` armaba su propio índice nombre→tema con `.strip().casefold()`: sin
+    colapsar espacios internos, `Independent  Component Analysis` quedaba «sin tema» y la vista con
+    ejes heredados se comparaba contra la lente global en vez de salir no evaluable (#360). La
+    regla vive en `cfg.subject_slug` (#435).  @inv INV-154"""
+    write_yaml(cfg.THEMES_YAML, _tema_ica(search_fq=None, title="Independent Component Analysis"))
+    sujeto = "Independent  Component Analysis"
+    fm = {"thesis_links": ["ica"], "vistas": [{"sujeto": sujeto, "tipo": "theme",
+                                               "fecha": "2026-08-27", "lente": ["rv"]}]}
+    cuerpo = f"## Vista — {sujeto}\n\n**Ejes:**\n- **rv:** nada.\n"
+    faltantes = lint.check_paper_views("p", fm, cuerpo, {}, None, *lint.theme_lookups())[6]
+    assert len(faltantes) == 1 and "no evaluable" in faltantes[0][1], faltantes

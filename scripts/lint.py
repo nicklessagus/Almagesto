@@ -1814,16 +1814,19 @@ def subject_log_names(slug: str) -> set:
     # Se acepta cualquiera de los nombres con los que el sujeto se nombra: slug, nombre canónico,
     # `concept` y alias.
     _nombres = {slug, slug.replace("_", " ")}
-    _meta_s = cfg.as_map(({} if cfg.stars_error() else cfg.load_stars()).get(
-        next((n for n, m in ({} if cfg.stars_error() else cfg.load_stars()).items()
-              if isinstance(m, dict) and m.get("slug") == slug), None)))
+    _nombre_s, _meta_s = None, {}
+    if not cfg.stars_error():
+        try:
+            _nombre_s, _meta_s = cfg.star_by_slug(slug)
+        except KeyError:
+            pass
     _meta_t = cfg.as_map(({} if cfg.themes_error() else cfg.load_themes()).get(slug))
     for _n, _m in ((None, _meta_s), (None, _meta_t)):
         _nombres |= {str(x) for x in cfg.as_list(_m.get("aliases")) if str(x).strip()}
         if _m.get("concept"):
             _nombres.add(str(_m["concept"]))
-    _nombres |= {n for n, m in ({} if cfg.stars_error() else cfg.load_stars()).items()
-                 if isinstance(m, dict) and m.get("slug") == slug}
+    if _nombre_s is not None:
+        _nombres.add(_nombre_s)
     return _nombres
 
 
@@ -2017,24 +2020,22 @@ def check_scope_desync(paper_fms: dict) -> list:
     # alcance de un libro dejaba la nota **afirmando que ese material no entra mientras lo publica
     # en su vista**. Y no deja al chequeo de completitud sin
     # información: lo deja con información FALSA, que es peor.
-    if not cfg.themes_error():
-        for _slug, _tmeta in (cfg.load_themes() or {}).items():
-            for _item in cfg.as_list(cfg.as_map(_tmeta).get("sources")):
-                if not isinstance(_item, dict) or not str(_item.get("key") or "").strip():
-                    continue
-                _key = str(_item["key"]).strip()
-                _fm = paper_fms.get(_key)
-                if _fm is None:
-                    continue
-                for _campo in ("alcance", "unidad_cita"):
-                    _cfgv = str(_item.get(_campo) or "").strip()
-                    _notav = str(_fm.get(_campo) or "").strip()
-                    if _cfgv and _cfgv != _notav:
-                        alcance_desfasado.append(
-                            (_key, f"`{_campo}` de la nota («{_notav or 'sin declarar'}») ≠ el "
-                                   f"declarado en `sources[]` de `{_slug}` («{_cfgv}») → el chequeo "
-                                   f"de completitud compara contra el equivocado; "
-                                   f"`python scripts/make_notes.py --restamp-alcance`"))
+    # #695 — las DOS patas (`sources[]` y `extra_core` de temas y estrellas, #382) salen de
+    # `cfg.declared_scopes`, la misma enumeración que re-estampa: recorría sólo `sources[]`.
+    if not cfg.themes_error() and not cfg.stars_error():
+        for _key, (_alc, _uni, _origen) in cfg.declared_scopes().items():
+            _fm = paper_fms.get(_key)
+            if _fm is None:
+                continue
+            for _campo, _cfgv in (("alcance", _alc), ("unidad_cita", _uni)):
+                _cfgv = str(_cfgv or "").strip()
+                _notav = str(_fm.get(_campo) or "").strip()
+                if _cfgv and _cfgv != _notav:
+                    alcance_desfasado.append(
+                        (_key, f"`{_campo}` de la nota («{_notav or 'sin declarar'}») ≠ el "
+                               f"declarado en {_origen} («{_cfgv}») → el chequeo "
+                               f"de completitud compara contra el equivocado; "
+                               f"`python scripts/make_notes.py --restamp-alcance`"))
     return alcance_desfasado
 
 
@@ -5559,8 +5560,8 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
             # #360 — con `ejes:` sin declarar la lente que la vista declara es la GLOBAL,
             # o sea el conjunto equivocado: comparar contra ella daba un cero limpio o
             # huecos sobre ejes que el tema nunca debió preguntar. D-43: no evaluable.
-            _tm = temas_por_sujeto.get(str(_v.get("sujeto") or "").strip().casefold()) \
-                if _v.get("tipo") == "theme" else None
+            _tm = temas_por_sujeto.get(cfg.subject_slug(str(_v.get("sujeto") or ""))) \
+                if _v.get("tipo") == "theme" and temas_por_sujeto else None
             # ⚠ Sin `_tm is not None and`: `theme_inherited_axes(None)` devuelve `None`, así que
             # la cláusula no decidía nada (red 8, sacada en #396).
             if cfg.theme_inherited_axes(_tm) is not None:
@@ -5990,18 +5991,20 @@ def check_simbad_aliases() -> tuple:
         # PROPUESTA, no adopción: SIMBAD devuelve identificadores que no sirven para buscar texto
         # (Gaia DR3, 2MASS J…) junto a los que sí, así que cuáles entran es curación humana.
         _decl, _rechazados = set(), {}
-        if not cfg.stars_error():
-            for _n, _m in cfg.load_stars().items():
-                if isinstance(_m, dict) and _m.get("slug") == gt.stem:
-                    _decl = {cfg.norm_simbad_id(x) for x in
-                             [_n, _m.get("simbad"), _m.get("ads_object"), *cfg.as_list(_m.get("aliases"))]
-                             if x}
-                    # #252 — el identificador CONSIDERADO Y RECHAZADO no es deuda. Era el único
-                    # carril de curación sin escotilla del NO, y el propio mensaje del hallazgo
-                    # manda dejar afuera el catálogo-máquina: instruía descartar y reportaba el
-                    # descarte para siempre. Va a su PROPIA categoría, como `no_vista`.
-                    _rechazados = {cfg.norm_simbad_id(x["id"]): x["motivo"]
-                                   for x in cfg.load_discarded_aliases(_m, entry=str(_n))}
+        try:
+            _n, _m = (None, None) if cfg.stars_error() else cfg.star_by_slug(gt.stem)
+        except KeyError:
+            _n, _m = None, None
+        if _m is not None:
+            _decl = {cfg.norm_simbad_id(x) for x in
+                     [_n, _m.get("simbad"), _m.get("ads_object"), *cfg.as_list(_m.get("aliases"))]
+                     if x}
+            # #252 — el identificador CONSIDERADO Y RECHAZADO no es deuda. Era el único
+            # carril de curación sin escotilla del NO, y el propio mensaje del hallazgo
+            # manda dejar afuera el catálogo-máquina: instruía descartar y reportaba el
+            # descarte para siempre. Va a su PROPIA categoría, como `no_vista`.
+            _rechazados = {cfg.norm_simbad_id(x["id"]): x["motivo"]
+                           for x in cfg.load_discarded_aliases(_m, entry=str(_n))}
         # ⛔ `None` (SIMBAD no contestó) ≠ `[]` (contestó y no hay más). `as_list` los aplana a los
         # dos en `[]`, y ahí «cero alias faltantes» se lee como «está todo declarado» sobre una
         # consulta que nunca volvió — el falso limpio de D-43 en el chequeo que INV-122 sostiene.
@@ -6841,22 +6844,19 @@ def theme_lookups() -> tuple:
 
     `theme_index` indexes their `concept` (the name a paper uses in `thesis_links`/`methods`) by
     `method_key`, to ask «is this `methods` a declared theme?» by key and not by raw string
-    (#243/#348). `themes_by_subject` maps a `tipo: theme` view's subject (slug, `concept` or
-    `title`, casefolded) to its theme, to know whether its lens is inherited (#360). ⛔ With
-    `themes.yaml` broken both are empty: `load_themes` RAISES, and the case is already declared
+    (#243/#348). `themes_by_subject` maps a theme's SLUG to its entry, to know whether the lens of
+    a `tipo: theme` view is inherited (#360); the caller resolves the view's subject to that slug
+    with `cfg.subject_slug` (#435) — a private name index here missed `A  B` and the aliases (#695).
+    ⛔ With `themes.yaml` broken both are empty, and with `stars.yaml` broken (which
+    `subject_slug` reads first) the second one: the loaders RAISE, and the case is already declared
     *no evaluado* by `collect` (INV-80)."""
     if cfg.themes_error():
         return cfg.name_index(set()), {}
     themes = cfg.load_themes() or {}
     conceptos = {str(m.get("concept") or slug_t) for slug_t, m in themes.items()
                  if isinstance(m, dict)}
-    by_subject: dict = {}
-    for _ts, _tm in themes.items():
-        _tmm = cfg.as_map(_tm)
-        for _nombre in (_ts, _tmm.get("concept"), _tmm.get("title")):
-            if str(_nombre or "").strip():
-                by_subject.setdefault(str(_nombre).strip().casefold(), _tmm)
-    return cfg.name_index(conceptos), by_subject
+    return cfg.name_index(conceptos), ({} if cfg.stars_error() else
+                                       {_ts: cfg.as_map(_tm) for _ts, _tm in themes.items()})
 
 
 def source_lookup(paper_fms: dict):

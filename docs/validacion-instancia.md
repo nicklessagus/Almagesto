@@ -134,3 +134,12 @@ scripts/triage.py <slug> --drop-core <bib> --reason "<motivo>"` sale ≠ 0 sin e
 (`git status` limpio). Devolver si un `--reason` real (texto) es rechazado, o si `grep -rnE "motivo:
 *('?<.*>'?|true|'?sí'?)$" vault/config` encuentra algo: ese motivo se escribió antes y hay que
 reescribirlo a mano.
+## §#695 — reclamo→sujeto por `subject_slug`; alcance de `extra_core` (v1.415.98)
+
+Guía: §0 (merge). Correr `python scripts/lint.py`, `python scripts/lint.py --cierre` y
+`python scripts/contrast.py --validar`: esperado **el mismo rc y el mismo reporte** que antes del
+merge salvo versión/fecha (medido en una copia de `f57b906f`). `python scripts/entity.py plan <slug>`
+lista los mismos papers que antes para cada sujeto; `lint --cierre nirps` suma
+`2023A&A...675A.187O` a su alcance (`methods: [lbl]` es alias de `nirps`). Devolver si
+`entity.py plan icasso` lista 0 papers o `plan ica` lista papers de `icasso`: el alias `icasso` de
+`ica` le estaría ganando al slug del radio.

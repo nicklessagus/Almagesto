@@ -497,7 +497,7 @@ portadores:
       canónica. Devuelto por la instancia: `subject_slug('GJ 581')` daba `'GJ 581'`, y la firma
       del registro `gj_581.yaml` no se encontraba nunca (60 de 62 propuestas seguían permanentes).
     funcion: lib_config.star_by_slug
-    patron: 'load_stars\(\)\s*(or \{\})?\)?\.items\(\)'
+    patron: 'load_stars\(\)\s*(or \{\})?\)?\.(items|values)\(\)'
     consumidores:
       - modulo: scripts/extraction_prompt.py
         estado: usa
@@ -531,11 +531,11 @@ portadores:
           Recorre todas para encontrar la del slug pedido y trata la clave como nombre (correcto);
           no delega porque devuelve además el TIPO (`star`/`theme`) en el mismo recorrido.
       - modulo: scripts/lint.py
-        estado: fuera-de-alcance
+        estado: usa
         motivo: >-
-          Tres recorridos que ya comparan `m.get("slug") == slug` y usan la clave como nombre —
-          la regla cumplida inline; delegar cambiaría el `KeyError` de `star_by_slug` por `None`
-          en tres sitios que hoy reportan.
+          #695 — `subject_log_names` y `check_simbad_aliases` recorrían `load_stars()` buscando el
+          slug (tres copias); delegan, con el `KeyError` como «no declarada». Sus dos
+          `load_stars().values()` restantes juntan TODOS los slugs vivos, no buscan uno.
       - modulo: scripts/sweep_external.py
         estado: fuera-de-alcance
         motivo: >-
@@ -602,18 +602,35 @@ portadores:
       sin ella, `refuta: ["GJ 581"]` no encontraba la decisión firmada en `gj_581.yaml` y la
       propuesta quedaba pendiente para siempre (medido: 60 de 62 permanentes).
     funcion: lib_config.subject_slug
-    patron: 'subject_slug|dropped_from_subject|get\("refuta"\)'
+    patron: 'subject_slug|dropped_from_subject|get\("refuta"\)|get\("(stars|thesis_links)"\)'
     consumidores:
+      - modulo: scripts/entity.py
+        estado: usa
+        motivo: >-
+          #695 — `referencias` (delete/plan), `notas_del_slug` (alcance de `--cierre`) y el
+          borrado de `delete` comparaban por igualdad exacta: `stars: [HD 10700]` quedaba colgado
+          y `[hd  10700]` fuera del gate. Resuelven cada valor con `_names_subject`.
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: >-
+          #695 — `drop_core` armaba `{slug, concept, nombre}` crudo: un alias del propio sujeto era
+          «otro dueño» y el stub no se borraba.
+      - modulo: scripts/discover.py
+        estado: usa
+        motivo: >-
+          #695 — `_theme_anchor` cruzaba `thesis_links` contra `{concept, slug}` crudos: el
+          `title`, un alias o la caja dejaban el ancla vacía.
       - modulo: scripts/proposals.py
         estado: usa
         motivo: >-
           `refutations` resuelve el nombre del reclamo a slug y recién entonces lee el carril
           `sujeto` (`dropped_signature` → `cfg.dropped_from_subject`).
       - modulo: scripts/lint.py
-        estado: fuera-de-alcance
+        estado: usa
         motivo: >-
-          #628 — `reclamo_refutado` toma el estado de `proposals.refutation_states`, que resuelve
-          el nombre a slug y cruza la firma (#543); el lint ya no lee `refuta` por su cuenta.
+          #695 — la vista de tema resuelve su `sujeto` con `subject_slug` (#360: `theme_lookups`
+          tenía su propio índice nombre→tema). `reclamo_refutado` toma el estado de
+          `proposals.refutation_states` (#628); `thesis_refs` indexa el string crudo para el rol.
       - modulo: scripts/contrast.py
         estado: fuera-de-alcance
         motivo: >-
@@ -627,6 +644,8 @@ portadores:
         motivo: >-
           Sus llamadas al carril son sobre el slug de la ficha que está estampando, ya resuelto. El
           que resolvía nombres de reclamo con `subject_slug` era el migrador de #553, retirado en #624.
+          Sus `get("stars")` son los roll-ups, que cruzan el reclamo con el nombre canónico (la
+          convención de `stars[]`/`vistas[].sujeto`), no con la curación (#692, G3 §3).
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: >-
@@ -641,8 +660,13 @@ portadores:
       —`sources[]` de un tema y `extra_core` de temas y estrellas (#382)— y se enumeran en una sola
       función: el re-estampado y cualquier lector de «qué alcance rige» no pueden discrepar.
     funcion: lib_config.declared_scopes
-    patron: 'extra_core_scope|declared_scopes'
+    patron: 'extra_core_scope|declared_scopes|\("alcance", "unidad_cita"\)'
     consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: >-
+          #695 — `check_scope_desync` (`alcance_desfasado`) recorría sólo `sources[]`: el `alcance`
+          de `extra_core` (#382) no se comparaba nunca con la nota.
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: >-
@@ -4773,8 +4797,11 @@ portadores:
         estado: fuera-de-alcance
         motivo: "Parsea el frontmatter de una nota, no un archivo de config."
       - modulo: scripts/entity.py
-        estado: fuera-de-alcance
-        motivo: "Escritor: la cirugía de texto de `stars.yaml`/`themes.yaml` (#561) necesita el texto crudo y corre fuera de toda corrida del lint."
+        estado: usa
+        motivo: "#695 — `referencias`/`notas_del_slug` corren bajo `config_read_once`: resuelven cada reclamo con `subject_slug`, una foto de la config por barrido. Su `safe_load` propio es la cirugía de texto de `stars.yaml`/`themes.yaml` (#561), fuera del alcance."
+      - modulo: scripts/discover.py
+        estado: usa
+        motivo: "#695 — `_theme_anchor` resuelve cada `thesis_links` con `subject_slug` bajo `config_read_once`; no parsea config por su cuenta."
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: "Parsea frontmatter de notas."
@@ -5174,6 +5201,12 @@ portadores:
       - modulo: scripts/lint.py
         estado: usa
         motivo: "`collect` corre bajo `@cfg.config_read_once()` y no escribe config (sólo `outputs/`)."
+      - modulo: scripts/entity.py
+        estado: usa
+        motivo: "#695 — sólo `referencias`/`notas_del_slug`, que leen; `delete`/`rename` escriben la config después, fuera del alcance."
+      - modulo: scripts/discover.py
+        estado: usa
+        motivo: "#695 — sólo el barrido de `_theme_anchor`, que lee; el registro se escribe después, fuera del alcance."
       - modulo: scripts/contrast.py
         estado: fuera-de-alcance
         motivo: "Escribe `_citas.yaml` por `write_text_atomic` (guardado en `_publicar`) y no corre dentro del alcance."
