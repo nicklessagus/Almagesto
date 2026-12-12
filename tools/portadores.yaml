@@ -622,7 +622,8 @@ portadores:
         estado: usa
         motivo: >-
           #695 — `_theme_anchor` cruzaba `thesis_links` contra `{concept, slug}` crudos: el
-          `title`, un alias o la caja dejaban el ancla vacía.
+          `title`, un alias o la caja dejaban el ancla vacía. Y resta el carril `sujeto` del slug
+          (`dropped_from_subject`, #698/#536).
       - modulo: scripts/proposals.py
         estado: usa
         motivo: >-
@@ -642,9 +643,6 @@ portadores:
       - modulo: scripts/query_ads.py
         estado: fuera-de-alcance
         motivo: Ídem — el slug del sujeto en curso viene del CLI (`aplicar_excluidos`).
-      - modulo: scripts/discover.py
-        estado: fuera-de-alcance
-        motivo: "Ídem — `_theme_anchor` lee el carril `sujeto` del slug del CLI (#698); no cruza un reclamo escrito por nombre."
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-
@@ -1032,8 +1030,6 @@ portadores:
       - modulo: scripts/triage.py
         estado: usa
         motivo: "#697 — `promote_source` decide «todavía tiene el placeholder» con ésta y reemplaza el placeholder, nunca el encabezado (#417); antes, una regex propia que no veía un sufijo en `## Abstract`."
-        estado: fuera-de-alcance
-        motivo: "`promote_source` REEMPLAZA el placeholder pegado a `## Abstract` por el abstract de ADS, sin tocar el encabezado (#417); no decide si una nota sigue pendiente (#698: el motivo viejo decía que lo escribía)."
       - modulo: scripts/lib_quotes.py
         estado: usa
         motivo: "`abstract_source` (#520) no toma como fuente un `## Abstract` que sigue siendo el placeholder."
@@ -5428,6 +5424,9 @@ portadores:
       - modulo: scripts/repaginate.py
         estado: usa
         motivo: "Identifica la extracción que re-pagina por el campo de adentro."
+      - modulo: scripts/proposals.py
+        estado: usa
+        motivo: "#693 — `scope_requests` identifica cada extracción por el campo de adentro: las lecturas con lente (`<bib>__<lente>.json`) quedaban fuera."
       - modulo: scripts/replace_pdf.py
         estado: usa
         motivo: "Marca `_paginacion` en las extracciones cuyo `extraction_identity` es el paper reemplazado."
