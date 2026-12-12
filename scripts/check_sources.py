@@ -392,7 +392,7 @@ def firmar(slug: str, key: str, campo: str, motivo: str) -> int:
     if campo not in SIGNABLE:
         cfg.print_seguro(f"⛔ `--campo {campo}` fuera del vocabulario ({', '.join(SIGNABLE)})")
         return 2
-    if not str(motivo or "").strip():
+    if not (motivo := cfg.declared_motive(motivo)):
         cfg.print_seguro("⛔ `--motivo` vacío: la firma sin motivo no es auditable (#463)")
         return 2
     rec = cfg.as_map(cfg.as_map(cfg.load_registro(slug).get("fuentes_chequeadas")).get(key))

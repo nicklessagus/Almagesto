@@ -1245,6 +1245,14 @@ def test_no_disputa_sin_motivo_aborta(toy_vault):
     assert cfg.load_no_disputas("test_star") == {}, "abortó pero igual escribió"
 
 
+def test_694_no_disputa_con_motivo_de_plantilla_o_booleano_aborta(toy_vault):
+    """#694 — the `motivo` of `no_disputas` goes through `declared_motive` (#545).  @inv INV-167"""
+    for falso in ("<motivo>", "true", True):
+        with pytest.raises(RuntimeError, match="motivo"):
+            cfg.save_no_disputa("test_star", _no_disputa(motivo=falso))
+    assert cfg.load_no_disputas("test_star") == {}
+
+
 def test_un_veredicto_real_no_entra_al_carril_de_no_disputas(toy_vault):
     """`real` tiene otro carril: se convierte en `disputes` de la nota, que es el artefacto que el
     consumidor lee y que el lint vigila. Dejarlo entrar acá lo **entierra**: el barrido siguiente lo

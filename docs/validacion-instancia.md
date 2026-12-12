@@ -125,3 +125,12 @@ comparar contra la corrida previa al merge: esperado **idéntico** salvo la vers
 extracciones `<bibcode>__<lente>.json` de fuentes largas (medido en una copia de `f57b906f`: 133 → 146
 filas, 20 → 22 extracciones; las nuevas son de `2001HyvarinenKarhunenOja` y `2010ComonJutten`).
 Devolver si cambia el lint, `--validar` o alguna otra categoría de `proposals`.
+## §#694 — toda validación de motivo pasa por `declared_motive` (v1.415.97)
+
+Guía: §0 (merge). Correr `python scripts/lint.py`, `python scripts/lint.py --cierre` y
+`python scripts/contrast.py --validar`: esperado el mismo rc y el mismo reporte que antes del merge
+salvo versión/fecha (el fix toca escritores, no detectores). Comprobar el rehúse: `python
+scripts/triage.py <slug> --drop-core <bib> --reason "<motivo>"` sale ≠ 0 sin escribir el registro
+(`git status` limpio). Devolver si un `--reason` real (texto) es rechazado, o si `grep -rnE "motivo:
+*('?<.*>'?|true|'?sí'?)$" vault/config` encuentra algo: ese motivo se escribió antes y hay que
+reescribirlo a mano.

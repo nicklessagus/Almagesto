@@ -499,7 +499,7 @@ def _check_item(item: dict, res: dict, bibcode: str) -> str | None:
     contradicts the answer. A refused item stays pending and gets named — never silently written."""
     pagina, ev = res.get("pagina"), str(res.get("evidencia") or "").strip()
     if pagina in (None, ""):
-        return None if str(res.get("motivo") or "").strip() else \
+        return None if cfg.declared_motive(res.get("motivo")) else \
             "`pagina: null` sin `motivo`: un hueco se declara, no se deja mudo (D-43)"
     paginas = page_answer(pagina)
     if paginas is None:
@@ -604,7 +604,7 @@ def apply(bibcode: str, resultado: Path, dry_run: bool = False) -> dict:
         # 4)` sin hallar queda `no hallado (…) (Tabla 4)`, porque el calificador sigue siendo
         # cierto —dice dónde de la página estaba el dato— y es lo que hace barata la próxima
         # relectura. Lo único que caduca es el número.
-        motivo_hueco = str(fila.get("motivo") or "").strip()
+        motivo_hueco = cfg.declared_motive(fila.get("motivo"))
         paginas = page_answer(fila["pagina"]) if fila.get("pagina") not in (None, "") else None
         actual = dict(_strings(data)).get(ruta, "")
         if paginas is None and not ruta.endswith(".linea"):

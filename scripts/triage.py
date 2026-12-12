@@ -150,7 +150,7 @@ def drop(slug: str, bibcodes: list[str], reason: str) -> int:
     limpios = list(dict.fromkeys(b.strip() for b in bibcodes if b and b.strip()))
     if not limpios:
         sys.exit("--drop necesita al menos un bibcode no vacío.")
-    reason = reason.strip()
+    reason = cfg.declared_motive(reason)
     if not reason:
         sys.exit("--drop necesita un --reason con contenido (no espacios).")
     bibcodes = limpios
@@ -196,7 +196,7 @@ def accept_key(slug: str, claves: list[str], reason: str) -> int:
             cfg.star_by_slug(slug)
         except KeyError:
             sys.exit(f"slug desconocido: '{slug}' — no está en themes.yaml ni en stars.yaml.")
-    reason = (reason or "").strip()
+    reason = cfg.declared_motive(reason)
     if not reason:
         sys.exit("--accept-key necesita un --reason con contenido: el motivo es la decisión.")
     decisiones = cfg.load_decisiones(slug)
@@ -250,7 +250,7 @@ def drop_source(slug: str, claves: list[str], reason: str, pointer: str | None) 
     limpias = list(dict.fromkeys(k.strip() for k in claves if k and k.strip()))
     if not limpias:
         sys.exit("--drop-source necesita al menos una clave no vacía.")
-    reason = reason.strip()
+    reason = cfg.declared_motive(reason)
     if not reason:
         sys.exit("--drop-source necesita un --reason con contenido (no espacios).")
     decisiones = cfg.load_decisiones(slug)
@@ -415,7 +415,7 @@ def drop_core(slug: str, bibcodes: list, motivo: str) -> int:
     «extracción pagada sin nota» para siempre, y el `.txt` sigue apareciendo en los greps del
     corpus. La decisión queda igual —versionada, con motivo, en `decisiones`— así que borrar el
     artefacto no borra el juicio, y re-correr la cadena no los vuelve a bajar."""
-    if not motivo:
+    if not (motivo := cfg.declared_motive(motivo)):
         sys.exit("sacar un paper del sujeto sin `--reason` deja el registro sin decir POR QUÉ — y "
                  "acá el motivo es lo único que distingue una curación de un borrado a ciegas.")
     hoy = dt.date.today().isoformat()
@@ -526,7 +526,7 @@ def accept_source(slug: str, idents: list, via: str, motivo: str) -> int:
     colateral."""
     if via not in cfg.SOURCES_VIA:
         sys.exit(f"`--via {via}` no está en el vocabulario cerrado: {' | '.join(cfg.SOURCES_VIA)}")
-    if not motivo:
+    if not (motivo := cfg.declared_motive(motivo)):
         sys.exit("aceptar una fuente sin `--reason` deja el registro sin decir POR QUÉ entró — es "
                  "la asimetría que #51 cerró del lado del descarte. Poné el motivo.")
     import discover
@@ -584,7 +584,7 @@ def acepta_preprint(slug: str, bibcodes: list, motivo: str) -> int:
     config: the decision is curated and versioned, and a script that edits it turns a decision into
     a side effect. It refuses without `--reason`, and names the bibcodes that need no acceptance
     (arXiv-only, thesis: there the eprint IS the source)."""
-    if not motivo:
+    if not (motivo := cfg.declared_motive(motivo)):
         sys.exit("aceptar el preprint sin `--reason` deja el registro sin decir POR QUÉ se lee el "
                  "preprint teniendo versión publicada — que es todo lo que la escotilla guarda (#512).")
     kinds = cfg.subject_kinds(slug)
@@ -683,7 +683,7 @@ def promote_source(slug: str, key: str, bibcode: str) -> int:
     if perdidos:
         cfg.print_seguro(f"  ⛔ la promoción PERDIÓ curación de la nota vieja: {', '.join(perdidos)} — "
                          f"recuperala de `git show HEAD:vault/wiki/papers/{old_note.name}`")
-    motivo = str(item.get("motivo") or "").strip()
+    motivo = cfg.declared_motive(item.get("motivo"))
     texto_motivo = ((motivo + " ") if motivo else "") + (
         f"(promovido desde `sources:` `{key}`, via {item.get('via') or '?'}; tiene bibcode ADS, #353)")
     # #626: the canonical snippet, with the REAL motive and what the item declared (#479/#382)
@@ -849,10 +849,10 @@ def main() -> int:
 
     if args.extraccion:
         subconjunto = args.extraccion == "subconjunto"
-        if subconjunto and not args.reason:
+        if subconjunto and not cfg.declared_motive(args.reason):
             ap.error("--extraccion subconjunto necesita --reason: el CRITERIO del recorte es la "
                      "pieza que más se va a leer (qué se leyó y por qué), no un booleano")
-        criterio = args.reason or "todos los core del sujeto"
+        criterio = cfg.declared_motive(args.reason) or "todos los core del sujeto"
         cfg.save_extraccion(args.slug, subconjunto=subconjunto, criterio=criterio)
         cfg.print_seguro(
             f"{args.slug}: extracción declarada — "

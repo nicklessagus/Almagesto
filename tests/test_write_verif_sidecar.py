@@ -1316,6 +1316,23 @@ def test_refutar_extraccion_ANOTA_add_only_idempotente_y_rehusa_lo_que_no_se_ref
     assert ws.main([str(nota.with_suffix("")) + ".verif.md", "--refutar-extraccion", ancla]) == 2
 
 
+
+def test_694_refutar_extraccion_con_reason_de_plantilla_o_booleano_rehusa(toy_vault):
+    """#694 — `--reason` goes through `cfg.declared_motive` (#545): the template or a bare
+    affirmative would land in the immutable extraction as the motive of the refutation.
+    @inv INV-167"""
+    nota = _escena(toy_vault)
+    ws.write(nota, _fanout(toy_vault, nota, {"2020Pdf": "contradice"}), fecha="2026-03-01")
+    ancla = next(f.anchor for f in lb.verif_rows(nota) if f.bibcode == "2020Pdf")
+    (cfg.EXTRACCION / "s").mkdir(parents=True, exist_ok=True)
+    jf = cfg.EXTRACCION / "s" / "2020Pdf.json"
+    jf.write_text(json.dumps({"bibcode": "2020Pdf", "ejes": {"m": "grilla aleatoria"}}),
+                  encoding="utf-8")
+    for falso in ("<motivo>", "true", "sí"):
+        with pytest.raises(ws.SidecarError, match="obligatorios"):
+            ws.refute_extraction(nota, ancla, "grilla aleatoria", falso)
+    assert "_refutado" not in json.loads(jf.read_text(encoding="utf-8"))
+
 # ── G2 · auditoría 2026-09-27 · la cadena de verificación ───────────────────────────────────────
 
 @pytest.mark.parametrize("linea", [

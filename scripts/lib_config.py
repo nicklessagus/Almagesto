@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.96"
+ALMAGESTO_VERSION = "1.415.97"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -5637,7 +5637,7 @@ def save_no_disputa(slug: str, entrada: dict) -> None:
             f"veredicto {veredicto!r} fuera del vocabulario de `no_disputas` "
             f"({' | '.join(VEREDICTOS_NO_DISPUTA)}). Un `real` NO va acá: se taguea como "
             "`disputes[]` en la nota, que es el carril que el consumidor lee y el lint vigila.")
-    motivo = (entrada.get("motivo") or "").strip()
+    motivo = declared_motive(entrada.get("motivo"))
     if not motivo:
         raise RuntimeError(
             "una entrada de `no_disputas` sin `motivo` no se persiste: bloquearía el par en el "

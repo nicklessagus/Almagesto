@@ -741,7 +741,7 @@ def refute_extraction(note: Path, address: str, texto: str, motivo: str,
     if not set(lb.verdict_chain(fila.verdict)) & set(lb.VERDICTS_SIN_RESOLVER):
         raise SidecarError(f"el par {ancla}:{fila.bibcode} nunca fue `contradice`/`no-soportada` "
                            f"(«{fila.verdict}»): no hay nada refutado que anotar")
-    if not str(texto or "").strip() or not str(motivo or "").strip():
+    if not str(texto or "").strip() or not (motivo := cfg.declared_motive(motivo)):
         raise SidecarError("`--texto` y `--reason` son obligatorios: qué se refutó y por qué")
     por = f"{note.stem}.verif#{ancla}"
     tocadas, ya = [], []
@@ -760,7 +760,7 @@ def refute_extraction(note: Path, address: str, texto: str, motivo: str,
             ya.append(f)
             continue
         data[cfg.REFUTED_MARK] = previas + [{
-            "texto": texto, "por": por, "motivo": motivo.strip(),
+            "texto": texto, "por": por, "motivo": motivo,
             "fecha": dt.date.today().isoformat(), "campos": campos}]
         if not dry_run:
             cfg.write_text_atomic(f, json.dumps(data, ensure_ascii=False, indent=1) + "\n")

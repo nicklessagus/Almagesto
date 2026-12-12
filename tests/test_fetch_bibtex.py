@@ -228,6 +228,17 @@ def test_main_no_estampa_nada_sobre_el_hueco(tmp_path, monkeypatch):
     assert "bibtex" not in (cfg.split_fm(f.read_text(encoding="utf-8")) or {})
 
 
+def test_694_firmar_con_motivo_de_plantilla_o_booleano_rehusa(tmp_path, monkeypatch, capsys):
+    """#694 — `--motivo` goes through `cfg.declared_motive` (#545), as in `check_sources`.
+    @inv INV-167"""
+    monkeypatch.setattr(cfg, "PAPERS", tmp_path)
+    _nota(tmp_path, {"bibcode": "2008Yang", "tags": ["paper"], "year": 2008, "title": "Ranking ICA",
+                     "bibtex": "@article{2008Yang,\n  year = {2007},\n}\n", "bibtex_source": "crossref"})
+    for falso in ("<motivo>", "true", "sí"):
+        assert fb.firmar("2008Yang", "year", falso) == 2, falso
+        assert "motivo" in capsys.readouterr().out
+
+
 def test_483_firmar_arma_el_bloque_desde_la_NOTA_y_no_escribe(tmp_path, monkeypatch, capsys):
     """#483 — `--firmar` propone la firma del drift `bibtex` ↔ frontmatter con los DOS valores que
     el lint compara (la nota y el campo de adentro del `bibtex`), nunca de memoria (#392); rehúsa

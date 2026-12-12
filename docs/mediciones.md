@@ -5697,3 +5697,20 @@ los de 191f684 salvo la versión (rc 0 / 1 / 0); `repaginate.py --list` idéntic
 «Ampliar el `alcance`» **133 → 146 filas, 20 → 22 extracciones**: entran las dos lecturas con lente
 (`2001HyvarinenKarhunenOja__estructura-temporal-…`, `2010ComonJutten__cap-12-…`), 6 + 7 pedidos que
 `f.stem` dejaba sin nota.
+
+## #694 — toda validación de motivo pasa por `declared_motive` (v1.415.97)
+
+Las copias del barrido #692 (G4/G5), re-verificadas en 191f684 antes de tocarlas: las 14 aceptaban
+`<motivo>`, `true` y `sí` donde `declared_motive` da `''`. Por modo de `triage`, con
+`--reason '<motivo>'` sobre el `toy_vault`: `--drop`, `--drop-source`, `--accept-key`,
+`--drop-core`, `--acepta-preprint` y `--extraccion subconjunto` salían 0 y escribían el registro
+(`motivo: sí`), `--accept-source` llegaba a la red (rc 1); `--promote-source` pegaba `<motivo>` en el
+`extra_core` impreso. `check_sources --firmar` y `fetch_bibtex --firmar` daban rc 0 con la firma;
+`--refutar-extraccion` anotaba la extracción; `repaginate._check_item` aceptaba como motivo de
+`pagina: null` la plantilla de su propio `RESULT_SCHEMA`; `save_no_disputa` persistía. El barrido de
+`scripts/` sumó dos que la tabla no tenía: `triage --extraccion subconjunto` y `save_no_disputa`.
+En la Tesis (copia de `f57b906f`) ningún registro ni config tiene ya un motivo de esa forma, así que
+el fix no cambia lo escrito: lint (rc 0), `lint --cierre` (rc 1) y `contrast --validar` (rc 0)
+dan el mismo reporte antes y después salvo la versión. Con un sujeto real, `triage.py 61_vir
+--extraccion subconjunto --reason '<motivo>'` escribía `criterio: <motivo>` en el registro (rc 0) y
+ahora rehúsa sin escribir.

@@ -696,6 +696,15 @@ def test_AUD459_la_SEGUNDA_ronda_cierra_la_deuda_PARCIAL(toy_vault, tmp_path):
     assert rp.open_extractions(BIB) == []
 
 
+def test_694_el_motivo_de_la_PLANTILLA_del_resultado_no_declara_el_hueco(toy_vault):
+    """#694 — `pagina: null` is accepted only with a motive read by `cfg.declared_motive` (#545):
+    the `motivo` placeholder of `RESULT_SCHEMA` itself, copied unfilled, is no motive.
+    @inv INV-167"""
+    plantilla = rp.RESULT_SCHEMA["items"][0]["motivo"]
+    assert "sin `motivo`" in rp._check_item({}, {"pagina": None, "motivo": plantilla}, BIB)
+    assert "sin `motivo`" in rp._check_item({}, {"pagina": None, "motivo": True}, BIB)
+
+
 def test_AUD460_pagina_null_SIN_motivo_se_rehusa(toy_vault):
     """⛔ AUD-460 — la guarda D-43 de `_check_item`: un hueco se declara, no se deja mudo."""
     assert "sin `motivo`" in rp._check_item({}, {"pagina": None, "motivo": " "}, BIB)

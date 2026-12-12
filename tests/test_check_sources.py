@@ -413,6 +413,15 @@ def test_firmar_rehusa_lo_que_no_puede_firmar(toy_vault, capsys):
     assert "no tiene cruce registrado" in capsys.readouterr().out
 
 
+def test_694_firmar_con_motivo_de_plantilla_o_booleano_rehusa(toy_vault, capsys):
+    """#694 — `--motivo` goes through `cfg.declared_motive` (#545): the template and a bare
+    affirmative are no motive, and the signature would not be auditable.  @inv INV-167"""
+    _registro_naik()
+    for falso in ("<motivo>", "true", "sí"):
+        assert cs.firmar("ica", "2012Naik", "author", falso) == 2, falso
+        assert "motivo" in capsys.readouterr().out
+
+
 def test_firmar_no_escribe_el_themes_yaml(toy_vault):
     """La doctrina de todo el carril off-ADS: se REPORTA sobre `sources:` y no se lo reescribe
     (igual que `triage --accept-source`)."""

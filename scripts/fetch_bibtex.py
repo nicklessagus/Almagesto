@@ -502,7 +502,7 @@ def firmar(stem: str, campo: str, motivo: str) -> int:
     if campo not in cfg.METADATA_CAMPOS:
         cfg.print_seguro(f"⛔ `--campo {campo}` fuera del vocabulario ({', '.join(cfg.METADATA_CAMPOS)})")
         return 2
-    if not str(motivo or "").strip():
+    if not (motivo := cfg.declared_motive(motivo)):
         cfg.print_seguro("⛔ `--motivo` vacío: la firma sin motivo no es auditable (#463)")
         return 2
     f = cfg.PAPERS / f"{stem}.md"

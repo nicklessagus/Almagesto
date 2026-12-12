@@ -290,6 +290,30 @@ def test_drop_source_normaliza_las_claves_y_rechaza_la_basura(toy_vault, monkeyp
     assert "1 fuente(s)" in capsys.readouterr().out   # el conteo dice lo que escribió
 
 
+@pytest.mark.parametrize("falso", ["<motivo>", "true", "sí"])
+def test_694_el_reason_de_plantilla_o_booleano_NO_es_motivo_en_ningun_modo(toy_vault, monkeypatch,
+                                                                          capsys, falso):
+    """#694 — every `--reason` of the triage goes through `cfg.declared_motive` (#545): the
+    template `<motivo>` the CLI itself prints, or a bare affirmative, says THAT something was
+    decided, not WHY. Each mode used to read it with `strip()` / truthiness and wrote it to the
+    versioned registry.  @inv INV-167"""
+    import discover
+    monkeypatch.setattr(discover, "_json", lambda url: None)
+    write_ads(toy_vault, candidates=[cand("2019A....1A")])
+    seed_topic_offads()
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    (cfg.PAPERS / "2023C.md").write_text("---\ntags: [paper]\n---\n", encoding="utf-8")
+    for argv in (["test_star", "--drop", "2019A....1A"], ["gp", "--drop-source", "2006R"],
+                 ["test_star", "--accept-key", "2023C"], ["test_star", "--drop-core", "2019A....1A"],
+                 ["test_star", "--accept-source", "10.1/x", "--via", "usuario"],
+                 ["test_star", "--acepta-preprint", "2014MNRAS.437.3540F"],
+                 ["test_star", "--extraccion", "subconjunto"]):
+        with pytest.raises(SystemExit):              # before #694 each one returned 0 (or 1)
+            run_main(monkeypatch, argv + ["--reason", falso])
+    assert cfg.load_decisiones("test_star") == {} and cfg.load_decisiones("gp") == {}
+    assert "subconjunto" not in json.dumps(cfg.load_registro("test_star"), default=str)
+
+
 def test_drop_source_avisa_si_la_clave_ya_tenia_decision(toy_vault, monkeypatch, capsys):
     """Los dos carriles comparten espacio de claves: pisar el juicio del otro sin decir nada borra
     un motivo que no es regenerable."""
@@ -1071,6 +1095,20 @@ def test_promote_source_migra_preservando_la_curacion(toy_vault, monkeypatch, ca
     assert "⚠ corregido" in out, "la marca de #238 lista para pegar en el log (#355)"
     assert yaml.safe_load(cfg.THEMES_YAML.read_text(encoding="utf-8"))["ica"]["sources"], \
         "themes.yaml no se toca: la config es curada"
+
+
+def test_694_promote_source_no_pega_la_plantilla_como_motivo(toy_vault, monkeypatch, capsys):
+    """#694 — the item's `motivo` goes through `cfg.declared_motive`: a `<motivo>` left unfilled in
+    `sources:` is no motive, and the printed `extra_core` must not carry it as one.  @inv INV-167"""
+    import query_ads
+    _fuente_off_ads(toy_vault)
+    themes = yaml.safe_load(cfg.THEMES_YAML.read_text(encoding="utf-8"))
+    themes["ica"]["sources"][0]["motivo"] = "<motivo>"
+    write_yaml(cfg.THEMES_YAML, themes)
+    monkeypatch.setattr(query_ads, "fetch_bibcodes", lambda bibs, via_de=None: _ads_record())
+    assert triage.promote_source("ica", "2011Yang", "2011PLoSO...627594P") == 0
+    out = capsys.readouterr().out
+    assert "(promovido desde `sources:` `2011Yang`" in out and "<motivo>" not in out
 
 
 def test_promote_source_sin_registro_ads_promueve_igual_y_avisa(toy_vault, monkeypatch, capsys):

@@ -3177,16 +3177,23 @@ portadores:
     regla: >-
       Toda escotilla que exige motivo lo lee con UNA función: un booleano, un número, el vacío, un
       «sí» pelado o la plantilla `<motivo>` no son motivo (D-58). Cada lector escribía su propio
-      `str(x or "").strip()`, que acepta `true` y la plantilla.
+      `str(x or "").strip()`, que acepta `true` y la plantilla. Vale igual para el `--reason` /
+      `--motivo` de todo comando que decide algo y para el `motivo` de un resultado o registro
+      (#694: `triage`, las dos `--firmar`, `--refutar-extraccion`, el hueco de `repaginate`,
+      `no_disputas`).
     funcion: lib_config.declared_motive
-    patron: 'get\("(sin_bibtex|sin_abstract_motivo|sin_conclusiones|pending_motivo|corpus_sin_probe)"\)'
+    patron: 'get\("(sin_bibtex|sin_abstract_motivo|sin_conclusiones|pending_motivo|corpus_sin_probe)"\)|(\bget\("motivo"\)|\bmotivo|\breason)( or "")?\)?\.strip\(\)|if not (motivo|reason)\b'
     consumidores:
       - modulo: scripts/query_ads.py
         estado: usa
         motivo: "`cero_verdadero` (#589) se lee con `declared_motive` (AUD-607)."
       - modulo: scripts/harvest_views.py
         estado: usa
-        motivo: "#558 — `theme_decision_proposals` lee el `motivo` de cada tema propuesto con `declared_motive`."
+        motivo: >-
+          #558 — `theme_decision_proposals` lee el `motivo` de cada tema propuesto con
+          `declared_motive`. El `str(x.get("motivo") or "").strip()` de `upsert_view` (#602) no
+          valida: COPIA a `previa_no_vista` el motivo de la `no_vista` que la lectura cierra, tal
+          como estaba escrito (D-52), y la escotilla ya la vigila el lint por `declared_motive`.
       - modulo: scripts/lint.py
         estado: usa
         motivo: >-
@@ -3200,10 +3207,32 @@ portadores:
         estado: usa
         motivo: "El `pending_motivo` de un item de `sources:` (lo encontró el barrido, no el grep del issue)."
       - modulo: scripts/fetch_bibtex.py
+        estado: usa
+        motivo: >-
+          #694 — el `--motivo` de `--firmar`. La PRESENCIA de `sin_bibtex` (sacar el hueco cuando
+          llegó el bloque) sigue siendo la clave: un `sin_bibtex: true` también tiene que salir.
+      - modulo: scripts/check_sources.py
+        estado: usa
+        motivo: "#694 — el `--motivo` de `--firmar` (`metadata_revisada`, #463)."
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: >-
+          #694 — el `--reason` de `--drop`, `--accept-key`, `--drop-source`, `--drop-core`,
+          `--accept-source`, `--acepta-preprint` y `--extraccion subconjunto`, y el `motivo` del
+          item de `sources:` que `--promote-source` pega en el `extra_core`. Los `if not
+          args.reason` de `main` sólo cortan el `None` antes de la función, que valida.
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "#694 — el `--reason` de `--refutar-extraccion`, que queda en la extracción inmutable."
+      - modulo: scripts/repaginate.py
+        estado: usa
+        motivo: "#694 — el `motivo` de un `pagina: null` en el resultado (`_check_item`) y el que viaja al hueco (`apply`)."
+      - modulo: tools/carriers.py
         estado: fuera-de-alcance
         motivo: >-
-          Pregunta por PRESENCIA de `sin_bibtex` (sacar el hueco cuando llegó el bloque), no por su
-          motivo: un `sin_bibtex: true` también tiene que salir.
+          Su `str(c.get("motivo") or "").strip()` valida el `motivo` de un `fuera-de-alcance` de
+          ESTA declaración (gate del framework, sin `lib_config`), no una escotilla ni una
+          decisión de curación de la bóveda.
   - issue: 566
     regla: >-
       Un corte de texto que se publica en un artefacto no cae dentro de un span delimitado
