@@ -642,3 +642,22 @@ def test_AUD594_el_rename_que_romperia_el_frontmatter_no_escribe(toy_vault):
     f.write_text(antes, encoding="utf-8")
     _, _, sin_tocar = entity._rewrite_subject_layers("pca", "pca: x", theme=True)
     assert f.read_text(encoding="utf-8") == antes and [p.name for p, _ in sin_tocar] == ["2020F.md"]
+
+
+def test_list_surgery_reads_the_list_as_YAML_not_by_commas(toy_vault):
+    """#677 — `entity` edited `stars`/`thesis_links` splitting the flow text on `,` and comparing
+    RAW items: a quoted item (`"Otra"`) was never found, a flow list wrapped over two lines (#306)
+    was not even read, and both returned a mute `False` — the paper kept naming a deleted or
+    renamed subject. Through `cfg.edit_fm_list` the list is the parsed one and the re-emission is
+    the dumper's (AUD-145).  @inv INV-147"""
+    nota = toy_vault.PAPERS / "2020ref.md"
+    nota.write_text('---\nstars: ["Otra", "Tau, Ceti"]\nthesis_links: [aa,\n  gp]\n---\n\n'
+                    "Prosa cara.\n", encoding="utf-8")
+    assert entity._quitar_del_frontmatter(nota, "stars", "Otra") is True
+    assert entity._renombrar_en_frontmatter(nota, "thesis_links", "gp", "gp2") is True
+    fm = cfg.split_fm(nota.read_text(encoding="utf-8"))
+    assert fm["stars"] == ["Tau, Ceti"] and fm["thesis_links"] == ["aa", "gp2"]
+    assert nota.read_text(encoding="utf-8").endswith("\n\nProsa cara.\n")
+    # absent field or absent value: nothing to do, and mute (rename walks EVERY paper)
+    assert entity._renombrar_en_frontmatter(nota, "methods", "gp", "gp2") is False
+    assert entity._quitar_del_frontmatter(nota, "stars", "Nadie") is False

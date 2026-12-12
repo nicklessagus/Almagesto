@@ -269,79 +269,29 @@ def _header_comments(path: Path, key: str) -> list[int]:
 
 
 def _quitar_del_frontmatter(f: Path, campo: str, valor: str) -> bool:
-    """Saca `valor` de la lista `campo` del frontmatter. Cirugía a nivel texto (familia
-    `merge_frontmatter_list`): preserva byte a byte el resto, incluida la extracción LLM."""
-    texto = f.read_text(encoding="utf-8")
-    span = cfg.frontmatter_span(texto)
-    if span is None:
-        return False
-    head, resto = span
-    lineas = head.split("\n")
-    out, dentro, cambio = [], False, False
-    for ln in lineas:
-        if ln.startswith(f"{campo}:"):
-            rest = ln[len(campo) + 1:].strip()
-            if rest.startswith("[") and rest.endswith("]"):
-                items = [x.strip() for x in rest[1:-1].split(",") if x.strip()]
-                nuevos = [x for x in items if x != valor]
-                cambio = cambio or len(nuevos) != len(items)
-                out.append(f"{campo}: [{', '.join(nuevos)}]")
-                continue
-            dentro = True
-            out.append(ln)
-            continue
-        if dentro:
-            if ln.lstrip().startswith("- "):
-                if ln.lstrip()[2:].strip() == valor:
-                    cambio = True
-                    continue
-                out.append(ln)
-                continue
-            dentro = False
-        out.append(ln)
-    if not cambio:
-        return False
-    # ⚠ Reconstrucción EXACTA: `head` ya viene con su `\n` inicial y final desde
-    # `frontmatter_span`. Agregar `"\n---\n"` metía una línea en blanco DENTRO del
-    # frontmatter y `resto.lstrip("\n")` borraba la de después del `---`: las dos rompían el
-    # "byte a byte" que el docstring promete (AUD-38/39, auditoría 2026-08-24).
-    cfg.write_text_atomic(f, "---" + "\n".join(out) + "---" + resto)
-    return True
+    """Drop `valor` from the frontmatter list `campo`; True when the note changed.
+
+    #677 — the surgery is `cfg.edit_fm_list`: the list is read PARSED (a quoted or comma-bearing
+    item is found, a wrapped flow list is read, #306) and the rest of the note is kept byte for
+    byte. An absent field or value is nothing to do, and mute; a note it COULD NOT edit is said."""
+    return _edit_list(f, campo, lambda cur: [x for x in cur if x != valor])
 
 
 def _renombrar_en_frontmatter(f: Path, campo: str, viejo: str, nuevo: str) -> bool:
-    texto = f.read_text(encoding="utf-8")
-    span = cfg.frontmatter_span(texto)
-    if span is None:
-        return False
-    head, resto = span
-    out, dentro, cambio = [], False, False
-    for ln in head.split("\n"):
-        if ln.startswith(f"{campo}:"):
-            rest = ln[len(campo) + 1:].strip()
-            if rest.startswith("[") and rest.endswith("]"):
-                items = [x.strip() for x in rest[1:-1].split(",") if x.strip()]
-                nuevos = [nuevo if x == viejo else x for x in items]
-                cambio = cambio or nuevos != items
-                out.append(f"{campo}: [{', '.join(nuevos)}]")
-                continue
-            dentro = True
-            out.append(ln)
-            continue
-        if dentro:
-            if ln.lstrip().startswith("- "):
-                if ln.lstrip()[2:].strip() == viejo:
-                    cambio = True
-                    out.append(ln[:len(ln) - len(ln.lstrip())] + f"- {nuevo}")
-                    continue
-                out.append(ln)
-                continue
-            dentro = False
-        out.append(ln)
-    if not cambio:
-        return False
-    cfg.write_text_atomic(f, "---" + "\n".join(out) + "---" + resto)
-    return True
+    """Rename `viejo` to `nuevo` in the frontmatter list `campo`; True when the note changed.
+
+    Same surgery as `_quitar_del_frontmatter`. The rename walks EVERY paper, so an absent field or
+    value is mute; a refusal is said (the note would keep naming the old slug)."""
+    return _edit_list(f, campo, lambda cur: [nuevo if x == viejo else x for x in cur])
+
+
+def _edit_list(f: Path, campo: str, fn) -> bool:
+    """`cfg.edit_fm_list` with its refusal printed: `False` only when there was nothing to do."""
+    ok, motivo = cfg.edit_fm_list(f, campo, fn)
+    if ok is None:
+        cfg.print_seguro(f"  ⚠ {f.relative_to(cfg.VAULT)}: `{campo}` NO se editó ({motivo}) — "
+                         f"editalo a mano")
+    return bool(ok)
 
 
 def _mentions(slug: str) -> list[str]:

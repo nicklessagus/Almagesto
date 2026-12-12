@@ -242,8 +242,7 @@ def _stamp_pdf_field(dest, rel: str) -> bool:
     lim = cfg.fm_bounds(text)
     if lim is None:
         return False
-    ini, end = lim
-    lines = text[ini:end].split("\n")
+    lines = text[lim[0]:lim[1]].split("\n")
     cur = next((ln.split(":", 1)[1].strip().strip("'\"") for ln in lines if ln.startswith("pdf:")),
                None)
     if cur in ("null", "~", ""):
@@ -280,27 +279,10 @@ def _stamp_pdf_field(dest, rel: str) -> bool:
         # esta versión (registrar el hash en las 169 existentes sería el diff de 169 archivos
         # que #378 evitó). Con el mismo hash, idempotente.
         return False
-    want = f"pdf_sha: {sha}"
-    for i, ln in enumerate(lines):
-        if ln.startswith("pdf_sha:"):
-            lines[i] = want
-            break
-    else:
-        lines.append(want)
     # `cur` que NO resuelve se repunta: una nota que apunta a un archivo que no está afirma algo
     # falso sobre el disco, que es lo que #217 corrige en la dirección contraria (al borrarlo).
-    want = f"pdf: {rel}"
-    for i, ln in enumerate(lines):
-        if ln.startswith("pdf:"):
-            lines[i] = want
-            break
-    else:
-        lines.append(want)
-    head = "\n".join(lines)
-    if head == text[ini:end]:
-        return False                      # nada que escribir: idempotente por contenido
-    cfg.write_text_atomic(dest, text[:ini] + head + text[end:])
-    return True
+    # #677 — by the single writer: the key's whole block and the #244 guard.
+    return bool(cfg.write_fm_blocks(dest, {"pdf_sha": f"pdf_sha: {sha}", "pdf": f"pdf: {rel}"}))
 
 
 def stamp_scope(dest, alcance: str | None, unidad_cita: str | None) -> bool:
@@ -317,44 +299,14 @@ def stamp_scope(dest, alcance: str | None, unidad_cita: str | None) -> bool:
     never the LLM extraction. Returns True when it changed the note."""
     if not dest.exists() or not (alcance or unidad_cita):
         return False
-    text = dest.read_text(encoding="utf-8")
-    lim = cfg.fm_bounds(text)
-    if lim is None:
-        return False
-    ini, end = lim
-    lines = text[ini:end].split("\n")
-    actual = cfg.split_fm(text) or {}
-
-    def upsert(field: str, value: str) -> None:
-        """Replace that frontmatter KEY —line plus continuations (#327)— or append it.
-
-        ⛔ Replacing only the first line left the continuation of a wrapped scalar orphaned, the
-        frontmatter stopped parsing and the #244 guard —correctly— refused to write: **5 of 5**
-        notes with `alcance`, since the field is long by definition. The span comes from
-        `cfg.fm_key_span`, the same notion `cfg.drop_fm_keys_from_block` uses for the deletion side."""
-        want = f"{field}: {json.dumps(value, ensure_ascii=False)}"
-        span = cfg.fm_key_span(lines, field)
-        if span and actual.get(field) == value:
-            return                          # #632: same parsed value — re-quoting is not a change
-        if span:
-            lines[span[0]:span[1]] = [want]
-        else:
-            lines.append(want)
-
-    if unidad_cita:
-        upsert("unidad_cita", str(unidad_cita))
-    if alcance:
-        upsert("alcance", str(alcance))
-    head = "\n".join(lines)
-    if head == text[ini:end]:
-        return False
-    nuevo_txt = text[:ini] + head + text[end:]
-    if cfg.split_fm(text) and not cfg.split_fm(nuevo_txt):    # #244: no dejar la nota peor
-        cfg.print_seguro(f"  ⛔ {dest.name}: re-estampar el alcance dejaría el frontmatter sin "
-                         f"parsear — NO se escribe.")
-        return False
-    cfg.write_text_atomic(dest, nuevo_txt)
-    return True
+    actual = cfg.split_fm(dest.read_text(encoding="utf-8"))
+    # #677 — the key's whole block (#327: `alcance` is long by definition, so it wraps) and the
+    # #244 guard are the single writer's. #632: the same parsed value is not a change — re-quoting
+    # it would be a diff with nothing new to say.
+    bloques = {k: f"{k}: {json.dumps(str(v), ensure_ascii=False)}"
+               for k, v in (("unidad_cita", unidad_cita), ("alcance", alcance))
+               if v and actual.get(k) != str(v)}
+    return bool(bloques) and bool(cfg.write_fm_blocks(dest, bloques))
 
 
 SOURCES_META = (("title", "title"), ("author", "first_author"), ("year", "year"), ("doi", "doi"),
@@ -531,7 +483,7 @@ def stamp_fulltext(dest, stem: str, slug: str | None) -> bool:
     existe. Hace falta porque en la cadena ADS el stub nace ANTES que el .txt (make_notes corre
     antes que extract_fulltext, que llama esto al cerrar); de paso migra notas pre-contrato que
     no traen los campos. Edición QUIRÚRGICA a nivel texto (como unpend_note/merge_frontmatter_list):
-    sólo esas dos líneas del frontmatter — actualiza las existentes o las inserta tras `pdf:` —,
+    sólo esas claves del frontmatter — actualiza las existentes o las agrega al final (#677) —,
     nunca la extracción LLM. Sin .txt en disco no des-estampa (la ausencia ya la surface el lint).
 
     Precedencia declarada + preferencia por calidad (#16): un paper relevante para varios sujetos
@@ -550,8 +502,7 @@ def stamp_fulltext(dest, stem: str, slug: str | None) -> bool:
     lim = cfg.fm_bounds(text)             # AUD-147: el MISMO localizador que `split_fm`
     if lim is None:
         return False
-    ini, end = lim
-    lines = text[ini:end].split("\n")
+    lines = text[lim[0]:lim[1]].split("\n")
 
     # Si ya hay un `fulltext:` válido (apunta a un .txt que existe), decidir quién gana ANTES de
     # estampar: sólo un candidato de calidad estrictamente mayor pisa al ya estampado. En empate
@@ -572,32 +523,18 @@ def stamp_fulltext(dest, stem: str, slug: str | None) -> bool:
                 # `pdf_source: eprint` sobre el `.txt` de un slug cuyo PDF era el publicado.
                 slug_ganador = cur_path.parent.name
 
-    def upsert(field: str, value: str, anchors: tuple[str, ...]) -> bool:
-        want = f"{field}: {value}"
-        for i, ln in enumerate(lines):
-            if ln.startswith(f"{field}:"):
-                if ln == want:
-                    return False
-                lines[i] = want
-                return True
-        for anchor in anchors:                       # insertar tras el primer ancla presente
-            for i, ln in enumerate(lines):
-                if ln.startswith(f"{anchor}:"):
-                    lines.insert(i + 1, want)
-                    return True
-        lines.append(want)
-        return True
-
-    changed = upsert("fulltext", rel, ("pdf",))
-    changed = upsert("fulltext_source", src, ("fulltext", "pdf")) or changed
+    # #677 — by the single writer: the key's whole block, and the #244 guard. A NEW key goes at the
+    # end of the frontmatter (it used to go after an anchor key: only the byte order of the keys
+    # this stamps for the first time changes, never the information).
+    bloques = {"fulltext": f"fulltext: {rel}", "fulltext_source": f"fulltext_source: {src}"}
     # `pdf_source` viaja con los otros dos porque se conoce en el mismo momento (el .txt ya está en
     # disco) y porque así se estampa RETROACTIVAMENTE en cualquier bóveda ya ingestada: re-correr
     # extract_fulltext alcanza, no hay que re-bajar nada.
     psrc, pver = pdf_source_info(slug_ganador, stem)
     if psrc:
-        changed = upsert("pdf_source", psrc, ("fulltext_source", "fulltext", "pdf")) or changed
+        bloques["pdf_source"] = f"pdf_source: {psrc}"
         if pver:
-            changed = upsert("eprint_version", pver, ("pdf_source",)) or changed
+            bloques["eprint_version"] = f"eprint_version: {pver}"
         # ⛔ #426 — el mismo match que dio `eprint`/`eprint_version` trae el ID, y se tiraba: 14 de
         # 176 notas `pdf_source: eprint` sin `arxiv_id`, 13 recuperables de su propio `.txt` sin
         # bajar nada. ⚠ Add-only: si la nota YA declara un `arxiv_id` no se pisa — puede venir del
@@ -610,10 +547,8 @@ def stamp_fulltext(dest, stem: str, slug: str | None) -> bool:
                 # deja de ser el identificador que es (`2306.11263` ≠ `'2306.11263'` para todo
                 # consumidor). Los ids viejos (`astro-ph/0201234`) no tienen el problema, pero la
                 # regla es una sola.
-                changed = upsert("arxiv_id", f"'{_aid}'", ("pdf_source", "doi")) or changed
-    if changed:
-        cfg.write_text_atomic(dest, text[:ini] + "\n".join(lines) + text[end:])
-    return changed
+                bloques["arxiv_id"] = f"arxiv_id: '{_aid}'"
+    return bool(cfg.write_fm_blocks(dest, bloques))
 
 
 PDF_LINK_RE = re.compile(r" · \[📄 PDF\]\([^)]*\)")
@@ -688,9 +623,8 @@ def stamp_pdf_link(dest) -> bool:
     lim = cfg.fm_bounds(text)             # AUD-147
     if lim is None:
         return False
-    try:
-        data = yaml.safe_load(text[lim[0]:lim[1]]) or {}
-    except yaml.YAMLError:
+    data, _motivo = cfg.parse_fm_block(text[lim[0]:lim[1]])
+    if data is None:
         return False                    # frontmatter roto: lo surface el lint, acá no se toca
     pdf_rel = data.get("pdf")
     # verdad frontmatter + disco: link sólo si el campo apunta a un PDF que existe
@@ -733,22 +667,13 @@ def retarget_artifacts(stem: str) -> bool:
     dest = cfg.PAPERS / f"{safe_name(stem)}.md"
     if not dest.exists():
         return False
-    text = dest.read_text(encoding="utf-8")
-    lim = cfg.fm_bounds(text)
-    if lim is None:
-        return False
     pdf_rel = best_pdf(safe_name(stem))
     ft_rel, ft_src = best_fulltext(safe_name(stem))
-    ini, end = lim
-    lines, cambio = text[ini:end].split("\n"), False
-    for i, ln in enumerate(lines):
-        for campo, valor in (("pdf", pdf_rel), ("fulltext", ft_rel), ("fulltext_source", ft_src)):
-            if ln.startswith(f"{campo}:"):
-                nueva = f"{campo}: {valor}" if valor else f"{campo}: null"
-                if ln.rstrip() != nueva:
-                    lines[i], cambio = nueva, True
-    if cambio:
-        cfg.write_text_atomic(dest, text[:ini] + "\n".join(lines) + text[end:])
+    # #677 — by the single writer (whole key block, #244 guard); an absent key is not created
+    cambio = bool(cfg.write_fm_blocks(dest, {
+        c: f"{c}: {v or 'null'}"
+        for c, v in (("pdf", pdf_rel), ("fulltext", ft_rel), ("fulltext_source", ft_src))},
+        crear=False))
     # el link de cabecera es metadata derivada del campo `pdf`: se re-estampa desde ahí (#47)
     return stamp_pdf_link(dest) or cambio
 
@@ -907,23 +832,8 @@ def stamp_accessed(dest, accessed: str) -> bool:
     match the `.txt` sitting next to it — and that `.txt` is the artifact `verify-citations` reads.
     Machine metadata like `pdf`/`fulltext`, so it is surgery on its own line: the LLM extraction and
     every other field are preserved byte for byte."""
-    if not dest.exists():
-        return False
-    text = dest.read_text(encoding="utf-8")
-    lim = cfg.fm_bounds(text)
-    if lim is None:
-        return False
-    ini, end = lim
-    lines = text[ini:end].split("\n")
-    idx = next((i for i, ln in enumerate(lines) if ln.startswith("accessed:")), None)
-    if idx is None:
-        return False                     # sin el campo no se inventa la posición (mismo criterio)
-    nueva = f"accessed: {accessed}"
-    if lines[idx] == nueva:
-        return False
-    lines[idx] = nueva
-    cfg.write_text_atomic(dest, text[:ini] + "\n".join(lines) + text[end:])
-    return True
+    # #677 — an absent key does not get a made-up position (`crear=False`, like `_set_campo`)
+    return dest.exists() and cfg.set_fm_scalar(dest, "accessed", accessed, crear=False)
 
 
 def stamp_keywords(dest, keywords: list) -> bool:
@@ -931,7 +841,7 @@ def stamp_keywords(dest, keywords: list) -> bool:
     `merge_frontmatter_list` —preserva byte a byte el resto del frontmatter, incluida la extracción
     LLM— pero con una diferencia que aquélla no cubre: acá el campo puede estar **ausente** (la nota
     nació antes de D-17) y `merge_frontmatter_list` devuelve False sin tocar nada, a propósito, para
-    no inventar posiciones. Se inserta después de `facets:`, que es su vecino en el stub.
+    no inventar posiciones. La clave nueva va al final del frontmatter (#677, el escritor único).
 
     **Add-only estricto:** si la nota ya trae `keywords` con contenido, no se toca. Devuelve True si
     modificó."""
@@ -939,34 +849,17 @@ def stamp_keywords(dest, keywords: list) -> bool:
     lim = cfg.fm_bounds(text)             # AUD-147
     if lim is None or not keywords:
         return False
-    ini, end = lim
-    head = text[ini:end]
-    try:
-        data = yaml.safe_load(head) or {}
-    except yaml.YAMLError:
+    data, _motivo = cfg.parse_fm_block(text[lim[0]:lim[1]])
+    if data is None:
         return False                    # frontmatter roto: lo surface el lint, acá no se toca
     if data.get("keywords"):
         return False                    # ya poblado: add-only
-    lines = head.split("\n")
     linea = "keywords: " + yaml.safe_dump(list(keywords), default_flow_style=True,
                                           allow_unicode=True).strip()
-    # #327 — la MISMA noción de «bloque de una clave» que usan `drop_fm_keys` y `stamp_scope`, no una
-    # tercera implementación (#222/#324). ⚠ Acá el campo llega siempre vacío (add-only: si ya trae
-    # keywords, la función salió antes), así que el span es de una línea: se comparte la definición,
-    # no se arregla un defecto vivo — auditado para #327, junto con `_set_campo`.
-    span = cfg.fm_key_span(lines, "keywords")
-    if span is not None:
-        lines[span[0]:span[1]] = [linea]   # `keywords: []` (o null) de una nota post-D-17 vacía
-    else:
-        ancla = next((i for i, ln in enumerate(lines) if ln.startswith("facets:")), None)
-        if ancla is None:
-            return False                # cabecera fuera del contrato: no adivinar
-        j = ancla + 1
-        while j < len(lines) and lines[j].lstrip().startswith("- "):
-            j += 1                      # `facets:` en bloque: saltar sus ítems
-        lines[j:j] = [linea]
-    cfg.write_text_atomic(dest, text[:ini] + "\n".join(lines) + text[end:])
-    return True
+    # #677 — by the single writer: the key's whole block (#327, a `keywords: []` or `null` of an
+    # empty post-D-17 note), the #244 guard, and a NEW key at the end of the frontmatter (it used to
+    # go after `facets:`: only the byte order of a key stamped for the first time changes).
+    return bool(cfg.write_fm_blocks(dest, {"keywords": linea}))
 
 
 def restamp_keywords() -> int:
@@ -1291,9 +1184,8 @@ def sync_mirror() -> int:
         if lim is None:
             continue
         ini, end = lim
-        try:
-            front = yaml.safe_load(text[ini:end]) or {}
-        except yaml.YAMLError:
+        front, _motivo = cfg.parse_fm_block(text[ini:end])
+        if front is None:
             cfg.print_seguro(f"  ⚠ {dest.name}: frontmatter no parseable — sincronizalo a mano")
             continue
         gt_path = cfg.GROUND_TRUTH / f"{dest.stem}.json"
@@ -1403,19 +1295,6 @@ def parse_int(value, field: str) -> int | None:
         return None
 
 
-def _yaml_block_item(v: str) -> str:
-    """`v` written as a BLOCK-context scalar, so that PyYAML reads back the very same string.
-
-    AUD-145: the merge edits the frontmatter as TEXT, so a value carrying YAML punctuation —a
-    `: ` (which turns the item into a mapping), a leading `#`, a quote— was re-read as something
-    else. `v not in current` then stayed true and the value was appended **on every run, without
-    a ceiling**. Round-tripping through the dumper is what makes «add-only» actually idempotent.
-
-    ⚠ Block context only: a comma is legal inside a plain block scalar and NOT inside a flow one,
-    so the `field: [a, b]` branch dumps the whole list instead of quoting item by item."""
-    return yaml.safe_dump(v, default_flow_style=False, allow_unicode=True).strip().removesuffix("...").strip()
-
-
 def merge_frontmatter_list(dest, field: str, values: list) -> bool:
     """Retro-linkeo add-only: agrega a la lista `field` del frontmatter de `dest` los `values`
     que falten. Edita el TEXTO en el lugar (no re-serializa el YAML) para preservar byte a byte
@@ -1428,68 +1307,14 @@ def merge_frontmatter_list(dest, field: str, values: list) -> bool:
     o sea «ya estaba linkeado», así que la entidad nueva **nunca entraba al roll-up** y nada lo
     decía. Los seis avisan por stderr nombrando archivo, campo y motivo; el único mudo es el
     legítimo (`not missing`), que es el caso normal e idempotente.  @inv INV-139"""
-    def _no(motivo: str) -> bool:
-        """Say the refusal out loud and return False, so the caller's `skipped` is not a lie."""
-        cfg.print_seguro(f"  ⚠ no pude linkear `{field}` en {dest.name}: {motivo}", file=sys.stderr)
-        return False
-
-    text = dest.read_text(encoding="utf-8")
-    lim = cfg.fm_bounds(text)             # AUD-147
     #  @inv INV-16
-    if lim is None:
-        return _no("la nota no tiene frontmatter delimitado por dos líneas `---`")
-    ini, end = lim
-    head = text[ini:end]
-    try:
-        data = yaml.safe_load(head) or {}
-    except yaml.YAMLError as exc:
-        return _no(f"el frontmatter no parsea ({' '.join(str(exc).split())[:80]})")
-    current = data.get(field) or []
-    if not isinstance(current, list):
-        return _no(f"`{field}` no es una lista (es {type(current).__name__})")
-    missing = [v for v in values if v not in current]
-    if not missing:
-        return False                       # el ÚNICO mudo: no había nada que agregar (idempotente)
-    lines = head.split("\n")
-    idx = next((i for i, ln in enumerate(lines) if ln.startswith(f"{field}:")), None)
-    if idx is None:
-        # campo ausente: no inventar posición (el stub siempre lo trae)
-        return _no(f"`{field}` no está en el frontmatter — no se inventa la posición")
-    rest = lines[idx][len(field) + 1:].strip()
-    # #306 — una lista flow puede ocupar VARIAS líneas: `yaml.safe_dump(default_flow_style=True)`
-    # envuelve a los ~80 caracteres, así que la propia salida de esta función dejaba de ser entrada
-    # válida para ella —el lector miraba una sola línea, `endswith("]")` daba False y caía en el
-    # `else`, que encima reportaba «escalar con valor» sobre una lista flow perfectamente válida—.
-    # Se lee hasta el `]` de cierre, y se escribe **sin
-    # envolver** (`width`) para no volver a producir la forma que costó este issue.
-    fin_flow = idx
-    if rest.startswith("[") and not rest.endswith("]"):
-        j = idx + 1
-        while j < len(lines) and "]" not in lines[j]:
-            j += 1
-        if j < len(lines):
-            rest = " ".join([rest] + [ln.strip() for ln in lines[idx + 1:j + 1]])
-            fin_flow = j
-    if rest.startswith("[") and rest.endswith("]"):
-        # Lista inline (`field: []` / `field: [a, b]`): se re-emite ENTERA con el dumper, no se
-        # concatena texto. Partir por `,` rompía cualquier item que llevara una coma —propia o de
-        # un valor nuevo— y en contexto flow la coma no se puede dejar sin comillas (AUD-145).
-        lines[idx:fin_flow + 1] = [f"{field}: " + yaml.safe_dump(
-            list(current) + list(missing), default_flow_style=True, allow_unicode=True,
-            width=10 ** 6).strip()]
-    elif rest == "" or rest.startswith("#") or data.get(field) is None:
-        # lista en bloque (o campo null): insertar tras el último "- item" existente
-        j = idx + 1
-        while j < len(lines) and lines[j].lstrip().startswith("- "):
-            j += 1
-        indent = lines[j - 1][:len(lines[j - 1]) - len(lines[j - 1].lstrip())] if j > idx + 1 else ""
-        if rest and not rest.startswith("#"):
-            lines[idx] = f"{field}:"                # normaliza un `field: null` explícito
-        lines[j:j] = [f"{indent}- {_yaml_block_item(str(v))}" for v in missing]
-    else:
-        return _no("forma no reconocida (escalar con valor) — no se toca")
-    cfg.write_text_atomic(dest, text[:ini] + "\n".join(lines) + text[end:])
-    return True
+    # #677 — the surgery is `cfg.edit_fm_list` (parsed list, flow re-emitted by the dumper, #306,
+    # AUD-145, #244); here only the add-only `fn` and the refusal said out loud.
+    ok, motivo = cfg.edit_fm_list(dest, field,
+                                  lambda cur: cur + [v for v in values if v not in cur])
+    if ok is None:
+        cfg.print_seguro(f"  ⚠ no pude linkear `{field}` en {dest.name}: {motivo}", file=sys.stderr)
+    return bool(ok)
 
 
 def _fm_preservando_comentarios(nuevo_bloque: str, head_viejo: str, dest) -> str:

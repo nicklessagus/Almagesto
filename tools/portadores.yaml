@@ -273,8 +273,8 @@ portadores:
     patron: 'fm_key_span|drop_fm_keys'
     consumidores:
       - modulo: scripts/make_notes.py
-        estado: usa
-        motivo: "`_set_campo` y el re-estampado de `keywords` computan el span con ella; son los dos escritores que tocan una clave sin re-serializar el YAML."
+        estado: fuera-de-alcance
+        motivo: "#677 — ya no computa el span: sus escritores de clave pasan por `cfg.write_fm_blocks`/`cfg.edit_fm_list`, que lo toman de ésta; `unpend_note` borra con `drop_fm_keys_from_block`, el envoltorio de borrado."
       - modulo: scripts/fetch_bibtex.py
         estado: fuera-de-alcance
         motivo: "Llega por `drop_fm_keys`, que es el envoltorio con la guarda de #244: no computa el span ni puede tener una definición propia de él."
@@ -589,6 +589,11 @@ portadores:
         motivo: >-
           Llama a `make_notes._set_campo` (que delega): la regla la lleva su delegado, y hacerlo
           llamar directo duplicaría la decisión de `crear` en el llamador.
+      - modulo: scripts/sweep_external.py
+        estado: usa
+        motivo: >-
+          #677 — `stamp_version_disponible` escribía `versions_disponible` a mano (sin #244 ni
+          continuaciones); delega con el `crear=True` del default: la clave es nueva en la nota.
   - issue: 435
     regla: >-
       Una superficie que existe para que alguien FIRME tiene que poder distinguir «pendiente» de
@@ -3831,8 +3836,8 @@ portadores:
         estado: usa
         motivo: "Las cirugías de frontmatter (`merge_frontmatter_list` y las demás) ubican con `fm_bounds`."
       - modulo: scripts/sweep_external.py
-        estado: usa
-        motivo: "Ubica el frontmatter con `fm_bounds`."
+        estado: fuera-de-alcance
+        motivo: "#677 — ya no ubica el frontmatter: `stamp_version_disponible` escribe por `cfg.set_fm_scalar`."
       - modulo: scripts/bench_verify.py
         estado: fuera-de-alcance
         motivo: "#625 — delimita con `cfg.frontmatter_span` (el mismo delimitador por línea); el patrón matchea sólo el comentario que nombra el corte prohibido."
@@ -4863,3 +4868,46 @@ portadores:
       - modulo: scripts/proposals.py
         estado: usa
         motivo: "`_owner_key` (era `method_key`, que ni plegaba `ı ø` ni sacaba la diéresis suelta)."
+  - issue: 677
+    regla: >-
+      Todo escritor de una CLAVE del frontmatter pasa por el escritor único (`write_fm_blocks`,
+      #625), que es quien toma el bloque entero de la clave (#327), re-parsea antes de escribir
+      (#244) y distingue «sin cambios» de «no pude» (AUD-200). Cuatro estampadores (`pdf`/`pdf_sha`,
+      `fulltext*`, `accessed`, `versions_disponible`) y dos más (`keywords`, `retarget_artifacts`)
+      escribían a mano la primera línea: un valor que seguía en la línea siguiente sobrevivía como
+      continuación. Una clave NUEVA va al final del frontmatter.
+    funcion: lib_config.write_fm_blocks
+    patron: 'fm_bounds\('
+    consumidores:
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`_stamp_pdf_field`, `stamp_scope`, `stamp_fulltext`, `stamp_accessed`, `stamp_keywords` y `retarget_artifacts` escriben por acá; `fm_bounds` queda para LEER. `sync_mirror` re-serializa el frontmatter entero (otro mecanismo, con `_fm_preservando_comentarios`) y `unpend_note` borra claves con su propia guarda #244."
+      - modulo: scripts/entity.py
+        estado: fuera-de-alcance
+        motivo: "Sus cirugías de listas llegan por `cfg.edit_fm_list`, que escribe por acá. `fm_bounds` lo usa `_rewrite_subject_layers`: el renombre de un slug por regex sobre frontmatter y cuerpo, con su guarda #244 (AUD-594), no un escritor de clave."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "`upsert_view` ubica con `fm_bounds` para LEER; escribe por `cfg.stamp_fm_fields`, que delega en ésta."
+  - issue: 677
+    regla: >-
+      Agregar, sacar o renombrar un ítem de una LISTA del frontmatter es una cirugía: la lista se lee
+      PARSEADA (un ítem entre comillas o con coma es su valor, una lista flow envuelta es una, #306),
+      la flow se re-emite entera con el dumper (AUD-145), la de bloque conserva las líneas de cada
+      ítem que queda, y la escritura es la del escritor único (#244). `entity` partía la flow con
+      `split(",")` y comparaba el texto crudo: un ítem entre comillas no se encontraba y el `False`
+      era mudo.
+    funcion: lib_config.edit_fm_list
+    patron: 'startswith\("- "\)'
+    consumidores:
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`merge_frontmatter_list` (el retro-linkeo add-only) es su `fn` más la negativa dicha (INV-139)."
+      - modulo: scripts/entity.py
+        estado: usa
+        motivo: "`_quitar_del_frontmatter`/`_renombrar_en_frontmatter` (delete/rename). El patrón matchea `_rename_refuta`: renombra el `refuta` ANIDADO en cada entrada de `vistas[]`, que no es una clave de primer nivel."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "El patrón matchea los grupos de viñetas del CUERPO (salvedades, `## Vista`), no una lista del frontmatter."
+      - modulo: scripts/lib_blocks.py
+        estado: fuera-de-alcance
+        motivo: "El patrón matchea el reconocedor de la sección de una vista en el cuerpo, no una lista del frontmatter."

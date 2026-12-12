@@ -5440,3 +5440,33 @@ documentaba `contrast.py [<slug>] --validar <nota>`, con el slug ignorado; queda
 Copia desechable de la Tesis (`b66a7645`, `scripts/` idénticos a HEAD del template, PDFs por
 symlink): `lint.py` entero, rc 0 → 0, stdout (10 538 líneas) y `outputs/lint-*.md` **idénticos byte a
 byte**; `contrast.py --validar`, rc 0 → 0, salida idéntica. Lint 2 min 0 s → 1 min 54 s.
+
+## #677 — L6: escritores de frontmatter por el escritor único (v1.415.78)
+
+Los tres ítems, re-verificados ciertos en HEAD (`8a91b36`). **D1**: `_stamp_pdf_field`,
+`stamp_fulltext`, `stamp_accessed` y `sweep_external.stamp_version_disponible` escribían la primera
+línea de la clave a mano, sin #244 ni continuaciones (#327): con la clave en forma `clave: >-` +
+continuación, el valor viejo sobrevivía pegado al nuevo (`'2026-08-28 2020-05-05'`, los cuatro
+rojos). `stamp_scope` tenía la guarda pero re-implementaba el escritor. La enumeración de portadores
+(`carriers.py --propose lib_config.write_fm_blocks --patron 'fm_bounds\('`) sumó dos más con la
+misma forma: `stamp_keywords` y `retarget_artifacts`. Los siete escriben por `cfg.write_fm_blocks`;
+la clave NUEVA va al final del frontmatter (antes `fulltext*`/`pdf_source`/`eprint_version`/`arxiv_id`
+iban tras un ancla y `keywords` tras `facets:`). **D2**: seis lectores hacían `safe_load(...) or {}`
+y un frontmatter-lista reventaba con `AttributeError` (seis rojos); `cfg.parse_fm_block` es el
+parseo estricto, con el motivo que ya publicaba `lint.fm_error` y `except Exception` (una fecha
+imposible levanta `ValueError`). `split_fm` y `fm_error` pasan por él. **D3**: `cfg.edit_fm_list`
+es la cirugía de listas; `merge_frontmatter_list` y las dos de `entity` son su `fn`. `entity` no
+encontraba un ítem entre comillas ni leía la flow envuelta (#306), y el `False` era mudo; hoy dice
+el rehúso y calla sólo «nada que hacer» (el renombre recorre todos los papers).
+
+Copia desechable de la Tesis (`2cd47430`, `scripts/` idénticos a HEAD, PDFs por symlink):
+`lint.py` rc 0 → 0 y `contrast.py --validar` rc 0 → 0, salidas **idénticas byte a byte** (10 537 y
+10 843 líneas). Estampadores de D1 sobre los 655 papers (`stamp_fulltext`, `stamp_pdf`,
+`retarget_artifacts`): el diff de la bóveda es **idéntico** con los scripts viejos y los nuevos
+(0, 0 y 106 notas: `retarget_artifacts` repunta igual en los dos). `--restamp-pdf-links`: 0
+cambios. Ida y vuelta de `edit_fm_list` (renombrar el primer ítem y volver) sobre las 2 534 listas
+de `stars`/`thesis_links`/`methods`/`role`/`keywords`: 0 rehúsos, 0 bytes en `stars` y
+`thesis_links`; cambian 47 notas, todas por desenvolver una `methods:` flow envuelta (mismo
+frontmatter parseado), que es la forma que el retro-linkeo ya escribía desde #306. Un primer
+borrador rehusaba un `keywords` en bloque cuyo ítem entre comillas sigue en una línea que también
+empieza con `- `: el ítem es el `- ` a la sangría del primero.

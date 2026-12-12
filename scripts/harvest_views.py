@@ -773,19 +773,15 @@ def upsert_view(dest: Path, vista: dict, *, force: bool = False, derived: tuple 
     sección del cuerpo**: la nota quedaba con `## Vista — X` y sin la entrada en `vistas[]`, que es
     justo la incoherencia que el lint bloquea. Declarar la lectura y escribirla son una operación,
     no dos."""
-    import yaml
     text = dest.read_text(encoding="utf-8")
     lim = cfg.fm_bounds(text)                   # AUD-147: BOM y `---` con espacio final
     if lim is None:
         raise ViewUpsertError("el frontmatter no cierra con `---`"
                               if text.lstrip(cfg.BOM).startswith("---\n")
                               else "la nota no arranca con frontmatter")
-    head = text[lim[0]:lim[1]]
-    try:
-        data = yaml.safe_load(head) or {}
-    except yaml.YAMLError as exc:
-        raise ViewUpsertError(
-            f"el frontmatter no parsea ({' '.join(str(exc).split())[:80]})") from exc
+    data, motivo = cfg.parse_fm_block(text[lim[0]:lim[1]])
+    if data is None:
+        raise ViewUpsertError(motivo)
     # @inv INV-53
     # #654 — an entry that is not a map stays where it was: the lint blocks it (`load_vistas`), and
     # writing back only the maps erased it together with the evidence of that blocker.

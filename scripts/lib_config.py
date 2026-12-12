@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.77"
+ALMAGESTO_VERSION = "1.415.78"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -1188,6 +1188,82 @@ def set_fm_scalar(path, field: str, value: str, *, crear: bool = True) -> bool:
     the note is of another kind, and appending would invent schema), while the PDF replacement has
     to CREATE `pdf_source`/`pdf_sha` on a note that predates them."""
     return bool(write_fm_blocks(path, {field: f"{field}: {value}"}, crear=crear))
+
+
+def _yaml_block_item(v) -> str:
+    """`v` written as a BLOCK-context scalar, so that PyYAML reads back the very same value.
+
+    AUD-145: the list surgery edits the frontmatter as TEXT, so a value carrying YAML punctuation
+    —a `: ` (which turns the item into a mapping), a leading `#`, a quote— was re-read as something
+    else, and «add-only» re-added it on every run. ⚠ Block context only: a comma is legal inside a
+    plain block scalar and NOT inside a flow one, so a flow list is dumped whole instead."""
+    return yaml.safe_dump(v, default_flow_style=False, allow_unicode=True).strip().removesuffix("...").strip()
+
+
+def edit_fm_list(path, field: str, fn) -> tuple:
+    """Rewrite the frontmatter LIST `field` as `fn(current)`, by surgery on its block (#677).
+
+    THE list surgery: adding (the retro-link), removing and renaming (`entity`) are each one `fn`.
+    The list is read PARSED (a quoted item is the value, not its text; a flow list wrapped over
+    several lines is one list, #306) and written back in its own style: a flow list is re-emitted
+    whole by the dumper, unwrapped (AUD-145: a comma inside an item); a block list keeps the lines
+    of every item that stays and renders only the new ones. The write is `write_fm_blocks`'s, with
+    the #244 guard.
+
+    `(True, "")` wrote · `(False, "")` nothing to change — also an absent field when `fn` adds
+    nothing, so walking every paper is mute · `(None, motivo)` could not (no frontmatter, broken or
+    non-map YAML, not a list, absent field that `fn` would grow, unrecognised shape) — the caller
+    says it (INV-139)."""
+    # @inv INV-147
+    text = Path(path).read_text(encoding="utf-8")
+    lim = fm_bounds(text)
+    if lim is None:
+        return None, "la nota no tiene frontmatter delimitado por dos líneas `---`"
+    head = text[lim[0]:lim[1]]
+    data, motivo = parse_fm_block(head)
+    if data is None:
+        return None, motivo
+    current = data.get(field) or []
+    if not isinstance(current, list):
+        return None, f"`{field}` no es una lista (es {type(current).__name__})"
+    new = list(fn(list(current)))
+    if new == current:
+        return False, ""                               # the one mute negative: idempotent
+    lines = head.split("\n")
+    span = fm_key_span(lines, field)
+    if span is None:
+        return None, f"`{field}` no está en el frontmatter — no se inventa la posición"
+    i, j = span
+    rest = lines[i][len(field) + 1:].strip()
+    if rest.startswith("["):
+        bloque = [f"{field}: " + yaml.safe_dump(new, default_flow_style=True, allow_unicode=True,
+                                                width=10 ** 6).strip()]
+    elif rest == "" or rest.startswith("#") or data.get(field) is None:
+        # block list (or null): one group of lines per item, so an untouched item keeps its bytes.
+        # An item is a `- ` at the indent of the first one: a wrapped quoted item can continue on a
+        # deeper line that also starts with `- ` (`'…: detection - stars: rotation\n  - stars: …'`).
+        grupos, previas, indent = [], [], None
+        for ln in lines[i + 1:j]:
+            sangria = ln[:len(ln) - len(ln.lstrip())]
+            if ln.lstrip().startswith("- ") and indent in (None, sangria):
+                indent = sangria
+                grupos.append([ln])
+            elif grupos:
+                grupos[-1].append(ln)
+            else:
+                previas.append(ln)
+        if len(grupos) != len(current):
+            return None, "forma no reconocida (ítems de la lista en bloque sin un `- ` por valor)"
+        indent = indent or ""
+        libres = list(zip(current, grupos))
+        bloque = [lines[i] if not rest or rest.startswith("#") else f"{field}:"] + previas
+        for v in new:
+            k = next((n for n, (c, _) in enumerate(libres) if c == v), None)
+            bloque += libres.pop(k)[1] if k is not None else [f"{indent}- {_yaml_block_item(v)}"]
+    else:
+        return None, "forma no reconocida (escalar con valor) — no se toca"
+    ok = write_fm_blocks(path, {field: "\n".join(bloque)}, crear=False)
+    return (ok, "") if ok is not None else (None, "escribirla dejaría el frontmatter sin parsear")
 
 
 # #271 — el markup que los catálogos meten en título y abstract. La lista original cubría seis
@@ -2830,18 +2906,32 @@ def split_fm(text: str) -> dict:
     span = frontmatter_span(text)
     if span is None:
         return {}
-    yaml_block, _body = span
+    return parse_fm_block(span[0])[0] or {}
+
+
+def parse_fm_block(head: str) -> tuple:
+    """`(dict, None)` for a frontmatter YAML block that parses to a map (an empty block is `{}`),
+    or `(None, motivo)` — the one strict parse of the frontmatter (#677).
+
+    ⛔ A YAML **valid but not a map** —`---\\n- a\\n- b\\n---`, a loose sentence, `42`— is refused
+    like a broken one: `safe_load(...) or {}` let a list through to the caller's `.get`, which died
+    with `AttributeError` instead of refusing (six readers did it). `isinstance`, not `or {}`: a
+    truthy scalar does not fall into the `or`. `Exception`, not `YAMLError`: an impossible date
+    (`2020-13-01`) raises `ValueError` from the constructor. Takes the BLOCK, not the note, because
+    the surgeries keep `fm_bounds`'s offsets to rebuild the text; the motive is the one
+    `lint.fm_error` publishes."""
+    # @inv INV-36
     try:
-        fm = yaml.safe_load(yaml_block)
-    except Exception:
-        return {}
-    # ⛔ La firma dice `-> dict` y el docstring promete «dict vacío si no hay o no parsea». Un YAML
-    # **válido pero no-mapa** —`---\n- a\n- b\n---`, `---\nuna frase suelta\n---`, `---\n42\n---`—
-    # devolvía la lista/str/int tal cual y reventaba a los llamadores: una sola nota así tumbaba
-    # `lint.main()` entero, sin reporte ni nombre de archivo. `isinstance`, no `or {}`: un
-    # escalar truthy no cae en el `or` (el mismo argumento que `as_map` documenta al lado).
-    # La otra mitad —que la nota GRITE en vez de evadir— la pone `lint.fm_error`.
-    return fm if isinstance(fm, dict) else {}
+        fm = yaml.safe_load(head)
+    except Exception as e:
+        first = (str(e).splitlines() or [e.__class__.__name__])[0]
+        return None, f"YAML inválido: {first[:80]}"
+    if fm is None:
+        return {}, None
+    if not isinstance(fm, dict):
+        return None, (f"el frontmatter parsea pero NO es un mapa (es {type(fm).__name__}): sin "
+                      f"pares `clave: valor` la nota evade todos los chequeos de su tipo")
+    return fm, None
 
 
 def as_map(v) -> dict:

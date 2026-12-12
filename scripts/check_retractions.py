@@ -57,7 +57,6 @@ import sys
 import time
 
 import requests
-import yaml
 
 import lib_config as cfg
 
@@ -91,15 +90,13 @@ def split_note(text: str) -> tuple[dict | None, str]:
     split textual parte el valor a la mitad, `yaml.safe_load` sobre ese pedazo no parsea, y el
     paper **se saltea del chequeo de retracciones** con el mensaje falso "arreglá el YAML": falso
     limpio justo en la frontera dura (regla #0 — una fuente retractada citada sin chequear).
-    (None, text) si no hay frontmatter o no parsea."""
+    (None, text) si no hay frontmatter, no parsea o no es un mapa (#677: `cfg.parse_fm_block`)."""
     span = cfg.frontmatter_span(text)
     if span is None:
         return None, text
     yaml_block, body = span
-    try:
-        return (yaml.safe_load(yaml_block) or {}), body
-    except yaml.YAMLError:
-        return None, text
+    fm, _motivo = cfg.parse_fm_block(yaml_block)
+    return (fm, body) if fm is not None else (None, text)
 
 
 def stamp_retraction(path, retraction: dict) -> None:

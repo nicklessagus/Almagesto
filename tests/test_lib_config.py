@@ -4617,3 +4617,79 @@ def test_675_iter_extractions_un_solo_recorrido_y_expone_el_ilegible(toy_vault):
     assert todo == [("a/2020A.json", {"bibcode": "2020A"}), ("a/lista.json", None),
                     ("a/roto.json", None), ("b/2020B.json", {"bibcode": "2020B"})]
     assert [f.name for f, _d in cfg.iter_extractions("b")] == ["2020B.json"]
+
+
+# ── #677 · the strict frontmatter parse and the one list surgery ───────────────────────────────
+@pytest.mark.parametrize("head,ok,motivo", [
+    ("a: 1\n", {"a": 1}, None),
+    ("", {}, None),
+    ("- a\n- b\n", None, "NO es un mapa (es list)"),
+    ("una frase\n", None, "NO es un mapa (es str)"),
+    ("a: [\n", None, "YAML inválido"),
+    ("d: 2020-13-01\n", None, "YAML inválido"),
+])
+def test_parse_fm_block_refuses_what_is_not_a_map(head, ok, motivo):
+    """#677 — `safe_load(...) or {}` let a LIST through to `.get`; an impossible date raises
+    `ValueError`, not `YAMLError`. One parse, one motive (the one `fm_error` publishes).
+    @inv INV-36"""
+    fm, m = cfg.parse_fm_block(head)
+    assert fm == ok
+    assert (m is None) if motivo is None else (motivo in m)
+
+
+def _lista(tmp_path, fm: str) -> Path:
+    f = tmp_path / "n.md"
+    f.write_text(f"---\n{fm}---\n\ncuerpo\n", encoding="utf-8")
+    return f
+
+
+def test_edit_fm_list_keeps_the_style_and_the_untouched_bytes(tmp_path):
+    """#677 — flow is re-emitted whole by the dumper (AUD-145: the comma lives inside the item);
+    block keeps the lines of every item that stays and renders only the new one.  @inv INV-147"""
+    f = _lista(tmp_path, 'a: ["x, y",\n  z]\nb:\n  - "q"  # c\n  - r\nc: 1\n')
+    assert cfg.edit_fm_list(f, "a", lambda cur: cur + ["w"]) == (True, "")
+    assert cfg.edit_fm_list(f, "b", lambda cur: [x for x in cur if x != "r"] + ["s: t"]) == (True, "")
+    texto = f.read_text(encoding="utf-8")
+    assert "a: ['x, y', z, w]\n" in texto and '  - "q"  # c\n' in texto
+    assert cfg.split_fm(texto) == {"a": ["x, y", "z", "w"], "b": ["q", "s: t"], "c": 1}
+    assert texto.endswith("---\n\ncuerpo\n")
+    assert cfg.edit_fm_list(f, "b", lambda cur: ["Q" if x == "q" else x for x in cur])[0] is True
+    assert cfg.split_fm(f.read_text(encoding="utf-8"))["b"] == ["Q", "s: t"]
+
+
+def test_edit_fm_list_null_becomes_a_block_list(tmp_path):
+    f = _lista(tmp_path, "a: null\nc: 1\n")
+    assert cfg.edit_fm_list(f, "a", lambda cur: cur + ["x"]) == (True, "")
+    assert f.read_text(encoding="utf-8").startswith("---\na:\n- x\nc: 1\n")
+
+
+@pytest.mark.parametrize("fm,campo,fn,esperado", [
+    ("a: [x]\n", "a", lambda cur: cur, (False, "")),                 # nothing to change
+    ("c: 1\n", "a", lambda cur: [x for x in cur if x != "y"], (False, "")),   # absent, mute
+    ("c: 1\n", "a", lambda cur: cur + ["y"], (None, "no está")),     # absent and would grow
+    ("a: x\n", "a", lambda cur: cur, (None, "no es una lista")),
+    ("- x\n", "a", lambda cur: cur, (None, "NO es un mapa")),
+    ("a:\n  - x\n    y\n  - z\n", "a", lambda cur: cur + ["w"], (True, "")),   # wrapped item
+    ("a: ''\n", "a", lambda cur: cur + ["y"], (None, "escalar con valor")),
+    ("a:  # c\n  - x\n", "a", lambda cur: cur + ["w"], (True, "")),   # comment after the key
+    ("a:\n- 'x - y\n  - z'\n- w\n", "a", lambda cur: cur + ["v"], (True, "")),  # `- ` continuation
+    ("a:\n  -\n    x\n", "a", lambda cur: cur + ["w"], (None, "sin un `- ` por valor")),
+])
+def test_edit_fm_list_says_when_it_could_not(tmp_path, fm, campo, fn, esperado):
+    """#677 — `False` only for «nothing to do» (so walking every paper is mute); `None` + motive
+    for every refusal, which the caller says (INV-139).  @inv INV-147"""
+    f = _lista(tmp_path, fm)
+    antes = f.read_text(encoding="utf-8")
+    ok, motivo = cfg.edit_fm_list(f, campo, fn)
+    assert ok is esperado[0] and esperado[1] in motivo
+    if ok is not True:
+        assert f.read_text(encoding="utf-8") == antes
+    else:
+        assert cfg.split_fm(f.read_text(encoding="utf-8"))[campo] == fn(cfg.split_fm(antes)[campo])
+        assert "# c" in f.read_text(encoding="utf-8") or "# c" not in antes
+
+
+def test_edit_fm_list_without_frontmatter_refuses(tmp_path):
+    f = tmp_path / "n.md"
+    f.write_text("sin frontmatter\n", encoding="utf-8")
+    assert cfg.edit_fm_list(f, "a", lambda cur: cur + ["x"])[0] is None

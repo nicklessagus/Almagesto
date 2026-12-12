@@ -5554,3 +5554,74 @@ def test_582_outside_registry_y_la_cabecera_cuentan_lo_leido_que_ningun_registro
     assert "fuera del registro" not in mn.estado_line("drs", dest, fms)
     # sin candidatos no hay nada que decidir: el registro viejo no se vuelve «no evaluado»
     assert mn.outside_registry("drs", "theme", {"2020A": fms["2020A"]}) == []
+
+
+# ── #677 · every frontmatter writer goes through the single writer ─────────────────────────────
+def _folded(key: str, value: str) -> str:
+    """A key written as a folded block scalar: one header line plus a continuation (#327)."""
+    return f"{key}: >-\n  {value}\n"
+
+
+@pytest.mark.parametrize("caso", ["accessed", "versions_disponible", "fulltext_source", "pdf"])
+def test_frontmatter_writers_replace_the_WHOLE_key_block(toy_vault, caso):
+    """#677 — four stampers wrote their key by hand (`startswith(key)` on ONE line), so a value
+    that continues on the next line kept its continuation: `key: new` followed by the old
+    `  value` re-reads as `new value`. Through `cfg.write_fm_blocks` the block of the key is
+    `fm_key_span`'s, and the #244 guard comes with it.  @inv INV-147"""
+    import sweep_external as sw
+    stem = "2020conA...1..1A"
+    viejo = {"accessed": "2020-05-05", "versions_disponible": "2019OLD", "pdf": "../x/gone.pdf",
+             "fulltext_source": "ocr"}[caso]
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    dest = cfg.PAPERS / f"{stem}.md"
+    dest.write_text(f"---\nbibcode: {stem}\n" + _folded(caso, viejo)
+                    + "tags: [paper]\n---\n\n## Abstract\n\nx\n", encoding="utf-8")
+    if caso == "accessed":
+        assert mn.stamp_accessed(dest, "2026-08-28") is True
+        esperado = "2026-08-28"
+    elif caso == "versions_disponible":
+        assert sw.stamp_version_disponible(stem, "2025NEW") is True
+        esperado = "2025NEW"
+    elif caso == "fulltext_source":
+        seed_txt(toy_vault, "test_star", stem)
+        assert mn.stamp_fulltext(dest, stem, "test_star") is True
+        esperado = "pdftotext"
+    else:
+        (cfg.PDFS / "test_star").mkdir(parents=True, exist_ok=True)
+        (cfg.PDFS / "test_star" / f"{stem}.pdf").write_bytes(b"%PDF-1.4 x")
+        assert mn.stamp_pdf(dest, stem) is True
+        esperado = f"../../raw/pdfs/test_star/{stem}.pdf"
+    fm = read_fm(dest)
+    assert str(fm[caso]) == esperado, f"the old continuation survived: {fm[caso]!r}"
+    assert fm["tags"] == ["paper"]
+
+
+@pytest.mark.parametrize("lector", ["stamp_pdf_link", "stamp_keywords", "merge_frontmatter_list",
+                                    "upsert_view", "split_note", "sync_mirror"])
+def test_a_LIST_frontmatter_is_refused_not_a_crash(toy_vault, lector):
+    """#677 — six readers did `yaml.safe_load(head) or {}` and went on with `.get`: a frontmatter
+    that parses to a LIST crashed with `AttributeError` instead of refusing. They all read it with
+    `cfg.parse_fm_block`, the parser `fm_error` and `split_fm` already shared.  @inv INV-36"""
+    import check_retractions
+    import harvest_views as hv
+    texto = "---\n- a\n- b\n---\n\n· `x`\n"
+    base = cfg.STARS if lector == "sync_mirror" else cfg.PAPERS
+    base.mkdir(parents=True, exist_ok=True)
+    dest = base / "nota.md"
+    dest.write_text(texto, encoding="utf-8")
+    if lector == "stamp_pdf_link":
+        assert mn.stamp_pdf_link(dest) is False
+    elif lector == "stamp_keywords":
+        assert mn.stamp_keywords(dest, ["kw"]) is False
+    elif lector == "merge_frontmatter_list":
+        assert mn.merge_frontmatter_list(dest, "stars", ["X"]) is False
+    elif lector == "upsert_view":
+        with pytest.raises(hv.ViewUpsertError, match="NO es un mapa"):
+            hv.upsert_view(dest, {"sujeto": "X", "tipo": "star"})
+    elif lector == "split_note":
+        assert check_retractions.split_note(texto) == (None, texto)
+    else:
+        cfg.GROUND_TRUTH.mkdir(parents=True, exist_ok=True)
+        (cfg.GROUND_TRUTH / "nota.json").write_text("{}", encoding="utf-8")
+        assert mn.sync_mirror() == 0
+    assert dest.read_text(encoding="utf-8") == texto

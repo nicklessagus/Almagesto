@@ -195,19 +195,10 @@ def fm_error(text: str) -> str | None:
     span = cfg.frontmatter_span(text)
     if span is None:
         return "frontmatter sin cierre `---`"
-    yaml_block, _body = span
-    try:
-        fm = yaml.safe_load(yaml_block)
-    except Exception as e:
-        first = (str(e).splitlines() or [e.__class__.__name__])[0]
-        return f"YAML inválido: {first[:80]}"
-    # YAML **válido pero no-mapa**: `split_fm` lo devuelve como `{}` (honra su firma), así que sin
-    # este renglón la nota evade en silencio todos los chequeos de su tipo — que es exactamente el
-    # modo de falla que esta función existe para cerrar.
-    if fm is not None and not isinstance(fm, dict):
-        return (f"el frontmatter parsea pero NO es un mapa (es {type(fm).__name__}): sin pares "
-                f"`clave: valor` la nota evade todos los chequeos de su tipo")
-    return None
+    # Broken YAML, or valid but NOT a map: `split_fm` returns `{}` for both (it honours its
+    # signature), so without this motive the note silently evades every check of its type (#677:
+    # the strict parse is one, `cfg.parse_fm_block`).
+    return cfg.parse_fm_block(span[0])[1]
 
 
 

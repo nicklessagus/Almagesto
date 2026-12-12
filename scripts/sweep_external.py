@@ -128,25 +128,8 @@ def stamp_version_disponible(stem: str, nuevo_bib: str) -> bool:
     bibcode listed there with its own note blocks (#229). This one says *"there is a published
     version and nobody renamed anything yet"* — the lint reports it as backlog with the command."""
     dest = cfg.PAPERS / f"{stem}.md"
-    if not dest.exists():
-        return False
-    texto = dest.read_text(encoding="utf-8")
-    lim = cfg.fm_bounds(texto)
-    if lim is None:
-        return False
-    ini, fin = lim
-    lineas = texto[ini:fin].split("\n")
-    want = f"versions_disponible: {nuevo_bib}"
-    for i, ln in enumerate(lineas):
-        if ln.startswith("versions_disponible:"):
-            if ln == want:
-                return False
-            lineas[i] = want
-            break
-    else:
-        lineas.append(want)
-    cfg.write_text_atomic(dest, texto[:ini] + "\n".join(lineas) + texto[fin:])
-    return True
+    # #677 — by the single writer: the key's whole block and the #244 guard.
+    return dest.exists() and cfg.set_fm_scalar(dest, "versions_disponible", nuevo_bib)
 
 
 def discover_versions(solo: set | None = None, meta: dict | None = None) -> tuple[list, list]:

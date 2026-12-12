@@ -3364,11 +3364,26 @@
   {
    "number": 675,
    "title": "L7: duplicación chica de implementación (una sola casa por regla)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 676,
    "title": "Sueltos de L1/L2/L13: doc que nombra lo que no existe y argumentos ignorados (INV-169)",
+   "state": "CLOSED"
+  },
+  {
+   "number": 677,
+   "title": "L6: escritores de frontmatter por el escritor único (#244 en los cuatro que no la tienen)",
+   "state": "OPEN"
+  },
+  {
+   "number": 678,
+   "title": "L8: ads.json y fetchers (sale --limit, un preludio, ausente ≠ corrupto)",
+   "state": "OPEN"
+  },
+  {
+   "number": 679,
+   "title": "L12: catálogo del lint (claves ↔ lint.md, un ítem por nota, entradas a regla + ancla + cierre)",
    "state": "OPEN"
   }
  ]

@@ -79,7 +79,6 @@ OTROS_ESCRITORES = {
     "harvest_views.restamp_view_locators": "la NOTA (lee la extracción)",
     "harvest_views.restamp_salvedades": "la NOTA (lee la extracción)",
     "lib_config.record_pdf_source": "build/<slug>/pdf_source.json",
-    "make_notes.stamp_scope": "frontmatter de la nota",
     "query_ads.main": "build/<slug>/ads.json",
     "repaginate.write_round": "el paquete de la ronda (fuera de raw/)",
     "reverify_subset.main": "la salida que pide `--json`",
