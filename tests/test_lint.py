@@ -6483,6 +6483,24 @@ def test_paper_sin_aviso_de_capa_llm_es_backlog(toy_vault, capsys):
     assert "2020aaa...1..1A" in _seccion(rep, "aviso de capa LLM"), rep
 
 
+def test_679_cabecera_incompleta_es_UN_item_por_nota(toy_vault):
+    """#679 (B6) — la línea del generador y el aviso de capa LLM son la misma cabecera, con la misma
+    receta (`--restamp-headers`) y la misma severidad: una categoría, un ítem por nota que nombra
+    lo que falta. El aviso se sigue pidiendo sólo a los papers (#247): una ficha no lo lleva."""
+    # @inv INV-40
+    _paper_completo(body="# p\n\n## Abstract\nx\n\n## Conclusiones\ny\n")
+    mk_note(cfg.STARS, "s", {"name": "S", "slug": "s", "tags": ["star"]},
+            f"# s\n\n{cfg.GENERATOR_LINE}1.0_\n")
+    cats = {c.clave: c for c in lint.collect().categorias}
+    assert "sin_aviso_llm" not in cats, "el aviso vive en `headerless`, no en una categoría propia"
+    del_paper = [m for s, m in cats["headerless"].items if s == "2020aaa...1..1A"]
+    assert len(del_paper) == 1, del_paper
+    assert "Generado con Almagesto" in del_paper[0] and "capa LLM" in del_paper[0], del_paper
+    assert "--restamp-headers" in del_paper[0]
+    assert not [s for s, _m in cats["headerless"].items if s == "s"], \
+        "una ficha con la línea del generador no debe el aviso de paper"
+
+
 def test_el_aviso_nombrado_en_el_frontmatter_no_cuenta(toy_vault, capsys):
     """AUD-135 — se busca en el CUERPO: un `pending_motivo` que mencione esas dos palabras daría
     falso negativo sobre una nota que no tiene el aviso."""
@@ -9676,6 +9694,27 @@ def test_check_gaps_scope_recorre_la_escalera_de_estados(toy_vault):
     assert hue == [], "alcance completo y al día: silencio"
 
 
+@pytest.mark.parametrize("alcance", [
+    "> Alcance 2026-01-01 · 5 papers",                                    # sin_slugs
+    "> Alcance 2026-01-01 · temas: [ica]",                                # sin_n
+    "> Alcance 2026-01-01 · temas: [fantasma] · 5 papers",                # slug_fantasma
+    "> Alcance 2026-01-01 · temas: [ica(5)] · 5 papers",                  # parcial_imposible
+    "> Alcance 2026-01-01 · temas: [ica] · 1 papers · [[2020X]]",         # wikilink
+])
+def test_679_el_alcance_de_hipotesis_y_de_huecos_dice_lo_mismo(toy_vault, alcance):
+    """#679 (B4) — los cuatro estados de `scope_state` cuya salida es la misma en los dos consumidores,
+    y el wikilink, se escriben UNA vez: sólo cambia de qué alcance se habla. `sin_declarar` y
+    `quedo_corto` conservan texto propio (receta y conteo de bullets distintos)."""
+    (cfg.FULLTEXT / "ica").mkdir(parents=True, exist_ok=True)
+    (cfg.FULLTEXT / "ica" / "2001A.txt").write_text("x", encoding="utf-8")
+    hip, _w_h, _v, _s = lint.check_hypothesis_note(
+        "h", cfg.CONCEPTS / "hypotheses" / "h.md", {}, f"# h\n\n{alcance}\n\nX.\n", None)
+    hue, _w_g = lint.check_gaps_scope("ficha", cfg.STARS / "ficha.md", _nota_huecos(alcance), [0])
+    de_hip = [m.replace("del veredicto", "·") for _s, m in hip + _w_h]
+    de_hue = [m.replace("de `## Huecos`", "·") for _s, m in hue + _w_g]
+    assert len(de_hip) == 1 and de_hip == de_hue, (de_hip, de_hue)
+
+
 def test_check_paper_salvedades_separa_la_chequeada_de_la_que_es_juicio(toy_vault):
     """#396/#213/#234 — las cinco guardas del bloque. Una salvedad sobre el ARTEFACTO no lleva
     `[[bibcode]]`, así que `verify-citations` la deja afuera POR CONSTRUCCIÓN: o es decidible y la
@@ -10241,13 +10280,15 @@ def test_check_headerless_pide_cabecera_a_fichas_conceptos_y_papers(toy_vault):
     """#396 — los estampadores de cabecera se enganchan de la línea `_Generado con Almagesto v…_`,
     así que sin ella ninguno pudo actuar. La guarda acota la población a la que `--restamp-headers`
     barre: `stars/`, `concepts/` y —#631, 353 sin cabecera en una bóveda real— `papers/`; no el `log`."""
-    assert len(lint.check_headerless("2020X", str(cfg.PAPERS / "2020X.md"), "sin línea")) == 1, \
+    assert len(lint.check_headerless("2020X", str(cfg.PAPERS / "2020X.md"), "sin línea",
+                                     mn.AVISO_LLM_MARCA, True)) == 1, \
         "la nota de paper también lleva cabecera (#247, #631)"
-    assert lint.check_headerless("log", str(cfg.WIKI / "log.md"), "sin línea") == []
-    filas = lint.check_headerless("test_star", str(cfg.STARS / "test_star.md"), "sin línea")
+    assert lint.check_headerless("log", str(cfg.WIKI / "log.md"), "sin línea", "", False) == []
+    filas = lint.check_headerless("test_star", str(cfg.STARS / "test_star.md"), "sin línea", "",
+                                  False)
     assert len(filas) == 1 and "--restamp-headers" in filas[0][1]
     assert lint.check_headerless("test_star", str(cfg.STARS / "test_star.md"),
-                                 f"{lint.GENERATOR_LINE}\n") == []
+                                 f"{lint.GENERATOR_LINE}\n", "", False) == []
 
 
 def test_check_inferences_without_premises_exige_al_menos_un_bibcode(toy_vault):

@@ -755,7 +755,8 @@ _(ninguno relevante — corpus sintético)_
     # Por eso todas llevan link entrante desde `log.md` (si no, caen además como huérfanas; #249:
     # desde el índice ya no cuenta, porque el índice se estampa por verdad de disco),
     # `methods: []` (con `methods` poblado y sin cita caerían en *extraído no sintetizado*) y la
-    # cabecera con su línea de generador. El assert de contaminación de `test_conteos_exactos` es
+    # cabecera entera: el aviso de capa LLM y la línea de generador (#679: el aviso faltaba y nadie
+    # lo medía, porque `sin_aviso_llm` no estaba en el assert de contaminación). El assert de contaminación de `test_conteos_exactos` es
     # justamente el que verifica que esto se cumplió.
     extra_idx: list = []
     anom_extra: dict[str, list] = {}
@@ -770,7 +771,8 @@ _(ninguno relevante — corpus sintético)_
                  "generator": f"Almagesto v{ALMAGESTO_VERSION}"}
         front.update(front_extra)
         _write_note(paths.PAPERS / f"{stem}.md", front,
-                    f"# {front['title']}\n\n{GENERATOR_LINE}{ALMAGESTO_VERSION}._\n\n"
+                    f"# {front['title']}\n\n{make_notes.LLM_DISCLAIMER['paper']}\n"
+                    f"{GENERATOR_LINE}{ALMAGESTO_VERSION}._\n\n"
                     f"## Abstract\n{_lorem(rng, 20)}\n{cuerpo}", flow=False)
         extra_idx.append(stem)
 

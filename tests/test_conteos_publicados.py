@@ -131,3 +131,28 @@ def test_el_golden_del_lint_TIENE_todas_las_categorias(toy_vault):
         f"{len(faltan)} categoría(s) del lint NO están en el golden — regeneralo con "
         f"`UPDATE_GOLDEN=1 python -m pytest tests/poblada/test_golden.py -m poblada -q` y actualizá "
         f"los conteos que publica la doc:\n  " + "\n  ".join(faltan))
+
+
+#: #679 — the catalog bullets of `docs/lint.md`: between `## Bloqueantes` and the section of notices
+#: that are not categories, every top-level bullet opens with its keys between backticks.
+CATALOGO = re.compile(r"^## Bloqueantes\n(.*?)^## Fuera del catálogo", re.S | re.M)
+CLAVES_DE_ENTRADA = re.compile(r"^- ((?:`[a-z_0-9]+`(?: · )?)+) — ", re.M)
+
+
+def test_679_el_catalogo_del_lint_y_collect_son_la_misma_lista(toy_vault):
+    # @inv INV-41
+    """#679 — the catalog and the keys `collect()` emits are ONE list, checked both ways: without
+    this a new category shipped undocumented (`data_availability_mal_formada`, #676) and a retired
+    one stayed documented. Each entry opens with its stable key (`Categoria.clave`): the title is
+    prose that gets rewritten, the key is what a consumer matches."""
+    todas = {c.clave for c in lint.collect().categorias}
+    catalogo = CATALOGO.search((RAIZ / "docs" / "lint.md").read_text(encoding="utf-8"))
+    assert catalogo, "`docs/lint.md` sin `## Bloqueantes` … `## Fuera del catálogo`"
+    sin_clave = [ln for ln in catalogo.group(1).split("\n")
+                 if ln.startswith("- ") and not CLAVES_DE_ENTRADA.match(ln)]
+    assert sin_clave == [], "entradas del catálogo que no arrancan con su `clave`:\n  " + \
+        "\n  ".join(sin_clave)
+    documentadas = {k for grupo in CLAVES_DE_ENTRADA.findall(catalogo.group(1))
+                    for k in CLAVE.findall(grupo)}
+    assert sorted(todas - documentadas) == [], "categorías de `collect()` sin entrada en el catálogo"
+    assert sorted(documentadas - todas) == [], "entradas del catálogo sin categoría en `collect()`"

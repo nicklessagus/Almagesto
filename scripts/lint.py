@@ -391,6 +391,39 @@ def scope_state(text: str) -> tuple:
     return SCOPE_OK, alc, vigente, faltan
 
 
+def scope_wikilink_finding(wl: str, where: str) -> str:
+    """The finding for a `[[wikilink]]` inside a scope blockquote (#368), ONE wording for the two
+    consumers (#679): `where` names whose scope it is (`del veredicto` / `` de `## Huecos` ``)."""
+    return (f"`[[{wl}]]` dentro del blockquote de alcance {where}: es contabilidad del corpus, no "
+            f"una cita, y el fan-out lo toma como par que ningún PDF puede respaldar → reemplazalo "
+            f"por el nombre del paper (#368)")
+
+
+def scope_shared_finding(estado: str, alc, vigente: int, faltan: list, where: str) -> str | None:
+    """The finding for the four `scope_state` states whose way out is the SAME for a hypothesis
+    (D-34) and a `## Huecos` (#342) —`sin_slugs`, `sin_n`, `slug_fantasma`, `parcial_imposible`—,
+    written once (#679); `None` for the others. `sin_declarar` and `quedo_corto` keep a wording
+    per consumer: their recipe and their count differ (`test-hypothesis` vs the gap bullets)."""
+    if estado == "sin_slugs":
+        # AUD-171 / INV-92 — a blockquote WITHOUT slugs used to switch the whole check off.
+        return (f"el alcance {where} ({alc['fecha']}) no nombra ningún slug (`temas: [...]` / "
+                f"`estrellas: [...]`) → no se puede re-contar el universo, así que lo negativo "
+                f"sigue leyéndose como universal: declaralos")
+    if estado == "sin_n":
+        # AUD-171, the other door: without `· N papers` «quedó corto» has nothing to compare to.
+        return (f"el alcance {where} ({alc['fecha']}) no declara `· N papers` → no hay contra qué "
+                f"comparar (hoy esos slugs tienen {vigente}); completá la línea")
+    if estado == "slug_fantasma":
+        # What does not exist cannot be counted: SAY which one is missing.
+        return (f"el alcance {where} nombra slug(s) sin fulltext en disco ({', '.join(faltan)}) "
+                f"→ ¿typo, o entidad borrada/renombrada?")
+    if estado == "parcial_imposible":
+        # #579 — `slug(N)` with fewer `.txt` than N on disk claims to have looked at missing papers.
+        return (f"el alcance {where} declara más papers de un slug que los que hay en disco "
+                f"({'; '.join(faltan)}) → corregí el `(N)` o re-contá el slug (#579)")
+    return None
+
+
 def gaps_section(text: str) -> str | None:
     """The body of the note's `## Huecos` section, or `None` when it has none (#342).
 
@@ -4125,51 +4158,23 @@ def check_hypothesis_note(stem: str, f, fm: dict, text: str, err) -> tuple:
         # con `## Huecos`): un `[[bibcode]]` ahí es contabilidad, no cita. No se midió acá; se
         # cubre porque la regla es la misma y dejarla en un solo sitio es escribirla a medias.
         for _wl in scope_wikilinks(text):
-            alcance_wikilink.append(
-                (stem, f"`[[{_wl}]]` dentro del blockquote de alcance de la hipótesis: es "
-                       f"contabilidad del corpus, no una cita, y el fan-out lo toma como par "
-                       f"que ningún PDF puede respaldar → reemplazalo por el nombre del paper "
-                       f"(#368)"))
+            alcance_wikilink.append((stem, scope_wikilink_finding(_wl, "del veredicto")))
         # D-34 — el ALCANCE define qué significa el veredicto. Sin él, "no hay evidencia" se lee
         # como "no existe evidencia": el mismo *afirmar de más* que la bóveda persigue en todos
         # lados, pero aplicado a una conclusión. Y con él, el alcance CRECE: sumar un tema (o
         # refrescar uno) deja el veredicto testeado contra un universo que ya no es el vigente —
         # misma familia de staleness que los pares de verificación. Backlog: la nota no es
         # inválida, quedó atrás. Se cierra re-corriendo el test y re-estampando la línea.
-        # La escalera es `scope_state` (una sola implementación, #342); la prosa del
-        # reproche no, que la salida de una hipótesis no es la de un `## Huecos`.
+        # La escalera es `scope_state` y la prosa de los cuatro estados comunes,
+        # `scope_shared_finding` (#342, #679); `sin_declarar` y `quedo_corto` son propios.
         _est, alc, vigente, faltan = scope_state(text)
-        if _est == "sin_declarar":
+        if (_msg := scope_shared_finding(_est, alc, vigente, faltan, "del veredicto")):
+            alcance_corto.append((stem, _msg))
+        elif _est == "sin_declarar":
             alcance_corto.append(
                 (stem, "sin blockquote `> Alcance <fecha> · …`: un veredicto negativo sin "
                        "alcance declarado se lee como universal → declararlo (skill "
                        "`test-hypothesis`, paso 0)"))
-        elif _est == "sin_slugs":
-            # AUD-171 / INV-92 — un blockquote SIN slugs apagaba el chequeo entero en silencio:
-            # la nota tiene la línea, así que pasa el primer caso, y el `elif` no entra. El
-            # veredicto sigue leyéndose como universal y encima ahora parece declarado.
-            alcance_corto.append(
-                (stem, f"el alcance del {alc['fecha']} no nombra ningún slug "
-                       f"(`temas: [...]` / `estrellas: [...]`) → no se puede re-contar el "
-                       f"universo, así que el veredicto no se puede pesar: declaralos"))
-        elif _est == "sin_n":
-            # AUD-171, la otra puerta: con slugs pero sin `· N papers` no hay contra qué
-            # comparar el conteo de hoy, y el detector de «quedó corto» queda mudo.
-            alcance_corto.append(
-                (stem, f"el alcance del {alc['fecha']} no declara `· N papers` → no hay contra "
-                       f"qué comparar (hoy esos slugs tienen {vigente}); completá la línea"))
-        elif _est == "slug_fantasma":
-            # No se puede contar lo que no existe: se DICE cuál falta en vez de comparar
-            # contra un universo recortado en silencio (que daría "quedó corto" al revés).
-            alcance_corto.append(
-                (stem, f"el alcance nombra slug(s) sin fulltext en disco "
-                       f"({', '.join(faltan)}) → ¿typo, o entidad borrada/renombrada?"))
-        elif _est == "parcial_imposible":
-            # #579 — `slug(N)` declara N papers de ese slug; con menos `.txt` que N en disco el
-            # alcance afirma haber mirado papers que no están.
-            alcance_corto.append(
-                (stem, f"el alcance declara más papers de un slug que los que hay en disco "
-                       f"({'; '.join(faltan)}) → corregí el `(N)` o re-contá el slug"))
         elif _est == "quedo_corto":
             alcance_corto.append(
                 (stem, f"alcance del {alc['fecha']} declarado sobre {alc['n_papers']} "
@@ -4271,37 +4276,16 @@ def check_gaps_scope(stem: str, f, text: str, n_huecos: list) -> tuple:
             # (D-34) declara el alcance del veredicto, que es otra afirmación.
             _est_h, _alc_h, _vig_h, _falt_h = scope_state(_sec_h)
             for _wl in scope_wikilinks(_sec_h):
-                alcance_wikilink.append(
-                    (stem, f"`[[{_wl}]]` dentro del blockquote de alcance de `## Huecos`: es "
-                           f"contabilidad del corpus, no una cita, y el fan-out lo toma como "
-                           f"par que ningún PDF puede respaldar → reemplazalo por el nombre "
-                           f"del paper (#368)"))
-            if _est_h == "sin_declarar":
+                alcance_wikilink.append((stem, scope_wikilink_finding(_wl, "de `## Huecos`")))
+            if (_msg := scope_shared_finding(_est_h, _alc_h, _vig_h, _falt_h, "de `## Huecos`")):
+                huecos_sin_alcance.append((stem, _msg))
+            elif _est_h == "sin_declarar":
                 huecos_sin_alcance.append(
                     (stem, f"`## Huecos` con {len(_bul_h)} afirmación(es) negativa(s) y sin "
                            f"`> Alcance <fecha> · temas: [...] / estrellas: [...] · N papers`: "
                            f"«esto falta» sin alcance se lee como «no existe en la "
                            f"literatura», y ninguna otra capa lo mira (un hueco no tiene "
                            f"`[[bibcode]]` por construcción) → declaralo"))
-            elif _est_h == "sin_slugs":
-                huecos_sin_alcance.append(
-                    (stem, f"el alcance de `## Huecos` ({_alc_h['fecha']}) no nombra ningún "
-                           f"slug → no se puede re-contar el universo, así que los huecos "
-                           f"siguen leyéndose como universales: declaralos"))
-            elif _est_h == "sin_n":
-                huecos_sin_alcance.append(
-                    (stem, f"el alcance de `## Huecos` ({_alc_h['fecha']}) no declara "
-                           f"`· N papers` → no hay contra qué comparar (hoy esos slugs tienen "
-                           f"{_vig_h}); completá la línea"))
-            elif _est_h == "slug_fantasma":
-                huecos_sin_alcance.append(
-                    (stem, f"el alcance de `## Huecos` nombra slug(s) sin fulltext en disco "
-                           f"({', '.join(_falt_h)}) → ¿typo, o entidad borrada/renombrada?"))
-            elif _est_h == "parcial_imposible":
-                huecos_sin_alcance.append(
-                    (stem, f"el alcance de `## Huecos` declara más papers de un slug que los "
-                           f"que hay en disco ({'; '.join(_falt_h)}) → corregí el `(N)` o "
-                           f"re-contá el slug (#579)"))
             elif _est_h == "quedo_corto":
                 huecos_sin_alcance.append(
                     (stem, f"los {len(_bul_h)} hueco(s) se declararon sobre "
@@ -4893,8 +4877,8 @@ def check_paper_retractions(stem: str, fm: dict) -> tuple:
 def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf_on_disk: dict) -> tuple:
     """The three LAYERS a paper note publishes: auditable, translation, lensed synthesis (#124/#247).
 
-    Returns `(sin_abstract, sin_conclusiones, sin_conclusiones_ok, sin_aviso_llm,
-    solo_abstract_ok)`. Extracted from the paper sub-block of `lint.collect` by #396; the blocks
+    Returns `(sin_abstract, sin_conclusiones, sin_conclusiones_ok, solo_abstract_ok)`; the LLM-layer
+    notice is part of the stamped header and lives in `check_headerless` (#679). Extracted from the paper sub-block of `lint.collect` by #396; the blocks
     compute and the caller accumulates.
 
     `## Abstract` is the auditable layer of the body —a catalogue copy, not a synthesis— and it
@@ -4904,7 +4888,6 @@ def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf
     sin_abstract: list = []
     sin_conclusiones: list = []
     sin_conclusiones_ok: list = []
-    sin_aviso_llm: list = []
     solo_abstract_ok: list = []
     # @inv INV-156
     if cfg.section_start(text, "## Abstract") < 0:
@@ -4935,14 +4918,7 @@ def check_paper_reading_aids(stem: str, fm: dict, text: str, body_full: str, pdf
             (stem, "sin `## Conclusiones`: es lo que el paper afirma SIN lente, y lo que "
                    "hace barata una segunda vista (#124) → transcribilas, o declará "
                    "`sin_conclusiones: <motivo>` si la fuente no tiene esa sección"))
-    # #247 — el aviso de capa LLM. Se busca en el CUERPO, no en el texto entero: un
-    # `pending_motivo` que mencione esas dos palabras daría falso negativo (AUD-135).
-    if mn.AVISO_LLM_MARCA not in body_full:
-        sin_aviso_llm.append(
-            (stem, "sin el aviso de **capa LLM**: la nota de paper es la que más contenido "
-                   "generado tiene y no dice cuál de sus tres capas es auditable → "
-                   "`python scripts/make_notes.py --restamp-headers`"))
-    return sin_abstract, sin_conclusiones, sin_conclusiones_ok, sin_aviso_llm, solo_abstract_ok
+    return sin_abstract, sin_conclusiones, sin_conclusiones_ok, solo_abstract_ok
 
 
 def check_paper_citation_unit(stem: str, fm: dict) -> tuple:
@@ -5782,18 +5758,25 @@ def carries_header(f) -> bool:
     return str(f).startswith((str(cfg.STARS), str(cfg.CONCEPTS), str(cfg.PAPERS)))
 
 
-def check_headerless(stem: str, f, text: str) -> list:
-    """`headerless` — a note with no `_Generado con Almagesto v…_` line (backlog).
+def check_headerless(stem: str, f, text: str, body_full: str, is_paper: bool) -> list:
+    """`headerless` — a note whose stamped header is incomplete (backlog): ONE item per note,
+    naming what is missing (#679). Both pieces have the same recipe (`--restamp-headers`).
 
-    Extracted from the main note sweep of `lint.collect` by #396; the block computes and the caller
-    accumulates. The stampers key off that line, so without it none of them can have run.
+    - the `_Generado con Almagesto v…_` line (fichas, concepts, papers): the stampers key off it,
+      so without it none of them can have run (#69);
+    - only on a paper (#247), the LLM-layer notice: the note with the most generated content does
+      not say which of its three layers is auditable. Searched in the BODY: a `pending_motivo`
+      naming those two words would hide it (AUD-135).
     """
-    headerless: list = []
+    falta = []
     if carries_header(f) and GENERATOR_LINE not in text:
-        headerless.append((stem, "sin la línea `_Generado con Almagesto v…_`: los estampadores "
-                                 "de cabecera no pueden actuar → `python scripts/make_notes.py "
-                                 "--restamp-headers`"))
-    return headerless
+        falta.append("la línea `_Generado con Almagesto v…_` (los estampadores de cabecera no "
+                     "pueden actuar)")
+    if is_paper and mn.AVISO_LLM_MARCA not in body_full:
+        falta.append("el aviso de **capa LLM** (no dice cuál de sus tres capas es auditable)")
+    if not falta:
+        return []
+    return [(stem, f"sin {' ni '.join(falta)} → `python scripts/make_notes.py --restamp-headers`")]
 
 
 def check_inferences_without_premises(stem: str, text: str) -> list:
@@ -6997,7 +6980,7 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
     add("corrections", _r2)
     # #277 — los tres ⛔ del schema de nota de paper que no tenía ningún detector.
     for key, items in zip(("sin_abstract", "sin_conclusiones", "sin_conclusiones_ok",
-                           "sin_aviso_llm", "solo_abstract_ok"),
+                           "solo_abstract_ok"),
                           check_paper_reading_aids(stem, fm, text, body_full, sweep.pdf_on_disk)):
         add(key, items)
     # `segunda_mano` (#279) es el índice que la nota alimenta, no un hallazgo suyo.
@@ -7152,8 +7135,9 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
                                               warn_hits(stem, body_full, _offset, _il, f),
                                               WARN_EN_NOTA)):
         add(key, items)
-    # #69 — ficha/concepto sin la línea del generador: los estampadores de cabecera no-opean.
-    add("headerless", check_headerless(stem, f, text))
+    # #69/#247 — cabecera incompleta: la línea del generador, y en un paper el aviso de capa LLM.
+    add("headerless", check_headerless(stem, f, text, body_full,
+                                       "paper" in (fm.get("tags", []) or [])))
     # #267 — las citas textuales de `disputes[]` quedaban fuera de TODO (el frontmatter no es prosa).
     _d1, _d2 = check_note_disputes(stem, fm)
     add("bad_disputes", _d1)
@@ -7690,10 +7674,9 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('huecos_sin_alcance', 'Hueco sin ALCANCE declarado: una afirmación negativa sin alcance se lee como universal, y ninguna otra capa la mira (#342, backlog)', SEV_BACKLOG, tuple(found['huecos_sin_alcance']), poblacion='huecos'),
         Categoria('coverage', 'Cobertura: concepto/hipótesis sin citas [[bibcode]] (backlog)', SEV_BACKLOG, tuple(found['coverage']), poblacion='entidades'),
         Categoria('unsynthesized', 'Extraído pero no sintetizado: el paper se extrajo y su contenido nunca llegó a una ficha/concepto (backlog)', SEV_BACKLOG, tuple(found['unsynthesized']), poblacion='papers'),
-        Categoria('headerless', 'Cabecera no estampable: ficha/concepto/paper sin la línea del generador — los estampadores de cabecera no-opean en silencio (backlog)', SEV_BACKLOG, tuple(found['headerless']), poblacion='con_cabecera'),
+        Categoria('headerless', 'Cabecera no estampable: ficha/concepto/paper sin la línea del generador, o paper sin el aviso de capa LLM — los estampadores de cabecera no-opean en silencio y la nota no dice qué capa es auditable (#69/#247, backlog)', SEV_BACKLOG, tuple(found['headerless']), poblacion='con_cabecera'),
         Categoria('sin_abstract', '⛔ Nota de paper sin `## Abstract`: se pierde la única capa AUDITABLE del cuerpo (#124/#277)', SEV_BLOQUEANTE, tuple(found['sin_abstract']), poblacion='papers'),
         Categoria('sin_conclusiones', '📄 Nota de paper sin `## Conclusiones` ni exención declarada (#124/#277, backlog)', SEV_BACKLOG, tuple(found['sin_conclusiones']), poblacion='papers'),
-        Categoria('sin_aviso_llm', '⚠ Nota de paper sin el aviso de capa LLM: no dice cuál de sus tres capas es auditable (#247/#277, backlog)', SEV_BACKLOG, tuple(found['sin_aviso_llm']), poblacion='papers'),
         Categoria('estado_desfasado', '🗓 Cabecera `> _Estado —_` desfasada: no es la que el estampador da hoy (backlog)', SEV_BACKLOG, tuple(found['estado_desfasado']), poblacion='entidades'),
         Categoria('salv_sin_marca', '🏷 Salvedades sin la marca de #213 (no se distingue chequeada de juicio) (backlog)', SEV_BACKLOG, tuple(found['salv_sin_marca']), poblacion='papers'),
         Categoria('salv_decidible', '⚙ Salvedad en prosa que un script podría decidir: emitila estructurada (#234, backlog)', SEV_BACKLOG, tuple(found['salv_decidible']), poblacion='papers'),

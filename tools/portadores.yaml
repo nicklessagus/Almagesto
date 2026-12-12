@@ -4964,3 +4964,28 @@ portadores:
       - modulo: scripts/fetch_arxiv.py
         estado: usa
         motivo: "`main` (antes copiaba el preludio y delegaba sólo `drop_filter`)."
+  - issue: 679
+    regla: >-
+      El alcance de una afirmación negativa (D-34, #342) tiene dos consumidores —el veredicto de una
+      hipótesis y un `## Huecos`— y los cuatro estados de `scope_state` cuya salida es la misma
+      (`sin_slugs`, `sin_n`, `slug_fantasma`, `parcial_imposible`) y el wikilink en el blockquote
+      (#368) se escriben UNA vez; `sin_declarar` y `quedo_corto` conservan texto propio (receta y
+      conteo de bullets distintos).
+    funcion: lint.scope_shared_finding
+    patron: 'scope_state\(|scope_wikilinks\('
+    consumidores: []
+  - issue: 679
+    regla: >-
+      La cabecera estampada es UNA categoría (`headerless`), un ítem por nota que nombra lo que falta:
+      la línea `_Generado con Almagesto v…_` (fichas, conceptos, papers, #69/#631) y, sólo en papers,
+      el aviso de capa LLM buscado en el CUERPO (#247, AUD-135). Misma receta (`--restamp-headers`),
+      misma severidad.
+    funcion: lint.check_headerless
+    patron: 'AVISO_LLM_MARCA|GENERATOR_LINE in'
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Define las dos marcas (#444); no reporta ni repara."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "`stamp_header` es el REPARADOR de las dos piezas (la receta del hallazgo), no un detector: no reporta deuda."

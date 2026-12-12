@@ -5484,3 +5484,23 @@ traceback, rc 1 —en `check_retractions` el 1 es «detectó retractados»—; d
 salen con la negativa `⛔ build/tau_ceti/ads.json no se puede leer`, y `check_retractions`, con rc 2
 («no pudo chequear»). Los barridos sobre `build/*/ads.json` de todos los sujetos (lint, `keywords` de
 `make_notes`, `page_count` de `replace_pdf`) siguen salteando el roto: quedan fuera de #678.
+
+## #679 — catálogo del lint: claves ↔ `docs/lint.md`, un ítem por nota (v1.415.80)
+
+Copia de la Tesis en `2cd47430` (PDFs por symlink), lint v1.415.77 contra v1.415.80: **rc 0 → 0**,
+reporte idéntico salvo B6 — el título de `headerless` (0 → 0, ahora nombra el aviso de capa LLM) y
+la categoría `sin_aviso_llm` que sale (0 sobre 655 papers). B4 no mueve ningún ítem: los 7 de
+`huecos_sin_alcance` son `quedo_corto`, que conserva su texto; los cuatro estados unificados y el
+wikilink dan 0 en la instancia (en el golden de poblada, tampoco). Golden de poblada regenerado:
+el título nuevo, los dos ítems de `headerless` con el texto nuevo y la categoría que sale.
+`docs/lint.md` antes del cambio: 85 de 160 claves de `collect()` sin nombrar (B7a); hoy cada entrada
+arranca con su clave y el test cruza las dos direcciones. B7b recortó 24 entradas (1484 → 1350
+líneas); cada medición que salió se buscó en el cuerpo de su issue o acá antes de sacarla, y las
+que no estaban (`131` aristas de un hermano, #344; `11 reemplazos → 76 pares`, #436) se quedaron.
+No se recortaron las entradas que #672 mudó de `CLAUDE.md` (bibtex #397/#467/#471/#473/#484/#593,
+`pdf_leido` #449/#452/#453/#456, firmas #463, #524, #594) ni las de #333/#373/#437 que #671 sacó de
+`CLAUDE.md` con el argumento de que vivían en `lint.md`.
+Lo que la fusión destapó en poblada: los papers de anomalía dedicados del generador (`_paper_anom`)
+no llevaban el aviso de capa LLM, y `sin_aviso_llm` no estaba en el assert de contaminación, así
+que nadie lo medía; con la categoría única, `test_conteos_exactos` lo cazó (2–11 ítems de
+contaminación). El generador estampa ahora la cabecera entera, como el bucle principal.
