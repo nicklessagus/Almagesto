@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.86"
+ALMAGESTO_VERSION = "1.415.87"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -2070,7 +2070,7 @@ def require_field(meta: dict, key: str, entry: str, yaml_name: str, hint: str = 
     return val
 
 
-_RUN_PARSES: dict | None = None     # {path: (data, exc)} while `config_read_once` is active
+_RUN_PARSES: dict | None = None     # {path: (data, exc, tb)} while `config_read_once` is active
 
 
 @contextlib.contextmanager
@@ -2080,11 +2080,13 @@ def config_read_once():
     The lint asked for `stars.yaml`, `themes.yaml`, `objective.yaml` and each registro hundreds of
     times per run, through helpers that each re-parse: 81 % of `collect` on the Tesis. Scoped to ONE
     run on purpose, like `lint.alias_index_cache` — a module cache would answer about a vault that
-    already changed — and with no mtime key: wrap only code that writes no config (the lint
-    writes only `outputs/`). Every caller gets a deep COPY
+    already changed — and with no mtime key: ONE snapshot per run, so wrap only code that writes no
+    config (the lint writes only `outputs/`); `_publicar` refuses a `vault/config/` write inside the
+    scope (#689), so that precondition is watched, not just stated. Every caller gets a deep COPY
     (`save_decisiones` mutates what `load_registro` returns), and a read or parse error is re-raised
     to EVERY caller, so each consumer still declares its own «not evaluated» (D-43).
-    Usable as a decorator (`contextlib` builds a fresh scope per call); nested scopes share the outer one."""
+    Usable as a decorator (`contextlib` builds a fresh scope per call); nested scopes share the outer
+    one.  @inv INV-174"""
     global _RUN_PARSES
     outer = _RUN_PARSES
     _RUN_PARSES = {} if outer is None else outer
@@ -2096,7 +2098,9 @@ def config_read_once():
 
 def _parse_config(path: Path):
     """`yaml.safe_load` of a config file, raising whatever reading or parsing raises — once per
-    path inside `config_read_once` (see there for the copy and the error).  @inv INV-80"""
+    path inside `config_read_once` (see there for the copy and the error). The cached error is
+    re-raised with its ORIGINAL traceback: re-raising the same object appended each caller's frames
+    to the last one's (#689: 17 → 19 → 21 frames).  @inv INV-80, INV-174"""
     if _RUN_PARSES is None:
         with open(path, encoding="utf-8") as fh:
             return yaml.safe_load(fh)
@@ -2104,12 +2108,12 @@ def _parse_config(path: Path):
     if key not in _RUN_PARSES:
         try:
             with open(key, encoding="utf-8") as fh:
-                _RUN_PARSES[key] = (yaml.safe_load(fh), None)
+                _RUN_PARSES[key] = (yaml.safe_load(fh), None, None)
         except Exception as exc:                    # noqa: BLE001 — re-raised below, to every caller
-            _RUN_PARSES[key] = (None, exc)
-    data, exc = _RUN_PARSES[key]
+            _RUN_PARSES[key] = (None, exc, exc.__traceback__)
+    data, exc, tb = _RUN_PARSES[key]
     if exc is not None:
-        raise exc
+        raise exc.with_traceback(tb)
     return copy.deepcopy(data)
 
 
@@ -3602,8 +3606,15 @@ def copy_file_atomic(src: Path, dest: Path) -> None:
 
 def _publicar(path: Path, llenar) -> None:
     """tmp en el mismo directorio → `llenar(tmp)` → `os.replace`. Limpia el temporal ante cualquier
-    fallo, en las dos mitades (llenando el tmp, y publicando)."""
+    fallo, en las dos mitades (llenando el tmp, y publicando).
+
+    Inside `config_read_once` it refuses to write `vault/config/` (#689): the run reads ONE snapshot,
+    so a config written mid-run would be invisible to every later reader of that run.  @inv INV-174"""
     path = Path(path)
+    if _RUN_PARSES is not None and any(path.resolve().is_relative_to(d.resolve())
+                                       for d in (CONFIG, REGISTRO)):
+        raise RuntimeError(f"{path}: config write inside `config_read_once` (#689) — the run reads "
+                           "one snapshot of `vault/config/`; write it outside the scope")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".tmp{os.getpid()}")
     try:

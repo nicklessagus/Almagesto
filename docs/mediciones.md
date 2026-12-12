@@ -5587,3 +5587,15 @@ Tesis (copia de `df989d78`; `entity.py --yes` no se corrió, sólo dry-run): dos
 → 4 de 4 conservado, diff = sólo la línea del ítem. Regresión: las 655 notas de `papers/`
 (copias) × 5 pares campo/slug × agregar/sacar/renombrar → 3275 + 313 + 313 escrituras, **byte a
 byte idénticas** entre las dos versiones (la bóveda no tiene comentarios en el frontmatter).
+
+## #689 — la caché de config por corrida, enunciada y vigilada (v1.415.87)
+
+AUD-711: las garantías de `config_read_once` (#667) —una foto por corrida, una copia por llamador,
+el error a cada consumidor, el alcance muere con la corrida— no las enunciaba ningún invariante, y la
+precondición «dentro no se escribe config» no la vigilaba nada. Hoy es INV-174 y la vigila
+`_publicar`: una escritura bajo `vault/config/` dentro del alcance rehúsa con `RuntimeError`. Test
+rojo antes del fix: `DID NOT RAISE <class 'RuntimeError'>`. El error cacheado re-lanzado al mismo
+objeto acumulaba traceback: **17 → 19 → 21** cuadros en tres llamadas; hoy se re-lanza con el
+traceback original (constante). Tesis (copia en `df989d78`, PDFs enlazados): `python scripts/lint.py`
+rc 0 → 0 y reporte **idéntico byte a byte** con la guarda puesta — ninguna escritura de config
+dentro de `collect`, la guarda no saltó.

@@ -63,3 +63,9 @@ mismo reporte que antes del merge (salvo versión/fecha). Para verlo actuar, en 
 desechable: agregar `  # prueba` debajo de un ítem de una lista `thesis_links:` en bloque y correr
 `python scripts/entity.py rename <tema> <tema>-x --yes`: la nota debe diferir **sólo** en la línea
 del ítem. Devolver si el comentario desaparece o el rename rehúsa la nota.
+## §#689 — la caché de config por corrida no admite escrituras de config (v1.415.87)
+
+Guía: §0 (merge). Correr `python scripts/lint.py`: esperado **el mismo rc y el mismo reporte** que
+antes del merge, salvo fecha/versión (medido en una copia de `df989d78`: idéntico byte a byte, rc 0).
+Si sale un `RuntimeError … config write inside config_read_once`, es un defecto real (un chequeo
+del lint escribe `vault/config/`): devolverlo con el traceback.

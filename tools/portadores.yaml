@@ -5108,3 +5108,20 @@ portadores:
       - modulo: scripts/triage.py
         estado: fuera-de-alcance
         motivo: "No hace cirugía propia: siembra `keywords` de la nota nueva por `make_notes.merge_frontmatter_list`, que la lleva."
+  - issue: 689
+    regla: >-
+      Dentro de una corrida del lint la config se lee UNA vez (`config_read_once`): una foto, una
+      copia por llamador, el error a cada consumidor con su traceback original; y dentro del alcance
+      no se escribe `vault/config/` — lo rehúsa el único publicador, `_publicar` (INV-174).
+    funcion: lib_config.config_read_once
+    patron: 'config_read_once|write_text_atomic\(cfg\.(REGISTRO|red_path|CONFIG|STARS_YAML|THEMES_YAML|OBJECTIVE_YAML)'
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`collect` corre bajo `@cfg.config_read_once()` y no escribe config (sólo `outputs/`)."
+      - modulo: scripts/contrast.py
+        estado: fuera-de-alcance
+        motivo: "Escribe `_citas.yaml` por `write_text_atomic` (guardado en `_publicar`) y no corre dentro del alcance."
+      - modulo: scripts/sweep_external.py
+        estado: fuera-de-alcance
+        motivo: "Escribe `_red.yaml` por `write_text_atomic` (guardado en `_publicar`) y no corre dentro del alcance."

@@ -2,6 +2,7 @@
 import pathlib
 from pathlib import Path
 import re
+import traceback
 
 import pytest
 import yaml
@@ -513,7 +514,7 @@ def test_667_la_lectura_unica_da_COPIAS_y_el_error_a_CADA_consumidor(toy_vault):
     """#667 — dentro de `config_read_once` cada YAML se parsea una vez. Dos cosas no pueden
     cambiar: el llamador que muta lo que recibe (`save_decisiones` muta el `load_registro`) no
     envenena al siguiente, y un YAML ilegible le llega a CADA consumidor, no sólo al primero: cada
-    uno declara su «no evaluado» (D-43).  @inv INV-80, INV-87"""
+    uno declara su «no evaluado» (D-43).  @inv INV-80, INV-87, INV-174"""
     cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
     (cfg.REGISTRO / "s.yaml").write_text("decisiones: {}\n", encoding="utf-8")
     with cfg.config_read_once():
@@ -526,6 +527,35 @@ def test_667_la_lectura_unica_da_COPIAS_y_el_error_a_CADA_consumidor(toy_vault):
             with pytest.raises(yaml.YAMLError):
                 cfg.load_stars()
     assert cfg.stars_error(), "fuera del alcance se vuelve a leer"
+
+
+def test_689_una_FOTO_por_corrida_y_dentro_del_alcance_NO_se_escribe_config(toy_vault):
+    """#689 — la caché de #667 es una foto: lo que cambie en disco a mitad de la corrida no lo ve
+    nadie hasta la próxima. Por eso su precondición («dentro no se escribe config») la vigila el
+    escritor: escribir `vault/config/` dentro del alcance REHÚSA, fuera escribe. Y el error de
+    lectura que se re-lanza a cada consumidor no acumula traceback entre llamadas.  @inv INV-174"""
+    cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
+    (cfg.REGISTRO / "s.yaml").write_text("decisiones: {}\n", encoding="utf-8")
+    with cfg.config_read_once():
+        assert cfg.load_registro("s") == {"decisiones": {}}
+        (cfg.REGISTRO / "s.yaml").write_text("decisiones: {X: 1}\n", encoding="utf-8")
+        assert cfg.load_registro("s") == {"decisiones": {}}, "una foto por corrida"
+        for escribir in (lambda: cfg.save_registro("s", {"decisiones": {}}),
+                         lambda: cfg.write_text_atomic(cfg.red_path(), "a: 1\n"),
+                         lambda: cfg.write_text_atomic(cfg.STARS_YAML, "{}\n")):
+            with pytest.raises(RuntimeError, match="config_read_once"):
+                escribir()
+        cfg.write_text_atomic(cfg.ROOT / "outputs" / "x.txt", "ok")   # fuera de config: escribe
+        cfg.STARS_YAML.write_text("a:\n  title: mal: sin comillas\n", encoding="utf-8")
+        largos = []
+        for _ in range(3):
+            try:
+                cfg.load_stars()
+            except yaml.YAMLError as exc:
+                largos.append(len(traceback.extract_tb(exc.__traceback__)))
+        assert len(set(largos)) == 1, f"el traceback crece entre llamadas: {largos}"
+    cfg.save_registro("s", {"decisiones": {}})
+    assert cfg.load_registro("s") == {"decisiones": {}}, "fuera del alcance escribe y relee"
 
 
 def test_load_red_pass_distingue_los_cuatro_estados_y_red_path_es_UNA(toy_vault):

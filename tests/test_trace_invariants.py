@@ -92,7 +92,7 @@ def test_registro_real_cubre_los_172():
     El número es un **canario deliberado**: agregar una fila al contrato tiene que romper acá, para
     que nadie sume un invariante sin pasar por el ratchet de trazabilidad."""
     reg = ti.parse_contrato(ti.CONTRATO.read_text(encoding="utf-8"))
-    assert len(reg) == 173          # 171 → 173 el 2026-12-12: INV-172 (#683), INV-173 (#685)
+    assert len(reg) == 174          # 171 → 174 el 2026-12-12: INV-172 (#683), INV-173 (#685), INV-174 (#689)
     assert "INV-01" in reg and "INV-141" in reg
 
 
