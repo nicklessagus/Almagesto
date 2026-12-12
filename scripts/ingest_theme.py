@@ -80,7 +80,6 @@ retro-tag) NO es de este script: la hace el agente siguiendo el skill ingest-the
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import os
 import subprocess
@@ -195,10 +194,8 @@ def expansion_guard(slug: str, yes: bool) -> None:
     a bajar. Pedir un sujeto no es aprobar su core: medido en una bóveda real, el corpus que el
     usuario conservó fue el 6-13 % del core, y una primera corrida bajó 21 PDFs que se tiraron. La
     corrida frenada ES el modo «no bajar»: sale antes del primer paso que gasta red."""
-    adsfile = cfg.ROOT / "build" / slug / "ads.json"
-    if not adsfile.exists():
+    if (data := cfg.load_ads(slug)) is None:
         return
-    data = json.loads(adsfile.read_text(encoding="utf-8"))
     core = [r for r in data["records"] if r.get("relevant")]
     n_cand = len(cfg.as_list(data.get("candidates")))   # pendientes de triage (#38): no se bajan
     if core and first_ingest(slug):

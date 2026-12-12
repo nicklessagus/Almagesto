@@ -1349,16 +1349,13 @@ def excluded_table(slug: str) -> str:
     tipos torcidos (`bibcode` no-str, `citation_count` string) es un estado alcanzable, no hipotético
     — así que acá se DEGRADA (registro que no es mapa se saltea, valores se coercen) y nunca se lanza;
     siempre devuelve un `str` (`""` si no hay nada mostrable)."""
-    adsfile = cfg.ROOT / "build" / slug / "ads.json"
-    if not adsfile.exists():
-        return ""
     try:
-        data = json.loads(adsfile.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        data = cfg.load_ads(slug)
+    except cfg.UnreadableAds:
         return ""                             # JSON truncado/corrupto: sin snapshot confiable
-    if cfg.ads_parcial(data):
+    if data is None or cfg.ads_parcial(data):
         return ""                             # #487: una corrida parcial no es el universo
-    records = data.get("records") if isinstance(data, dict) else None
+    records = data.get("records")
     if not isinstance(records, list):
         return ""
     out = [r for r in records if isinstance(r, dict) and not r.get("relevant")]
@@ -1436,26 +1433,23 @@ def stamp_excluded(slug: str, dest) -> bool:
     ingest). Idempotente: sin cambios no reescribe. Devuelve True si modificó."""
     if not dest.exists():
         return False
-    adsfile = cfg.ROOT / "build" / slug / "ads.json"
-    if not adsfile.exists():
-        return False                            # sin corrida vigente: ni re-estampa ni quita
     # AUD-202 / INV-139 — `excluded_table` DEGRADA a "" ante un `ads.json` corrupto (promete no
     # lanzar), y acá "" significa «la corrida vigente no excluye a nadie» → se QUITABA el apéndice.
     # O sea: un JSON cortado a mitad borraba contenido ya publicado de la bóveda. Las dos cosas
     # están bien por separado; lo que faltaba era distinguirlas antes de decidir el borrado.
     try:
-        json.loads(adsfile.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        data = cfg.load_ads(slug)
+    except cfg.UnreadableAds as exc:
         cfg.print_seguro(
-            f"  ⚠ {dest.name}: `build/{slug}/ads.json` no se puede leer "
-            f"({type(exc).__name__}) → NO se re-estampa «Excluidos por el filtro» (dejarlo vacío "
-            f"borraría el snapshot del ingest); re-corré `python scripts/query_ads.py {slug}`",
-            file=sys.stderr)
+            f"  ⚠ {dest.name}: {exc} NO se re-estampa «Excluidos por el filtro» (dejarlo vacío "
+            f"borraría el snapshot del ingest).", file=sys.stderr)
         return False
+    if data is None:
+        return False                            # sin corrida vigente: ni re-estampa ni quita
     # #487 — una corrida PARCIAL no borra el snapshot de una completa. Sin esto, `--extra-only`
     # dejaba el apéndice vacío y la guarda de #481 no avisaba (25 == 25: la corrida parcial
     # coincide consigo misma). Se avisa y se deja la sección como está.
-    if (_motivo := cfg.ads_parcial(json.loads(adsfile.read_text(encoding="utf-8")))):
+    if (_motivo := cfg.ads_parcial(data)):
         cfg.print_seguro(
             f"  ⚠ {dest.name}: `build/{slug}/ads.json` es de una corrida PARCIAL ({_motivo}) → NO "
             f"se re-estampa «Excluidos por el filtro» (dejarlo vacío borraría el snapshot del "
@@ -3362,11 +3356,10 @@ def write_paper_notes(slug: str, force: bool, theme: bool = False) -> None:
     else:
         name, _ = cfg.star_by_slug(slug)
         link, seed_links = slug, []
-    adsfile = cfg.ROOT / "build" / slug / "ads.json"
-    if not adsfile.exists():
-        cfg.print_seguro(f"  (sin {adsfile}; corré query_ads.py primero)")
+    if (data := cfg.load_ads(slug)) is None:
+        cfg.print_seguro(f"  (sin build/{slug}/ads.json; corré query_ads.py primero)")
         return
-    recs = json.loads(adsfile.read_text(encoding="utf-8"))["records"]
+    recs = data["records"]
     # #112 (cuarto consumidor): `--drop-core` vive en el registro VERSIONADO; `relevant` vive en
     # `build/`, que sólo `query_ads` reescribe. Sin este filtro, correr `make_notes` solo —lo que el
     # propio aviso del drop invita a hacer— RESUCITA el paper dropeado como stub, y encima encima de

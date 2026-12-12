@@ -4683,13 +4683,13 @@ portadores:
         motivo: "Un solo modo; `--theme`, `--out-dir`, `--enfasis` y `--ejes` los lee siempre."
       - modulo: scripts/fetch_arxiv.py
         estado: fuera-de-alcance
-        motivo: "Un solo modo; `--limit`/`--force` los lee siempre."
+        motivo: "Un solo modo; `--force` lo lee siempre."
       - modulo: scripts/fetch_ground_truth.py
         estado: fuera-de-alcance
         motivo: "Un solo modo (`--force`)."
       - modulo: scripts/fetch_pdf.py
         estado: fuera-de-alcance
-        motivo: "Un solo modo; `--limit`/`--force` los lee siempre."
+        motivo: "Un solo modo; `--force` lo lee siempre."
       - modulo: scripts/ingest_star.py
         estado: fuera-de-alcance
         motivo: "Un solo modo (`--yes`)."
@@ -4911,3 +4911,56 @@ portadores:
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "El patrón matchea el reconocedor de la sección de una vista en el cuerpo, no una lista del frontmatter."
+  - issue: 678
+    regla: >-
+      `build/<slug>/ads.json` se lee por UN solo lector, que distingue AUSENTE (`None`: cada sujeto
+      decide qué es «no hay corrida») de CORRUPTO (`UnreadableAds`, que `cli_exit` traduce en una
+      negativa): un archivo cortado no es un corpus vacío. Once lectores armaban la ruta y hacían
+      `json.loads` a mano; el roto les llegaba como traceback o, donde alguien lo cuidó, como «nada».
+    funcion: lib_config.load_ads
+    patron: 'ads\.json'
+    consumidores:
+      - modulo: scripts/check_retractions.py
+        estado: usa
+        motivo: "`slug_notes`; el roto sale rc 2 («no pudo chequear»), no el 1 de «detectó retractados»."
+      - modulo: scripts/fetch_pdf.py
+        estado: usa
+        motivo: "`load_targets`, el preludio de los dos fetchers."
+      - modulo: scripts/ingest_theme.py
+        estado: usa
+        motivo: "`expansion_guard`."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`excluded_table` (el roto degrada a «sin snapshot»), `stamp_excluded` (el roto no borra el apéndice, INV-139) y `write_paper_notes`. El barrido de `keywords` sobre `build/*/ads.json` saltea el roto: no es el corpus de un sujeto."
+      - modulo: scripts/query_ads.py
+        estado: usa
+        motivo: "`sweep_star` y `reclass_diff`; además ESCRIBE el archivo y lista los sujetos que lo tienen."
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: "`require_ads` (ausente → «corré la cadena») y la bifurcación off-ADS de `main`."
+      - modulo: scripts/fetch_arxiv.py
+        estado: fuera-de-alcance
+        motivo: "Lo lee por `fetch_pdf.load_targets`; acá sólo lo nombra el docstring."
+      - modulo: scripts/contrast.py
+        estado: fuera-de-alcance
+        motivo: "Sólo lo nombra en un docstring como ejemplo de artefacto regenerable."
+      - modulo: scripts/ingest_star.py
+        estado: fuera-de-alcance
+        motivo: "Sólo lo nombra en el docstring; la guarda de expansión la corre el lector de `ingest_theme`."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "Barre `build/*/ads.json` de TODOS los sujetos y saltea el roto (#h03: el scratch no tumba la compuerta); no es el corpus de un sujeto. Declarar el roto ahí cambia el reporte: queda fuera de #678."
+      - modulo: scripts/replace_pdf.py
+        estado: fuera-de-alcance
+        motivo: "`ads_page_count` busca `page_count` en cualquier `build/*/ads.json`; un roto cae en «ninguno lo trae» y el aviso manda a revisar a mano."
+  - issue: 678
+    regla: >-
+      El preludio de los dos fetchers —`ads.json`, sólo los core (#629), sin lo dropeado ni los alias
+      de `versions[]` (AUD-137, D-19) y el `destdir`— vive una sola vez. No es un `core_records`
+      general: los demás lectores filtran distinto a propósito (D.verif de la pasada 2026-12-05).
+    funcion: fetch_pdf.load_targets
+    patron: 'drop_filter\('
+    consumidores:
+      - modulo: scripts/fetch_arxiv.py
+        estado: usa
+        motivo: "`main` (antes copiaba el preludio y delegaba sólo `drop_filter`)."

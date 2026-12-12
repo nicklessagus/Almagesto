@@ -114,7 +114,7 @@ def _escenario(modulo: str, monkeypatch) -> list:
                                     encoding="utf-8")
     monkeypatch.setattr(cfg, "get_ads_token", lambda: "tok")
     if modulo in ("fetch_pdf", "fetch_arxiv"):
-        return ["test_star", "--limit", "1"]
+        return ["test_star", "--force"]
     if modulo == "extract_fulltext":
         (cfg.PDFS / "test_star").mkdir(parents=True, exist_ok=True)
         monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")

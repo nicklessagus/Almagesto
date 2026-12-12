@@ -228,7 +228,7 @@ def test_drop_y_drop_source_no_se_mezclan(toy_vault, monkeypatch):
     """Son dos juicios distintos (candidato del chaining vs fuente declarada) y comparten
     --reason: mezclarlos en una corrida escribiría el mismo motivo para los dos.
 
-    El `ads.json` sembrado es parte del test: sin él, `--drop` moría igual en `load_ads` ("corré
+    El `ads.json` sembrado es parte del test: sin él, `--drop` moría igual en `require_ads` ("corré
     primero la cadena") y el `pytest.raises` pasaba **sin la guarda** — verde por el motivo
     equivocado. Con el archivo puesto, el único SystemExit posible es el del argparse, y el registro
     tiene que quedar intacto."""
@@ -266,7 +266,7 @@ def test_listado_sin_ads_json_nombra_los_candidatos_pendientes_con_fecha(toy_vau
 
 
 def test_drop_source_rechaza_un_slug_inexistente(toy_vault, monkeypatch):
-    """`drop()` valida el slug de rebote (muere en `load_ads`); este carril no leía nada, así que un
+    """`drop()` valida el slug de rebote (muere en `require_ads`); este carril no leía nada, así que un
     typo escribía un registro huérfano que nadie lee jamás — el juicio se pierde en silencio, que es
     exactamente lo que #81 existe para impedir."""
     with pytest.raises(SystemExit, match="slug desconocido"):

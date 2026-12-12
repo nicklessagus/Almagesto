@@ -326,7 +326,7 @@ mención fuera de su `--help` no tiene dónde declararse como escotilla, que es 
 bloque arregla. Las otras quedan cubiertas por los bloques de arriba (`--prioridad`, `--drop-core`,
 `--accept-source`, `--theme`/`--topics`/`--resolve` de `discover.py`,
 `extract_fulltext --ocr`, `trace_invariants --check`) o son de
-conveniencia (`--max`, `--paper`, `--out`, `--limit`, `--accessed`, `--json`,
+conveniencia (`--max`, `--paper`, `--out`, `--accessed`, `--json`,
 `--root`): la lista completa está en el issue.
 ⚠ **Y la promesa se cumple sólo acá (re-medido el 2026-09-04):** `discover.py --seed <topic_id>`
 (el ranking por citas dentro de un topic de OpenAlex) y `make_notes.py --web … --pending
@@ -339,6 +339,9 @@ los nombra ningún otro documento: este párrafo es su única mención fuera del
 `--out-dir` de `extraction_prompt.py` (mandaba la extracción, no regenerable, fuera de
 `vault/raw/extraccion/<slug>`) y `--out` de `citation_index.py` (nadie leía un índice construido en
 otro lado).
+#678 sacó `--limit` de `fetch_pdf.py` y `fetch_arxiv.py`: una corrida parcial dejaba un residuo
+(`missing_pdf.json`) que nada registraba como parcial (H-05). Toda corrida es completa; la
+cadena es idempotente.
 `contrast.py --corto` y `contrast.py --limite` **se retiraron** (AUD-287): eran el opt-in que
 reintroducía el corte dentro de la cita que #314 midió, y ningún skill los usaba — `contrast.py`
 imprime cada valor entero, siempre.

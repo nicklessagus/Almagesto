@@ -795,11 +795,10 @@ def sweep_star(slug: str, rows: int) -> int:
     contrario en tres lugares. El criterio de qué agregar sigue siendo del operador; acá sólo lo
     mecánico."""
     name, meta = cfg.star_by_slug(slug)
-    adsfile = cfg.ROOT / "build" / slug / "ads.json"
-    if not adsfile.exists():
+    if (data := cfg.load_ads(slug)) is None:
         sys.exit(f"--sweep compara contra build/{slug}/ads.json y no existe — corré primero la "
                  f"cadena de ingest (o query_ads.py {slug}).")
-    known = {r.get("bibcode") for r in json.loads(adsfile.read_text(encoding="utf-8"))["records"]}
+    known = {r.get("bibcode") for r in data["records"]}
     # `_listify_curado`, no el default posicional `get(..., [])`: éste sólo actúa si la clave está
     # AUSENTE — un `aliases: HD 12345` (un solo alias, sin corchetes) sigue presente y `list + str`
     # revienta con TypeError antes de mandar una sola query a ADS (R16, Anexo A).
@@ -1252,12 +1251,11 @@ def reclass_diff(slugs: list[str]) -> int:
     los que ENTRAN al core sin nota, por vía de entrada."""
     total_out = total_out_llm = total_in = 0
     for slug in slugs:
-        adsfile = cfg.ROOT / "build" / slug / "ads.json"
-        if not adsfile.exists():
+        if (data := cfg.load_ads(slug)) is None:
     #  @inv INV-58
             cfg.print_seguro(f"{slug}: sin build/{slug}/ads.json — nada que re-clasificar")
             continue
-        recs = json.loads(adsfile.read_text(encoding="utf-8"))["records"]
+        recs = data["records"]
         aplicar_excluidos(recs, slug)      # #112: lo ya excluido no se re-propone en cada re-clasif.
         before = [r for r in recs if r.get("relevant")]
         ahora = reclass_verdicts(recs, slug)

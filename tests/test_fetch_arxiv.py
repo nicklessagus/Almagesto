@@ -200,7 +200,7 @@ def test_main_fallo_arxiv_va_al_residuo(toy_vault, no_sleep, monkeypatch):
     assert [m["bibcode"] for m in miss] == ["1990preA....1B", "2021arXiv210100001A"]
 
 
-def test_main_skip_existente_y_limit(toy_vault, no_sleep, monkeypatch, capsys):
+def test_main_skip_existente(toy_vault, no_sleep, monkeypatch, capsys):
     recs = [dict(RECORDS[0]), dict(RECORDS[0], bibcode="2021arXiv210100009D", arxiv_id="2101.00009")]
     ads_json(toy_vault.ROOT, "test_star", recs)
     destdir = toy_vault.PDFS / "test_star"
@@ -212,10 +212,17 @@ def test_main_skip_existente_y_limit(toy_vault, no_sleep, monkeypatch, capsys):
     assert bajados == ["2101.00009"]                 # el existente se saltea
     assert "ya estaban 1" in capsys.readouterr().out
 
-    bajados.clear()
-    (destdir / "2021arXiv210100001A.pdf").unlink()
-    run_main(monkeypatch, ["test_star", "--limit", "1"])
-    assert len(bajados) == 1
+
+def test_678_sin_limit_y_el_ads_json_corrupto_se_declara(toy_vault, monkeypatch):
+    """#678 — gemelo de `fetch_pdf`: sin `--limit` y con el mismo preludio, así que el `ads.json`
+    roto sale como la guarda declarada, no como un `JSONDecodeError`.  @inv INV-139"""
+    ads_json(toy_vault.ROOT, "test_star", RECORDS)
+    with pytest.raises(SystemExit) as exc:
+        run_main(monkeypatch, ["test_star", "--limit", "1"])
+    assert exc.value.code == 2                          # argparse: flag desconocido
+    (toy_vault.ROOT / "build" / "test_star" / "ads.json").write_text('{"records": [', "utf-8")
+    with pytest.raises(cfg.UnreadableAds):
+        run_main(monkeypatch, ["test_star"])
 
 
 def test_main_sin_ads_json(toy_vault, monkeypatch):

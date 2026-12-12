@@ -4693,3 +4693,28 @@ def test_edit_fm_list_without_frontmatter_refuses(tmp_path):
     f = tmp_path / "n.md"
     f.write_text("sin frontmatter\n", encoding="utf-8")
     assert cfg.edit_fm_list(f, "a", lambda cur: cur + ["x"])[0] is None
+
+
+def test_678_load_ads_distingue_ausente_de_corrupto(toy_vault):
+    """#678 — `build/<slug>/ads.json` AUSENTE es un estado legítimo (`None`: cada lector decide qué
+    hace sin corrida); CORRUPTO no es «no hay corpus». Once lectores hacían `json.loads` a mano y el
+    roto les llegaba como traceback, o se leía como corpus vacío. Y la negativa sale por
+    `cli_exit` como guarda, no como crash.  @inv INV-139"""
+    assert cfg.load_ads("nunca_ingestado") is None
+    d = cfg.ROOT / "build" / "roto"
+    d.mkdir(parents=True)
+    (d / "ads.json").write_text('{"records": [', encoding="utf-8")     # Ctrl-C a mitad
+    with pytest.raises(cfg.UnreadableAds) as exc:
+        cfg.load_ads("roto")
+    assert "build/roto/ads.json" in str(exc.value) and "query_ads.py roto" in str(exc.value)
+    (d / "ads.json").write_text("[]", encoding="utf-8")                # parsea, no es mapa
+    with pytest.raises(cfg.UnreadableAds):
+        cfg.load_ads("roto")
+    (d / "ads.json").write_text('{"records": []}', encoding="utf-8")
+    assert cfg.load_ads("roto") == {"records": []}
+
+    def revienta():
+        raise cfg.UnreadableAds("ads roto de prueba")
+    with pytest.raises(SystemExit) as out:
+        cfg.cli_exit(revienta)
+    assert "⛔" in str(out.value) and "ads roto de prueba" in str(out.value)

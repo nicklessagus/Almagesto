@@ -65,7 +65,6 @@ import datetime as dt
 import re
 import shlex
 import urllib.parse
-import json
 import sys
 
 import yaml
@@ -79,12 +78,11 @@ ADS_URL = "https://ui.adsabs.harvard.edu/abs/"
 DESCARTADO, ACEPTADO, _ANULADA = cfg.DECISIONES
 
 
-def load_ads(slug: str) -> dict:
-    f = cfg.ROOT / "build" / slug / "ads.json"
-    if not f.exists():
+def require_ads(slug: str) -> dict:
+    if (data := cfg.load_ads(slug)) is None:
         sys.exit(f"no existe build/{slug}/ads.json — corré primero la cadena de ingest "
                  f"(o python scripts/query_ads.py {slug}).")
-    return json.loads(f.read_text(encoding="utf-8"))
+    return data
 
 
 def prioridad(slug: str) -> int:
@@ -105,7 +103,7 @@ def prioridad(slug: str) -> int:
     lo que apareció primero.
 
     @inv INV-111"""
-    recs = [r for r in load_ads(slug).get("records", []) if r.get("relevant")]
+    recs = [r for r in require_ads(slug).get("records", []) if r.get("relevant")]
     if not recs:
         cfg.print_seguro(f"{slug}: ningún core en build/{slug}/ads.json")
         return 0
@@ -156,7 +154,7 @@ def drop(slug: str, bibcodes: list[str], reason: str) -> int:
     if not reason:
         sys.exit("--drop necesita un --reason con contenido (no espacios).")
     bibcodes = limpios
-    pendientes = {c["bibcode"] for c in cfg.as_list(load_ads(slug).get("candidates"))}
+    pendientes = {c["bibcode"] for c in cfg.as_list(require_ads(slug).get("candidates"))}
     desconocidos = [b for b in bibcodes if b not in pendientes]
     if desconocidos:
         cfg.print_seguro(f"  ⚠ {len(desconocidos)} bibcode(s) no están entre los candidatos pendientes "
@@ -238,7 +236,7 @@ def drop_source(slug: str, claves: list[str], reason: str, pointer: str | None) 
     sintética (`AAAA+Autor`) o directamente una URL, así que se guarda el `fuente:` que la vuelve
     resoluble dentro de seis meses. Misma forma que el descarte del triage: la decisión vive en
     `decisiones` del registro versionado y viaja en git."""
-    # El sujeto tiene que EXISTIR: `drop()` lo valida de rebote (muere en `load_ads` si no hay
+    # El sujeto tiene que EXISTIR: `drop()` lo valida de rebote (muere en `require_ads` si no hay
     # ads.json), este carril no leía nada, así que un typo en el slug escribía un registro huérfano
     # que nadie lee jamás — el juicio se pierde en silencio, que es lo que #81 existe para impedir.
     try:
@@ -868,7 +866,7 @@ def main() -> int:
                                   args.pointer or None), "triage")
 
     decisiones = cfg.load_decisiones(args.slug)
-    if not (cfg.ROOT / "build" / args.slug / "ads.json").exists():
+    if cfg.load_ads(args.slug) is None:
         if decisiones:
             return show_decisions(args.slug, decisiones)
         # Un tema off-ADS PURO no tiene `ads.json` por diseño: mandarlo a "corré la cadena" (con un
@@ -882,7 +880,7 @@ def main() -> int:
                      f"candidatos del chaining por diseño y no hay decisiones registradas. El "
                      f"carril de este tema es `triage.py {args.slug} --drop-source <clave> "
                      f"--reason \"<motivo>\"`.")
-    data = load_ads(args.slug)
+    data = require_ads(args.slug)
     cands = cfg.as_list(data.get("candidates"))
     # #189: DOS números, no uno. El viejo sumaba los dos estados «tiene nota» y los anunciaba como
     # leídos; el del medio es el que hay que leer, y es el mayoritario (141 de 908 notas de una

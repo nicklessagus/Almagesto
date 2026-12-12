@@ -5470,3 +5470,17 @@ de `stars`/`thesis_links`/`methods`/`role`/`keywords`: 0 rehúsos, 0 bytes en `s
 frontmatter parseado), que es la forma que el retro-linkeo ya escribía desde #306. Un primer
 borrador rehusaba un `keywords` en bloque cuyo ítem entre comillas sigue en una línea que también
 empieza con `- `: el ítem es el `- ` a la sangría del primero.
+
+## #678 — `ads.json` y fetchers: sale `--limit`, un preludio, ausente ≠ corrupto (v1.415.79)
+
+Copia desechable de la Tesis (`2cd47430`, `scripts/` en v1.415.77, con los 35 `build/<slug>/ads.json`
+reales copiados encima), v1.415.77 contra v1.415.79: `lint.py` (27 146 líneas) y `contrast.py
+--validar` rc 0 → 0, **idénticos byte a byte**; `query_ads.py --dry-run`, `triage.py <slug>` y
+`triage.py <slug> --prioridad` sobre los 35 sujetos, idénticos; `make_notes` sobre los 35, misma salida
+y mismo diff de la bóveda salvo la `version` que estampa el registro. Con UN `ads.json` cortado
+(`tau_ceti`, primeros 5 000 bytes): antes los seis lectores medidos (`triage`, `query_ads --dry-run`,
+`make_notes`, `fetch_pdf`, `fetch_arxiv`, `check_retractions --slug`) morían con `JSONDecodeError` y
+traceback, rc 1 —en `check_retractions` el 1 es «detectó retractados»—; después, los cinco primeros
+salen con la negativa `⛔ build/tau_ceti/ads.json no se puede leer`, y `check_retractions`, con rc 2
+(«no pudo chequear»). Los barridos sobre `build/*/ads.json` de todos los sujetos (lint, `keywords` de
+`make_notes`, `page_count` de `replace_pdf`) siguen salteando el roto: quedan fuera de #678.

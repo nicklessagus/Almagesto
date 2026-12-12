@@ -1,7 +1,7 @@
 """Baja el PDF de todo paper relevante que siga sin PDF (resolver de ADS + cascada abierta), editor primero.
 
 Uso:
-    python scripts/fetch_pdf.py <slug> [--limit N] [--force]
+    python scripts/fetch_pdf.py <slug> [--force]
 
 Lee build/<slug>/ads.json y, para cada paper relevante SIN PDF en disco — los sin arxiv_id
 (revistas viejas / sin e-print) y también los CON arXiv cuya bajada falló en fetch_arxiv
@@ -414,33 +414,41 @@ def drop_filter(recs: list, slug: str) -> tuple[list, list]:
     return dentro, dropeados
 
 
+def load_targets(slug: str) -> tuple[str, list, Path] | None:
+    """The prelude both fetchers share (#678): `(label, core records minus the curation drops,
+    destdir)`, or `None` when there is no `ads.json` (the caller exits 1).
+
+    #629 (only the core) and AUD-137 (honour the drop) live here once: they were two copies, and
+    the twin is where a fix stops. A corrupt `ads.json` raises `cfg.UnreadableAds`."""
+    data = cfg.load_ads(slug)
+    if data is None:
+        cfg.print_seguro(f"No existe build/{slug}/ads.json. Corré primero query_ads.py {slug}")
+        return None
+    # #629 — sólo los core: un no-core entra por `extra_core` (decisión registrada), no por flag
+    recs = [r for r in data["records"] if r["relevant"]]
+    recs, dropeados = drop_filter(recs, slug)          # AUD-137
+    if dropeados:
+        cfg.print_seguro(f"  · {len(dropeados)} excluido(s) por decisión de curación vigente "
+                         f"(`triage --drop`/`--drop-core`): {', '.join(r['bibcode'] for r in dropeados[:5])}"
+                         + (" …" if len(dropeados) > 5 else ""))
+    destdir = cfg.PDFS / slug
+    destdir.mkdir(parents=True, exist_ok=True)
+    return data.get("star") or data.get("title") or slug, recs, destdir
+
+
 def main() -> int:
     cfg.stdout_tolerante()  # Tolera encoding no-UTF8 en argparse --help
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("slug")
-    ap.add_argument("--limit", type=int, default=0, help="máximo a intentar (0 = sin límite)")
     ap.add_argument("--force", action="store_true",
                     help="re-intentar incluso lo que ya tiene PDF en disco (p. ej. un PDF "
                          "truncado por un corte anterior — H-07: nada valida el contenido de lo "
                          "ya bajado, ésta es la vía de escape manual)")
     args = ap.parse_args()
 
-    adsfile = cfg.ROOT / "build" / args.slug / "ads.json"
-    if not adsfile.exists():
-        cfg.print_seguro(f"No existe {adsfile}. Corré primero query_ads.py {args.slug}")
+    if (targets := load_targets(args.slug)) is None:
         return 1
-    data = json.loads(adsfile.read_text(encoding="utf-8"))
-    recs = data["records"]
-    # #629 — sólo los core: un no-core entra por `extra_core` (decisión registrada), no por flag
-    recs = [r for r in recs if r["relevant"]]
-    recs, dropeados = drop_filter(recs, args.slug)          # AUD-137
-    if dropeados:
-        cfg.print_seguro(f"  · {len(dropeados)} excluido(s) por decisión de curación vigente "
-                         f"(`triage --drop`/`--drop-core`): {', '.join(r['bibcode'] for r in dropeados[:5])}"
-                         + (" …" if len(dropeados) > 5 else ""))
-
-    destdir = cfg.PDFS / args.slug
-    destdir.mkdir(parents=True, exist_ok=True)
+    label, recs, destdir = targets
 
     # objetivo: TODO paper relevante sin PDF en disco (#32) — los sin arXiv (su única vía es
     # este resolver) y los con arXiv cuya bajada falló en fetch_arxiv (antes quedaban invisibles:
@@ -466,30 +474,21 @@ def main() -> int:
             pendientes.remove(r)
             reusados += 1
     skipped = len(recs) - len(pendientes)
-    todo = pendientes[: args.limit] if args.limit else pendientes
-    # H-05: con --limit, `todo` es un SUBSET arbitrario de lo pendiente — lo que queda afuera no
-    # se intentó, no "falló". Antes `missing` (calculado sólo sobre `todo`) se escribía igual, y
-    # si daba vacío se BORRABA el residuo completo (medido: 4 papers, 1 bajado con --limit 1,
-    # residuo de los otros 3 borrado, cierre "sin conseguir 0"). El residuo es, por contrato
-    # (docstring del módulo), "el residuo COMPLETO del ingest" — con --limit no puede serlo, así
-    # que ni se escribe ni se borra: se deja el archivo tal como estaba.
-    limited = bool(args.limit) and len(todo) < len(pendientes)
     token = cfg.get_ads_token()
 
-    label = data.get("star") or data.get("title") or args.slug
     aceptados = cfg.acepta_preprint_bibcodes()
     # AUD-531 — `fetch_arxiv` NO intenta el eprint de un publicado sin `acepta_preprint` (#512):
     # ése no «falló», lo retuvo la política, y se cuenta aparte.
-    con_arx = [r for r in todo if r.get("arxiv_id")]
+    con_arx = [r for r in pendientes if r.get("arxiv_id")]
     n_ret = sum(1 for r in con_arx if not cfg.preprint_allowed(r["bibcode"], aceptados))
     n_arx = len(con_arx) - n_ret
-    cfg.print_seguro(f"{label}: {len(todo)} sin PDF → resolver de ADS (esources)"
+    cfg.print_seguro(f"{label}: {len(pendientes)} sin PDF → resolver de ADS (esources)"
                       + (f" ({n_arx} con arXiv cuya bajada falló)" if n_arx else "")
                       + (f" ({n_ret} con arXiv retenido: versión publicada sin `acepta_preprint`, "
                          f"#512)" if n_ret else ""))
     got = 0
     missing = []
-    for i, r in enumerate(todo, 1):
+    for i, r in enumerate(pendientes, 1):
         bib = r["bibcode"]
         dest = destdir / f"{safe_name(bib)}.pdf"
         # @inv INV-165
@@ -498,7 +497,7 @@ def main() -> int:
         salteado = not eprint_ok and any(t == "EPRINT_PDF" for t, _ in cands)
         if not eprint_ok:
             cands = [(t, u) for t, u in cands if t != "EPRINT_PDF"]
-        cfg.print_seguro(f"  [{i}/{len(todo)}] {bib}: "
+        cfg.print_seguro(f"  [{i}/{len(pendientes)}] {bib}: "
                           + (", ".join(t for t, _ in cands) if cands
                              else "sin fuentes PDF en el resolver")
                           + (" (EPRINT_PDF salteado: versión publicada sin `acepta_preprint`, #512)"
@@ -554,11 +553,7 @@ def main() -> int:
                      + (f" ({n_bloq} con copia libre que el host bloqueó)" if n_bloq else "") + ".")
     print_residue(args.slug, missing)
     miss = cfg.ROOT / "build" / args.slug / "missing_pdf.json"
-    if limited:
-        cfg.print_seguro(f"  ⚠ --limit activo: quedaron {len(pendientes) - len(todo)} paper(s) "
-                          "sin intentar — el residuo en missing_pdf.json NO se toca (no sería "
-                          "completo). Corré sin --limit para cerrar el residuo por verdad de disco.")
-    elif missing:
+    if missing:
         cfg.write_text_atomic(miss, json.dumps(missing, indent=2, ensure_ascii=False))
         cfg.print_seguro(f"Residuo en {miss} — cada entrada trae su `hint` (rama de la cascada "
                           "manual según el bibstem); detalle en `## Notas` del skill ingest-star. "

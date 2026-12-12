@@ -21,11 +21,10 @@
 #   - el techo NUNCA se sube. Si una función nueva lo necesita, su test está en el archivo equivocado.
 #   - la guarda contra subidas es `cfg.ratchet_raises` (`tests/test_ratchets.py`, INV-140, AUD-485).
 medido_en: "2026-09-11"
-techo: 24
+techo: 23
 conocidos:
   - bench_verify.py::flush
   - extract_fulltext.py::tesseract_version
-  - fetch_arxiv.py::drop_filter
   - fetch_ground_truth.py::unresolved_aliases
   - lib_blocks.py::flush
   - lib_blocks.py::inference_marks

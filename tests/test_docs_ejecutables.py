@@ -166,6 +166,8 @@ FLAGS_RETIRADOS = {
     "--out-dir": _RETIRADO_673,
     "--umbral": _RETIRADO_673,
     "--banda": _RETIRADO_673,
+    "--limit": "#678 — se eliminó de `fetch_pdf`/`fetch_arxiv`: una corrida parcial dejaba un "
+               "residuo que nada registraba como parcial (H-05).",
 }
 
 

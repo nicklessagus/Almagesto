@@ -1,7 +1,7 @@
 """Baja de export.arxiv.org el eprint de los papers relevantes SIN versión publicada o con `acepta_preprint`.
 
 Uso:
-    python scripts/fetch_arxiv.py <slug> [--limit N] [--force]
+    python scripts/fetch_arxiv.py <slug> [--force]
 
 Lee build/<slug>/ads.json y baja el PDF de cada paper relevante con arxiv_id a
 pdfs/<slug>/<bibcode>.pdf. Respeta el rate limit de arXiv: 1 request / 3 s.
@@ -45,7 +45,7 @@ safe_name = cfg.note_stem       # alias kept for callers/tests; ONE rule in lib_
 def write_pdf_atomic(dest, data: bytes) -> bool:
     """Same atomic writer as `fetch_pdf.write_pdf_atomic` (H-07/D-53), and it delegates so the
     two cannot drift (AUD-274): the body was a 12-line clone whose only diff was the print
-    prefix. Same reason `drop_filter` below delegates — these two fetchers are twins."""
+    prefix. Same reason the prelude is `fetch_pdf.load_targets` — these two fetchers are twins."""
     return fetch_pdf.write_pdf_atomic(dest, data)
 
 
@@ -89,41 +89,20 @@ def download_pdf(arxiv_id: str, dest) -> bool:
 
 
 
-def drop_filter(recs: list, slug: str) -> tuple[list, list]:
-    """Same guard as `fetch_pdf.drop_filter`, and it delegates so the two cannot drift (AUD-137).
-
-    The audit's second most expensive pattern is «the fix was applied to one site and not to its
-    twin»; these two fetchers are literally twins."""
-    return fetch_pdf.drop_filter(recs, slug)
-
-
 def main() -> int:
     cfg.stdout_tolerante()  # Tolera encoding no-UTF8 en argparse --help
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("slug")
-    ap.add_argument("--limit", type=int, default=0, help="máximo a bajar (0 = sin límite)")
     ap.add_argument("--force", action="store_true",
                     help="re-bajar incluso lo que ya tiene PDF en disco (p. ej. un PDF truncado "
                          "por un corte anterior — H-07: nada valida el contenido de lo ya "
                          "bajado, ésta es la vía de escape manual)")
     args = ap.parse_args()
 
-    adsfile = cfg.ROOT / "build" / args.slug / "ads.json"
-    if not adsfile.exists():
-        cfg.print_seguro(f"No existe {adsfile}. Corré primero query_ads.py {args.slug}")
+    # #629 (core only) + AUD-137 (honour the drop): ONE prelude shared with `fetch_pdf` (#678)
+    if (targets := fetch_pdf.load_targets(args.slug)) is None:
         return 1
-    data = json.loads(adsfile.read_text(encoding="utf-8"))
-    recs = data["records"]
-    # #629 — sólo los core: un no-core entra por `extra_core` (decisión registrada), no por flag
-    recs = [r for r in recs if r["relevant"]]
-    recs, dropeados = drop_filter(recs, args.slug)          # AUD-137
-    if dropeados:
-        cfg.print_seguro(f"  · {len(dropeados)} excluido(s) por decisión de curación vigente "
-                         f"(`triage --drop`/`--drop-core`): {', '.join(r['bibcode'] for r in dropeados[:5])}"
-                         + (" …" if len(dropeados) > 5 else ""))
-
-    destdir = cfg.PDFS / args.slug
-    destdir.mkdir(parents=True, exist_ok=True)
+    label, recs, destdir = targets
 
     # #512 — publisher-first: el eprint de un paper con versión PUBLICADA no se adopta en silencio.
     # Acá sólo baja lo que no tiene publicado (arXiv-only, tesis) o lo que el usuario aceptó con
@@ -134,10 +113,7 @@ def main() -> int:
     publicados = [r for r in recs
                   if r.get("arxiv_id") and not cfg.preprint_allowed(r["bibcode"], aceptados)]
     no_arxiv = [r for r in recs if not r.get("arxiv_id")]
-    if args.limit:
-        todo = todo[: args.limit]
 
-    label = data.get("star") or data.get("title") or args.slug
     cfg.print_seguro(f"{label}: {len(todo)} con arXiv a bajar, "
                       f"{len(no_arxiv)} sin arXiv (pre-arXiv / no e-print)"
                       + (f", {len(publicados)} con versión PUBLICADA → al editor primero "

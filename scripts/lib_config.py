@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.78"
+ALMAGESTO_VERSION = "1.415.79"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -451,6 +451,32 @@ def ads_parcial(data) -> str:
     if not isinstance(data, dict):
         return ""
     return str(data.get(ADS_PARCIAL_KEY) or "").strip()
+
+
+class UnreadableAds(RuntimeError):
+    """`build/<slug>/ads.json` exists but does not parse into a mapping (#678).  @inv INV-139"""
+
+
+def load_ads(slug: str) -> dict | None:
+    """The subject's `build/<slug>/ads.json`: `None` when there is no file, the mapping otherwise.
+
+    ⛔ #678 — ABSENT is not CORRUPT. Absent is a legitimate state (`build/` is scratch: each reader
+    decides what «no run» means for it); a file cut by a Ctrl-C halfway is not an empty corpus, so
+    it raises `UnreadableAds`, which `cli_exit` turns into a clean refusal. Eleven readers used to
+    build the path and `json.loads` by hand: the broken file reached them as a traceback, or —where
+    someone guarded it— as «nothing there».  @inv INV-139"""
+    f = ROOT / "build" / slug / "ads.json"
+    if not f.exists():
+        return None
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        why = "" if isinstance(data, dict) else f"es un {type(data).__name__}, no un objeto"
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        why = type(exc).__name__
+    if why:
+        raise UnreadableAds(f"`build/{slug}/ads.json` no se puede leer ({why}): no es un corpus "
+                            f"vacío, es un archivo roto. Re-corré `python scripts/query_ads.py {slug}`.")
+    return data
 
 
 def table_shape_issues(body: str) -> list:
@@ -3601,7 +3627,7 @@ def cli_exit(main_fn) -> None:
     as a traceback reads like a crash of the tool rather than like the guard it is.  @inv INV-139"""
     try:
         sys.exit(main_fn())
-    except UnreadableRegistro as exc:
+    except (UnreadableRegistro, UnreadableAds) as exc:
         sys.exit(f"⛔ {exc}")
 
 

@@ -51,7 +51,6 @@ antes de apoyarle una feature encima.
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 import sys
 import time
@@ -216,9 +215,7 @@ def slug_notes(slug: str) -> list:
     themes.yaml (off-ADS/mixto declara ahí su bibliografía). Sólo notas que existen en disco
     (make_notes acaba de crearlas en la cadena); el barrido completo cubre cualquier drift."""
     stems: list[str] = []
-    adsfile = cfg.ROOT / "build" / slug / "ads.json"
-    if adsfile.exists():
-        data = json.loads(adsfile.read_text(encoding="utf-8"))
+    if (data := cfg.load_ads(slug)) is not None:
         stems += [r["bibcode"] for r in data.get("records", [])
                   if r.get("relevant") and r.get("bibcode")]
     try:
@@ -280,7 +277,7 @@ def main() -> int:
     if args.slug:
         try:
             notes = slug_notes(args.slug)
-        except NothingToCheck as e:
+        except (NothingToCheck, cfg.UnreadableAds) as e:     # #678: broken ≠ «ran and clean»
             cfg.print_seguro(f"⛔ no pudo chequear (rc 2): {e}")
             return 2
         cfg.print_seguro(f"--slug {args.slug}: {len(notes)} nota(s) del ingest (el barrido completo de la "

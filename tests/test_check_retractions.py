@@ -504,6 +504,16 @@ def test_main_slug_sin_fuentes_es_exit_2(toy_vault, monkeypatch, capsys):
     assert "nada que chequear" in capsys.readouterr().out
 
 
+def test_678_ads_json_roto_es_exit_2_no_el_1_de_retractados(toy_vault, monkeypatch, capsys):
+    """#678 — un `ads.json` cortado no es «corrió y limpio» ni «detectó retractados»: es «no pudo
+    chequear» (rc 2), con el archivo nombrado. Antes llegaba como `JSONDecodeError`.  @inv INV-139"""
+    d = cfg.ROOT / "build" / "roto"
+    d.mkdir(parents=True)
+    (d / "ads.json").write_text('{"records": [', encoding="utf-8")
+    assert run_main(monkeypatch, ["--slug", "roto"]) == 2
+    assert "build/roto/ads.json" in capsys.readouterr().out
+
+
 def test_slug_notes_no_mata_el_proceso(toy_vault):
     """`slug_notes` es una función de librería: informa con una excepción propia y deja que
     `main()` decida el código de salida (antes hacía `sys.exit`, que fija el 1 desde adentro)."""

@@ -313,31 +313,21 @@ def test_main_residuo_en_missing_pdf(toy_vault, monkeypatch):
     assert miss[0]["hint"] and miss[1]["hint"]
 
 
-RECORDS_LIMIT = [
-    {"bibcode": f"202{i}xxxA...1..{i}A", "title": f"paper {i}", "relevant": True,
-     "arxiv_id": None, "doi": f"10.1/{i}", "bibstem": "ApJ", "year": "2020"}
-    for i in range(4)
-]
+RECORDS_UNO = [{"bibcode": "2020xxxA...1..0A", "title": "paper 0", "relevant": True,
+                "arxiv_id": None, "doi": "10.1/0", "bibstem": "ApJ", "year": "2020"}]
 
 
-def test_main_limit_no_borra_el_residuo_completo(toy_vault, monkeypatch):
-    """4 papers relevantes sin PDF; `--limit 1` sólo intenta el primero (y lo consigue). Antes:
-    como `missing` (calculado SOLO sobre lo intentado) daba vacío, el código borraba
-    `missing_pdf.json` entero — perdiendo el residuo de fetch_arxiv sobre los otros 3 papers que
-    ni se miraron esta corrida. Medido en el hallazgo: "4 papers, 1 bajado, residuo borrado,
-    cierre sin conseguir 0" — un residuo que el docstring llama "COMPLETO del ingest" deja de
-    serlo bajo --limit, así que no debería tocarse."""
-    d = ads_json(toy_vault.ROOT, "test_star", RECORDS_LIMIT)
-    residuo_previo = [{"bibcode": r["bibcode"], "title": r["title"], "doi": r["doi"]}
-                      for r in RECORDS_LIMIT[1:]]      # lo que fetch_arxiv habría dejado
-    (d / "missing_pdf.json").write_text(json.dumps(residuo_previo), encoding="utf-8")
-    monkeypatch.setattr(fp, "esource_records", lambda bib, tok:
-                        [{"link_type": "ESOURCE|ADS_PDF", "url": f"https://articles.adsabs.harvard.edu/pdf/{bib}"}])
-    monkeypatch.setattr(fp, "download_pdf", lambda url, tok: b"%PDF-fake")
-    assert run_main(monkeypatch, ["test_star", "--limit", "1"]) == 0
-    assert (d / "missing_pdf.json").exists(), (
-        "el residuo de los 3 papers sin intentar se borró: --limit no debería tocar un residuo "
-        "que no puede ser completo")
+def test_678_sin_limit_y_el_ads_json_corrupto_se_declara(toy_vault, monkeypatch):
+    """#678 — sin `--limit`: una corrida parcial dejaba un residuo que nada registraba (H-05), así
+    que toda corrida es completa. Y el `ads.json` roto sale como la guarda declarada
+    (`cfg.UnreadableAds`, que `cli_exit` traduce), no como un `JSONDecodeError`.  @inv INV-139"""
+    ads_json(toy_vault.ROOT, "test_star", RECORDS)
+    with pytest.raises(SystemExit) as exc:
+        run_main(monkeypatch, ["test_star", "--limit", "1"])
+    assert exc.value.code == 2                          # argparse: flag desconocido
+    (toy_vault.ROOT / "build" / "test_star" / "ads.json").write_text('{"records": [', "utf-8")
+    with pytest.raises(cfg.UnreadableAds):
+        run_main(monkeypatch, ["test_star"])
 
 
 def test_main_residuo_hint_por_bibstem(toy_vault, monkeypatch, capsys):
@@ -418,14 +408,14 @@ def _interceptor_write_bytes(dest_name: str):
 def test_fetch_pdf_no_deja_pdf_truncado_en_el_destino(toy_vault, monkeypatch):
     """Mismo defecto que en `fetch_arxiv.py` (ver `test_fetch_arxiv.py`), del lado de
     `fetch_pdf.py` (la otra vía de bajada, vía resolver de ADS)."""
-    d = ads_json(toy_vault.ROOT, "test_star", RECORDS_LIMIT[:1])
+    d = ads_json(toy_vault.ROOT, "test_star", RECORDS_UNO)
     monkeypatch.setattr(fp, "esource_records", lambda bib, tok:
                         [{"link_type": "ESOURCE|ADS_PDF",
                           "url": f"https://articles.adsabs.harvard.edu/pdf/{bib}"}])
     monkeypatch.setattr(fp, "download_pdf", lambda url, tok: b"%PDF-contenido-completo-del-paper")
     destdir = toy_vault.PDFS / "test_star"
     destdir.mkdir(parents=True, exist_ok=True)
-    dest = destdir / f"{fp.safe_name(RECORDS_LIMIT[0]['bibcode'])}.pdf"
+    dest = destdir / f"{fp.safe_name(RECORDS_UNO[0]['bibcode'])}.pdf"
     monkeypatch.setattr(Path, "write_bytes", _interceptor_write_bytes(dest.name))
     try:
         run_main(monkeypatch, ["test_star"])
