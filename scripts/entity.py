@@ -395,7 +395,7 @@ def _rewrite_subject_layers(viejo: str, nuevo: str, *, theme: bool) -> tuple[lis
                  (re.compile(rf"(config/registro/){v}(\.yaml)"), rf"\g<1>{nuevo}\g<2>")]
     if theme:
         body_reps += [(re.compile(rf"(?m)^(## Vista — ){v}(?=[ \t(]|$)"), rf"\g<1>{nuevo}"),   # #506/#176
-                      (re.compile(rf"(_(?:No leído desde|Reclamado por) `){v}`"), rf"\g<1>{nuevo}`")]
+                      (re.compile(rf"(_Reclamado por `){v}`"), rf"\g<1>{nuevo}`")]
     notas, sin_tocar = [], []
     for f in cfg.note_paths(cfg.WIKI, "**/*.md"):
         # #601 — `log.md` is append-only history: the slug's paths and data in a dated entry stay

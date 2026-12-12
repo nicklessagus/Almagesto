@@ -4706,11 +4706,16 @@ def test_restamp_lente_backfillea_la_SEGUNDA_lente_en_su_subseccion(toy_vault, c
 # ── #398 · la plantilla del stub bajo un sujeto declarado `no_vista` ─────────────────────────────
 
 
-def test_is_view_status_line_reconoce_las_dos_lineas_de_estado_y_nada_mas(toy_vault):
-    """#398/#581 — el cosechador pisa sólo la línea de estado, en sus dos formas (reclamo sin leer
-    y `no_vista` con su motivo); la prosa redactada no se pisa sin `--force`.  @inv INV-152"""
+def test_is_view_status_line_reconoce_la_linea_de_estado_y_nada_mas(toy_vault):
+    """#398/#581 — el cosechador pisa sólo la línea de estado; la prosa redactada no se pisa sin
+    `--force`. #681 (decisión 5): la línea es UNA —el motivo de `no_vista` vive en el frontmatter—,
+    así que `vista_block` no tiene rama de motivo y «No leído desde…» ya no se reconoce.
+    @inv INV-152"""
+    import inspect
     assert mn.is_view_status_line("# p\n\n" + mn.vista_block("ica"), "ica")
-    assert mn.is_view_status_line("# p\n\n" + mn.vista_block("ica", motivo="otro motivo"), "ica")
+    assert list(inspect.signature(mn.vista_block).parameters) == ["sujeto"]
+    viejo = "# p\n\n## Vista — ica\n\n_No leído desde `ica` (2026-08-30): por título._\n"
+    assert not mn.is_view_status_line(viejo, "ica"), "la línea sin escritor no es del estampador"
     assert not mn.is_view_status_line("# p\n\n## Vista — ica\n\nprosa real\n", "ica")
     assert not mn.is_view_status_line("# p\n", "ica"), "sin sección no hay stub"
 

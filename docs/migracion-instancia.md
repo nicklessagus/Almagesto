@@ -123,6 +123,26 @@ existe), así que no hay salida equivocada en silencio, pero tu receta deja de c
 **Chequeo.** `python scripts/contrast.py --validar` → el mismo rc y la misma salida que tu último
 `--validar-todo`.
 
+## 2ad · v1.415.74–79 (#673, #678) — flags que salieron
+
+**Hábito.** Salieron siete flags; el viejo muere con `unrecognized arguments`, así que no hay salida
+equivocada en silencio, pero tu receta deja de correr:
+
+| salió | reemplazo |
+|---|---|
+| `reverify_subset.py --umbral` / `--banda` | ninguno: reportaban una partición que `--reanclar`, la ronda acotada y `verify_fanout` no aplican; el umbral es el default de `lib_blocks.match_rows_to_pairs` |
+| `discover.py --min-citadores` | ninguno: el corte del anclaje no quedaba en el registro (#210); queda fijo en 2 |
+| `extraction_prompt.py --out-dir` | ninguno: la extracción va siempre a `vault/raw/extraccion/<slug>/` (no se regenera, #311) |
+| `citation_index.py --out` | ninguno: nadie leía un índice construido en otro lado |
+| `write_verif_sidecar.py --restamp-section --todo` | `--restamp-section` sin nota: barre la bóveda |
+| `--limit` de `fetch_pdf.py` y `fetch_arxiv.py` | ninguno: la corrida parcial dejaba un residuo que nada registraba (H-05); toda corrida es completa y la cadena es idempotente |
+
+**Artefacto.** Nada que migrar. Una extracción que hayas desviado con `--out-dir` fuera de
+`vault/raw/extraccion/<slug>/` no la ve ningún lector: movela ahí.
+
+**Chequeo.** `python scripts/write_verif_sidecar.py --restamp-section --dry-run` → lo mismo que tu
+último `--restamp-section --todo --dry-run`.
+
 ## 3 · Cierre
 
 ```bash

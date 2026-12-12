@@ -422,15 +422,16 @@ vigente»*), subida acá a la ronda **obligatoria**.
   **nada más**: `re_anclaje` lleva `ancla_vieja` y `veredicto`, **la historia**, que no se manda.
   `--fixes` es el dir que aplicó `apply_fixes`: el par que un fix reescribió va aunque fuera
   `soportada` (#646).
+- **Pocos pares de una fuente con muchos: `--anclas a1,a2` (#597)** (un ancla que la nota no
+  tiene rehúsa); el resto se re-ancla (`· ronda parcial`, #617).
 - **Y esa historia la CONSUME el escritor, no vos (#366/#407):** `write_verif_sidecar` empareja
   cada par del cuerpo con su fila previa (ancla exacta, después cobertura del extracto, nunca
   cruzando `bibcode`) y encadena el veredicto (`contradice→corregida`); con `--fixes <dir>` no arrastra
-  el par que un fix reescribió sin juzgarlo (#661). Sin eso, un `contradice`
-  resuelto corrigiendo la afirmación cambia el ancla por definición, el viejo queda huérfano y el
-  bloque publica **0 contradicen** sobre una nota que afirmó lo contrario de su fuente — medido: 1
-  en 10 rondas, 62 huérfanos. **Con 0 a re-verificar no hay ronda: el comando es
-  `write_verif_sidecar.py <nota> --reanclar --fixes <dir>` (#480)** — conserva la fecha (nada se
-  verificó, #395) y **rehúsa** si algún par va a re-verificar.
+  el par que un fix reescribió sin juzgarlo (#661). Sin eso, un `contradice` resuelto corrigiendo
+  la afirmación cambia el ancla por definición, el viejo queda huérfano y el bloque publica **0
+  contradicen** sobre una nota que afirmó lo contrario de su fuente. **Con 0 a re-verificar no hay
+  ronda: el comando es `write_verif_sidecar.py <nota> --reanclar --fixes <dir>` (#480)** —
+  conserva la fecha (nada se verificó, #395) y **rehúsa** si algún par va a re-verificar.
 - **Dirigir la pregunta, no la respuesta.** Si hace falta orientar la atención, se orienta al lugar
   donde mirar, nunca al veredicto esperado. Legítimo: *«prestá atención a qué método atribuye la
   fuente a cada valor de la Tabla 2»*. Prohibido: *«la nota dice que son estimados de calibración,

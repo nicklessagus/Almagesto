@@ -347,7 +347,7 @@ sección `### Lente — <énfasis>` **dentro** de la `## Vista` del sujeto (AUD-
 `<bibcode>__<lente>.json` (#371)**: al canónico pisaba un artefacto no regenerable (#311).
 
 **La sección de una vista sin leer es una línea de estado, no un prompt (#398):** *«reclamado, sin
-leer»* o *«no leído desde X (fecha): motivo»*.
+leer»*.
 
 **`vistas[]` la escribe sólo la lectura, nunca el retro-link.** `stars`/`thesis_links`/`methods`
 son **reclamos** (add-only sin leer); `vistas[]`, **lecturas**. Un reclamo sin vista es backlog y se

@@ -2083,8 +2083,7 @@ def test_641_lo_que_predica_sobre_la_NOTA_no_es_un_par():
     import lib_config as cfg
     import lib_quotes
     m0, m1 = lib_quotes.SALVEDAD_MARCAS
-    for estado in ("_No leído desde `ica` (2026-08-30): leído bajo [[ica-ruido]]._",
-                   "_Reclamado por `ica`; sin leer desde este sujeto._"):
+    for estado in ("_Reclamado por `ica`; sin leer desde este sujeto._",):
         texto = ("---\ntags: [paper]\nbibcode: 2019Own\n---\n\n# p\n\n"
                  f"## Vista — ica\n\n{estado}\n\n## Vista — ica-ruido\n\n"
                  "**Aporte:** ⚙ verificada no es salvedad acá\n\n"

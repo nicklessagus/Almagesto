@@ -140,6 +140,11 @@ no verde. Detalle y ratchets en `tests/README.md`; el resumen operativo:
    hila hasta cada escritor, o rehúsa con `cfg.refuse_dry_run` (exit 2) — nunca lo ignora. La red
    es un test por script que corre el modo con el flag y compara `conftest.tree_digest` antes y
    después; los portadores (todo `add_argument("--dry-run"`) están firmados en `portadores.yaml`.
+   ⛔ **Y en general, un flag que el modo no lee REHÚSA, nunca se ignora (INV-169, #666/#676/#682):**
+   los modos excluyentes van en `add_mutually_exclusive_group`; un modificador o un posicional dado
+   fuera del modo que lo lee pasa por `cfg.refuse_unhonored` con sus pares `(flag, dado, modo,
+   honrado)` (exit 2, nombrando el flag). Un flag con default se declara **sin** default en el
+   parser y se resuelve después del rehúso: con el default puesto nunca parece dado.
 7. **Idioma** — `pytest tests/test_idioma_codigo.py` (ver arriba).
 8. **Condicional que no decide nada** — `tests/test_codigo_muerto.py` (#319): el ternario cuyas dos
    ramas valen lo mismo es una regla escrita a medias y **ningún otro gate la ve** (no cambia

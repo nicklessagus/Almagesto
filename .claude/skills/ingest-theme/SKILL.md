@@ -78,9 +78,10 @@ Progreso del ingest del tema <tema>:
      **Leé el desglose del no-core (#289) antes de tocar nada:** distingue *sin la faceta propia*
      (la faceta está bien / apretala más) de *pasa la faceta y ninguna puerta abre* (la faceta
      acertó y el problema es la puerta) — piden acciones **opuestas** y antes se mostraban
-     idénticas. Medido: 261 contra 32, con los dos papers que el tema existía para capturar entre
-     los 32; aflojar la faceta —el movimiento que sugería la pantalla— deja entrar los otros 261.
-     El bloque *«no-core que PASAN la faceta»* es de donde sale `extra_core`.
+     idénticas. El bloque *«no-core que PASAN la faceta»* es de donde sale `extra_core`.
+     **La regla del tema corre sobre el corpus COMPLETO (#455)** —2ª pasada por fecha (#79) y
+     chaining incluidos—, antes de la exclusión declarada (#112): `relevant: True` con `puertas: []`
+     es imposible y `query_ads` lo reporta (`⛔ core SIN ninguna puerta`).
      **Y si el tema es de otra disciplina, mirá el `search_fq` (#295).** Es la mitad **más
      restrictiva** del filtro (acota server-side, antes de traer nada) y sale del **objetivo** salvo
      que el tema declare el suyo: en una bóveda astro, un tema de estadística o signal processing se

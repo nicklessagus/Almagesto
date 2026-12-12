@@ -980,16 +980,14 @@ def _cola_declarada(fm: dict, stem: str, sujetos: set) -> bool:
 def is_view_status_line(text: str, sujeto: str) -> bool:
     """Is the `## Vista — <subject>` section the stub's STATUS LINE (#398/#581)?
 
-    The harvester overwrites only that line, in its two forms (the claim not yet read and the
-    `no_vista` one, recognised by its opening — the only part the stamper writes); written prose
-    is not overwritten without `--force`."""
+    The harvester overwrites only that line, exactly as `vista_block` writes it; written prose is
+    not overwritten without `--force`."""
     import harvest_views as hv          # import local: `harvest_views` importa este módulo
     span = hv.section_span(text, f"## Vista — {sujeto}")
     if span is None:
         return False
     actual = hv._norm(text[span[0]:span[1]])
-    return actual == hv._norm(vista_block(sujeto)) or actual.startswith(
-        hv._norm(f"## Vista — {sujeto}\n\n_No leído desde"))
+    return actual == hv._norm(vista_block(sujeto))
 
 
 def clean_catalog_markup_notes() -> int:
@@ -1621,7 +1619,7 @@ def objective_lens() -> tuple[list, str]:
         return [], ""
 
 
-def vista_block(sujeto: str, motivo: str = "", fecha: str = "") -> str:
+def vista_block(sujeto: str) -> str:
     """The `## Vista — <subject>` section of a stub: ONE STATUS LINE, never a prompt (#398).
 
     Until 1.211.0 this stamped the extractor's instructions into the body of **every** paper note,
@@ -1631,19 +1629,14 @@ def vista_block(sujeto: str, motivo: str = "", fecha: str = "") -> str:
     `extra_core`— the note showed the reader a request as if it were content, under a heading the
     note itself presents as «an LLM's synthesis» (#247).
 
-    Two lines, and which one is a fact about the note, not a style: the claim not yet read, and the
-    claim declared unread with its reason. What used to be reconstructed by reading the `log`
-    —«downloaded, catalogued, not read from this subject, and why»— the note now says in one line.
+    One line: the claim not yet read. The reason a subject declares it will not read the paper lives
+    in `no_vista` of the frontmatter (#268); a second copy in the body had no writer (#681).
 
     ⛔ The `vistas[]` entry is untouched either way: the frontmatter has to keep saying the subject
     claims the paper (#256). Star or theme, the line is the same.
 
     @inv INV-152
     """
-    if str(motivo or "").strip():
-        cuando = f" ({fecha})" if str(fecha or "").strip() else ""
-        return (f"## Vista — {sujeto}\n\n_No leído desde `{sujeto}`{cuando}: "
-                f"{str(motivo).strip()}._\n")
     return f"## Vista — {sujeto}\n\n_Reclamado por `{sujeto}`; sin leer desde este sujeto._\n"
 
 

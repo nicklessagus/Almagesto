@@ -715,8 +715,8 @@ def write_view_section(dest: Path, sujeto: str, cuerpo: str, *,
     else:
         ini, fin = span
         actual = text[ini:fin]
-        # #581 — the status line is overwritable in both forms, including the `no_vista` one
-        # («_No leído desde…_»), which the reading being written now makes false.
+        # #581 — the status line (`mn.vista_block`) is overwritable: the reading being written now
+        # makes it false.
         if not force and not mn.is_view_status_line(text, sujeto):
             # AUD-200: esto se contaba como «sin cambios». Es una NEGATIVA —la sección ya tiene
             # prosa redactada, cuyas anclas cuelgan del texto exacto— y el operador tiene que

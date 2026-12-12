@@ -615,8 +615,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   #308).
 - `reclamo_sin_vista` — **La vista sin leer dice su ESTADO** (#398, INV-152): hasta 1.211.0 el stub estampaba las
   instrucciones al extractor en el cuerpo de toda nota de paper; hoy lleva **una línea de estado**
-  —`_Reclamado por \`X\`; sin leer desde este sujeto._`, o `_No leído desde \`X\` (fecha):
-  <motivo>._` con `no_vista`— y el cosechador sólo pisa esa línea. La plantilla vieja ya no tiene
+  —`_Reclamado por \`X\`; sin leer desde este sujeto._`; el motivo de un `no_vista` vive en el
+  frontmatter (#681)— y el cosechador sólo pisa esa línea. La plantilla vieja ya no tiene
   categoría (#669: 0 en la única bóveda activa, ningún escritor la produce).
   ⛔ **Y `vistas: []` ya no apaga el chequeo de reclamos** (#398): la rama corría bajo `if vistas:`,
   así que la nota que quedaba con la lista vacía —el estado que deja el operador que saca la entrada
@@ -822,7 +822,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   es donde vive el reclamo pendiente; `no_vista` **no borra** la entrada de `vistas[]` — declara por
   qué no se leyó. ⛔ **La vista FECHADA y el `no_vista` del mismo sujeto son un error de forma**
   (#581): `load_no_vista` rehúsa y cae en *frontmatter inválido* (bloqueante). El cosechador saca
-  el `no_vista` del sujeto al estampar su lectura —y pisa su línea *«No leído desde…»*—, así que
+  el `no_vista` del sujeto al estampar su lectura —y pisa su línea de estado—, así que
   sólo lo produce una edición a mano.
 - `no_vista_lectura_ausente` — **`no_vista` que invoca una lectura que no existe** (#581, `no_vista_lectura_ausente`, backlog,
   heurística): el motivo de `no_vista[X]` nombra la vista de otro sujeto Y que la nota conoce

@@ -5127,3 +5127,20 @@ portadores:
       - modulo: scripts/sweep_external.py
         estado: fuera-de-alcance
         motivo: "Escribe `_red.yaml` por `write_text_atomic` (guardado en `_publicar`) y no corre dentro del alcance."
+  - issue: 681
+    regla: >-
+      La sección de una vista sin leer lleva UNA línea de estado, «reclamado, sin leer», y la
+      escribe sólo `vista_block` (INV-152, decisión 5): el motivo de un sujeto que no la lee vive en
+      `no_vista` del frontmatter, y una segunda línea en el cuerpo no tiene escritor ni reconocedor.
+    funcion: make_notes.vista_block
+    patron: 'No leído desde|Reclamado por'
+    consumidores:
+      - modulo: scripts/lib_blocks.py
+        estado: fuera-de-alcance
+        motivo: "Lector: `_VIEW_STATUS_RE` reconoce la apertura que escribe `vista_block` para no hacerla par (#641); no estampa la línea."
+      - modulo: scripts/entity.py
+        estado: fuera-de-alcance
+        motivo: "Renombre: reescribe el sujeto dentro de la línea que ya escribió `vista_block`; no la estampa."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "Sólo la descripción de `reclamo_sin_vista` («Reclamado por un sujeto…»), prosa del reporte."

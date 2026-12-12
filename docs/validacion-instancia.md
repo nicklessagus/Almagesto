@@ -81,3 +81,12 @@ una receta de un skill o el comando que imprime el lint termina en rc 2.
 Guía: §0 (merge). Correr `python scripts/lint.py` y comparar contra la corrida previa al merge:
 esperado **reporte idéntico** salvo la versión (medido en una copia de `df989d78`: la bóveda no tiene
 `first_author` en orden natural con nombre de pila). Devolver si cambia alguna categoría.
+## §#681 — la línea «No leído desde…» sale con su reconocedor; doc mudada completa (v1.415.90)
+
+Guía: §0 (merge) y §2ad de `migracion-instancia.md` (siete flags que salieron en v1.415.74–79).
+Precondición: `grep -rl "No leído desde" vault/wiki/papers` = 0 (cumplida en `199f7ad2`). Correr
+`python scripts/lint.py`, `python scripts/lint.py --cierre` y `python scripts/contrast.py --validar`:
+esperado **el mismo rc y el mismo reporte** que antes del merge, salvo versión/fecha (medido en una
+copia de `199f7ad2`). Devolver si sube *Pares de verificación vencidos* o si el cosechador dice
+«ya tiene prosa redactada» sobre una vista que sólo tenía la línea de estado: es una línea
+«No leído desde…» que la limpieza no alcanzó.

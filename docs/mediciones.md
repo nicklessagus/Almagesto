@@ -5620,3 +5620,20 @@ saliendo. El patrón ampliado de #612 (`split\(","\)\[0\]`) levantó un segundo 
 Tesis (copia de `df989d78`, PDFs del checkout): lint con los `scripts/` de 1471cdb contra los de
 v1.415.89, reporte idéntico salvo la versión (0 `first_author` en orden natural con nombre de pila);
 `bib_meta` sin población allá (0 `.bib` bajo `vault/`).
+
+## #681 — lo mudado llega completo y lo decidido se aplica entero (v1.415.90)
+
+Decisión 5 (a): `vista_block` perdió la rama `motivo`/`fecha`, que ningún llamador pasaba (sólo
+dos tests), y con ella los tres reconocedores de «_No leído desde…_» (`is_view_status_line`,
+`lib_blocks._VIEW_STATUS_RE`, el renombre de `entity.py`). Test rojo antes del fix:
+`assert ['sujeto', 'motivo', 'fecha'] == ['sujeto']`. `mutar --trazabilidad --solo INV-152`: 1
+fila, 0 con atribución falsa. Si una bóveda conserva esas líneas, cada una pasa a ser **par de
+verificación** (el PDF no la respalda) y el cosechador deja de pisarla sin `--force`: sobre las 47
+notas de la Tesis previas a su limpieza (`199f7ad2^`), **46 pares** nuevos. La Tesis las reemplazó
+por la línea estándar antes del merge (`199f7ad2`: 0 notas con «No leído desde»).
+Tesis (copia de `199f7ad2`, PDFs del checkout): `lint.py`, `lint.py --cierre` y `contrast.py
+--validar` con los `scripts/` de 5569685 contra los de v1.415.90 dan **el mismo rc y reporte
+idéntico** salvo la versión (10 578 / 10 579 / 10 844 líneas; rc 0 / 1 / 0, el 1 de `--cierre`
+es previo). El resto de #681 es doc: #455 a `ingest-theme`, `--anclas` a `verify-citations`,
+la regla general de INV-169 a `desarrollo.md`, INV-13/INV-64 cuentan tres formas (`bearing`
+salió sin guarda, decisión 7) y §2ad de la guía de migración con los siete flags de #673/#678.

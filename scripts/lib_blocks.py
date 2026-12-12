@@ -767,7 +767,7 @@ _NO_CLAIM_RE = re.compile(r"\*\*[^*\n]+:\*\*$|- \*\*[^*\n]+:\*\* " + re.escape(c
 
 #: #641 — the status line of a view nobody read (`make_notes.vista_block`, #398): it says what the
 #: NOTE lacks, not what the paper says. Recognised by its opening, the only part the stamper writes.
-_VIEW_STATUS_RE = re.compile(r"_(?:No leído desde|Reclamado por) `")
+_VIEW_STATUS_RE = re.compile(r"_Reclamado por `")
 
 
 def in_caveats(body: str):
