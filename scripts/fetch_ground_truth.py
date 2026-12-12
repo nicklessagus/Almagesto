@@ -248,6 +248,14 @@ def fetch_host(host: str, tab=None) -> dict:
     # "la autoridad no tiene el dato", que es la información real.
     out = {"name": host, **{campo: None for campo in cfg.AUTORIDAD_CAMPO}}
     otras: dict = {}          # D-2: valores de la autoridad NO declarada, que no se adoptan
+
+    def adopt(campo: str, fuente: str, valor) -> None:
+        """#697 — who fills each field is `cfg.AUTORIDAD_CAMPO` (D-1), read here, not re-written:
+        the declared authority's value is adopted; any other one goes to `_otras_autoridades`."""
+        if cfg.AUTORIDAD_CAMPO.get(campo) == fuente:
+            out[campo] = valor
+        elif valor not in (None, ""):
+            otras.setdefault(campo, {})[fuente] = valor
     # NEA host columns (vienen en pscomppars)
     try:
         if tab is None:
@@ -256,18 +264,16 @@ def fetch_host(host: str, tab=None) -> dict:
             r = tab[0]
             # `spectral_type` NO se toma de NEA (D-1: su autoridad declarada es SIMBAD). Si NEA
             # lo trae, se guarda aparte como discrepancia potencial en vez de tirarse (D-2).
-            if (sp_nea := _val(r, "st_spectype")) not in (None, ""):
-                otras["spectral_type"] = {"nea": sp_nea}
             cotas: dict = {}                    # #638
-            out.update({
-                "teff_K": _val(r, "st_teff", cotas),
-                "mass_msun": _val(r, "st_mass", cotas),
-                "st_rotp_days": _val(r, "st_rotp", cotas),
-                "dist_pc": _val(r, "sy_dist"),
-                "Vmag": _val(r, "sy_vmag"),
-                "ra_deg": _val(r, "ra"),
-                "dec_deg": _val(r, "dec"),
-            })
+            for campo, valor in (("spectral_type", _val(r, "st_spectype")),
+                                 ("teff_K", _val(r, "st_teff", cotas)),
+                                 ("mass_msun", _val(r, "st_mass", cotas)),
+                                 ("st_rotp_days", _val(r, "st_rotp", cotas)),
+                                 ("dist_pc", _val(r, "sy_dist")),
+                                 ("Vmag", _val(r, "sy_vmag")),
+                                 ("ra_deg", _val(r, "ra")),
+                                 ("dec_deg", _val(r, "dec"))):
+                adopt(campo, "nea", valor)
             if cotas:
                 out["cotas"] = cotas
     except Exception as e:
@@ -298,7 +304,7 @@ def fetch_host(host: str, tab=None) -> dict:
                 # sin el `out.get(...) in (None, "")` de antes: SIMBAD es la autoridad declarada
                 # para este campo, así que su valor MANDA — no rellena el hueco que NEA dejó.
                 if k in res.colnames:
-                    out["spectral_type"] = _val(r, k)
+                    adopt("spectral_type", "simbad", _val(r, k))
                     break
     except Exception as e:
         out.setdefault(AUTORIDAD_CAIDA, []).append("simbad")

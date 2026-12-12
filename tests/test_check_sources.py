@@ -259,7 +259,7 @@ def test_bib_entries_parsea_llaves_comillas_y_and():
     # #690 — the surname comes from `cfg.author_surname`: the local split took the trailing initial
     assert cs.bib_meta({"author": "Hyvarinen A. and Oja E."})["family"] == "Hyvarinen"
     assert "Jerome" in es[0]["author"] and "\\" not in es[0]["author"], "acentos TeX plegados"
-    assert cs._untex('Hyv{\\"a}rinen and Oja') == "Hyvarinen and Oja"
+    assert cfg.fold_tex('Hyv{\\"a}rinen and Oja') == "Hyvarinen and Oja"
 
 
 def test_bib_match_por_doi_archivo_o_titulo_nunca_por_autor(tmp_path):
@@ -452,3 +452,19 @@ def test_firmar_dice_CUAL_de_los_tres_estados_encontro(toy_vault, capsys):
     out = capsys.readouterr().out
     assert "NO cubre el hallazgo de hoy" in out and "no agregues una segunda" in out
     assert "metadata_revisada:" in out, "y sí propone el reemplazo"
+
+
+def test_697_el_bib_del_usuario_se_parsea_con_bibtex_fields(tmp_path):
+    # @inv INV-154
+    """#697 (#418) — `bib_entries` tenía su propio regex de campo (un solo nivel de llaves): con
+    `title = {{A, {B}} C}` el título salía vacío y el match por título se apagaba. Y la función
+    compartida leía el `"` de un umlaut TeX (`{\\"a}`) como comilla de apertura: el campo se tragaba
+    al resto de la entrada."""
+    p = tmp_path / "b.bib"
+    p.write_text('@article{k,\n  title = {{A, {B}} C},\n  author = {Hyv{\\"a}rinen, A. and Oja, E.},\n'
+                 '  year = {2001},\n}\n', encoding="utf-8")
+    e = cs.bib_entries(p)[0]
+    assert e["title"] == "A, B C"
+    assert e["author"] == "Hyvarinen, A. and Oja, E." and e["year"] == "2001"
+    assert cfg.bibtex_fields('@a{k, author = {{Hyv{\\"a}rinen}, A.}, year = 2001,\n}') == {
+        "author": '{Hyv{\\"a}rinen}, A.', "year": "2001"}

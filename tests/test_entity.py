@@ -702,3 +702,14 @@ def test_695_delete_y_el_cierre_resuelven_el_reclamo_por_ALIAS_caja_y_concept(to
     assert "2021tema" in entity.notas_del_slug("pca")
     assert run(["delete", "pca", "--yes"]) == 0
     assert cfg.split_fm((cfg.PAPERS / "2021tema.md").read_text(encoding="utf-8"))["thesis_links"] == ["ica"]
+def test_697_rename_reescribe_el_slug_de_la_ficha_aunque_vaya_entre_comillas(toy_vault):
+    # @inv INV-154
+    """#697 (#436) — el `slug:` de la ficha se reescribía con una regex sobre el texto entero: con
+    comillas o un comentario al final no matcheaba y el renombre quedaba a medias. El escritor de una
+    clave del frontmatter es `set_fm_scalar`."""
+    slug, nombre = poblar()
+    f = cfg.STARS / f"{slug}.md"
+    f.write_text(f.read_text(encoding="utf-8").replace(f"slug: {slug}", f'slug: "{slug}"  # canónico'),
+                 encoding="utf-8")
+    assert run(["rename", slug, "nuevo_slug", "--yes"]) == 0
+    assert cfg.split_fm((cfg.STARS / "nuevo_slug.md").read_text(encoding="utf-8"))["slug"] == "nuevo_slug"

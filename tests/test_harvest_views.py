@@ -2698,3 +2698,18 @@ def test_675_la_extraccion_SIN_bibcode_se_declara_y_no_se_adivina_por_el_nombre(
     assert [m for _b, m in r["sin_bloque"] if "no declara `bibcode`" in m], r["sin_bloque"]
     assert hv.propose_pdf_leido("test_star") == []
     assert "no declara `bibcode`" in capsys.readouterr().out
+
+
+def test_697_documento_largo_es_UNA_regla_unidad_cita_pagina(toy_vault):
+    # @inv INV-154
+    """#697 (#611) — el cosechador decidía «documento largo» con `unidad_cita not in ("", "linea")`
+    y el lint (`conclusions_owed`) con `== "pagina"`: con `seccion` el lint pedía `## Conclusiones` y
+    el cosechador no las estampaba; `conclusions_conflict` callaba en el mismo caso."""
+    _con_pdf(toy_vault)
+    dest = sembrar(toy_vault, extraccion(conclusiones="Sí entra.", abstract_es="A."),
+                   fm_extra={"unidad_cita": "seccion", "alcance": "§2-3"})
+    hv.harvest("test_star")
+    assert "## Conclusiones\nSí entra." in dest.read_text(encoding="utf-8")
+    nota = "---\nbibcode: X\nunidad_cita: seccion\n---\n\n## Conclusiones\nLa Discusión copiada.\n"
+    dice = "El paper no tiene sección de conclusiones: cierra con la Sección 6"
+    assert hv.conclusions_conflict(nota, {"conclusiones": "", "salvedades": [dice]}) == dice

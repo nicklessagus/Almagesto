@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.99"
+ALMAGESTO_VERSION = "1.415.100"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -154,12 +154,16 @@ def arxiv_stamp(text: str) -> str | None:
     and reading the whole paper would pick up the `arXiv:` ids of the bibliography — which belong
     to OTHER works and would turn any paper into an eprint. The 4000-character floor covers a
     `.txt` with no page breaks (a single-page OCR, a web snapshot)."""
-    paginas = text.split("\f")[:ARXIV_STAMP_SCAN_PAGES]
-    alcance = "\f".join(paginas)
+    m = _arxiv_stamp_match(text)
+    return (m.group(2) or "") if m else None
+
+
+def _arxiv_stamp_match(text: str):
+    """The stamp's match inside its scope (see `arxiv_stamp`): ONE scope for both readers (#697)."""
+    alcance = "\f".join(text.split("\f")[:ARXIV_STAMP_SCAN_PAGES])
     if len(alcance) < ARXIV_STAMP_SCAN_CHARS:
         alcance = text[:ARXIV_STAMP_SCAN_CHARS]
-    m = ARXIV_STAMP_RE.search(alcance)
-    return (m.group(2) or "") if m else None
+    return ARXIV_STAMP_RE.search(alcance)
 
 
 def arxiv_stamp_id(text: str) -> str | None:
@@ -177,11 +181,7 @@ def arxiv_stamp_id(text: str) -> str | None:
     ⚠ Kept as a separate reader on purpose: `arxiv_stamp` returns `""` for a stamp with no version
     and `None` for no stamp, and that distinction decides `pdf_source`. Folding both into one
     return would make every caller re-derive it."""
-    paginas = text.split("\f")[:ARXIV_STAMP_SCAN_PAGES]
-    alcance = "\f".join(paginas)
-    if len(alcance) < ARXIV_STAMP_SCAN_CHARS:
-        alcance = text[:ARXIV_STAMP_SCAN_CHARS]
-    m = ARXIV_STAMP_RE.search(alcance)
+    m = _arxiv_stamp_match(text)
     return m.group(1) if m else None
 
 
@@ -555,7 +555,7 @@ def headings_glued_to_table(body: str) -> list:
 
     Line numbers are 1-based over the WHOLE file, the `grep -n` convention of this repo (#29).
     """
-    out, lines = [], body.split("\n")
+    out, lines = [], _unfenced_lines(body)     # #697: a table inside ``` is an example (AUD-410)
     for i, raw in enumerate(lines):
         if i == 0 or not raw.startswith("## "):
             continue
@@ -1739,18 +1739,10 @@ def view_axes(text: str) -> dict:
     section, a second reading of the same subject (#239) was compared against the first lens's
     answers, and came out as *"answers NONE of its axes"* with them answered right there. It is the shape of #373 in another consumer — the parser not going
     in where the content lives. The base view (no emphasis) keys on `""`."""
-    dentro = _offsets_en_fence(text)
-    encabezados = [(m.start(), m.group(1).strip()) for m in _VISTA_HEAD.finditer(text)
-                   if m.start() not in dentro]
     out: dict = {}
-    for i, (ini, sujeto) in enumerate(encabezados):
-        fin = encabezados[i + 1][0] if i + 1 < len(encabezados) else len(text)
-        seccion = text[ini:fin]
-        if (corte := re.search(r"\s+[^\w\s]", sujeto)):
-            sujeto = sujeto[:corte.start()].strip()
-        for enfasis, ini_t, fin_t in _lens_chunks(seccion):
-            if (ejes := _axes_of_chunk(seccion[ini_t:fin_t])):
-                out.setdefault((sujeto, enfasis), set()).update(ejes)
+    for sujeto, enfasis, ini, fin in view_lens_spans(text):    # #697: one partition, not two
+        if (ejes := _axes_of_chunk(text[ini:fin])):
+            out.setdefault((sujeto, enfasis), set()).update(ejes)
     return out
 
 
@@ -2382,8 +2374,18 @@ def note_has_reading(fm: dict) -> bool:
     `make_notes._consolidar_duplicado`): AUD-223 measured the second one still using the proxy the
     first had already declared insufficient, and deleting a note with a dated view."""
     fm = as_map(fm)
-    return bool(as_list(fm.get("methods"))) or any(
-        isinstance(v, dict) and v.get("fecha") for v in as_list(fm.get("vistas")))
+    return bool(as_list(fm.get("methods"))) or bool(read_subjects(fm))
+
+
+def read_subjects(fm: dict) -> set:
+    """The subjects this note was READ for: every `vistas[]` entry with a non-blank `fecha` (#188).
+
+    ONE rule of «a reading» for `note_has_reading`, `note_read_for` and `load_no_vista` (#697): it
+    was written three times —with and without `strip`, before and after `load_vistas`— and the same
+    one-subject note came out `extraida` without a subject and `stub` with it. A malformed entry
+    (a `tipo` typo) is the lint's finding: the dated reading still happened."""
+    return {str(v.get("sujeto") or "").strip() for v in as_list(as_map(fm).get("vistas"))
+            if isinstance(v, dict) and str(v.get("fecha") or "").strip()}
 
 
 def note_stem(bibcode: str) -> str:
@@ -2407,28 +2409,23 @@ def note_state(bibcode: str, subject: str | None = None) -> str:
     With `subject` it is «was it read FOR this subject?»: only a view of that subject with a
     `fecha` counts — the stub is born with the subject's view and no date precisely because the
     reading has not happened yet. A malformed `vistas[]` is the lint's finding, not this one's:
-    here it degrades to `stub` (there is a note, the reading is not on record)."""
+    an entry that is not a map is no reading on record; a dated one is (`read_subjects`)."""
     dest = PAPERS / f"{note_stem(bibcode)}.md"
     if not dest.exists():
         return NOTE_ABSENT
     fm = split_fm(dest.read_text(encoding="utf-8"))
     if subject is None:
         return NOTE_READ if note_has_reading(fm) else NOTE_STUB
-    return NOTE_READ if note_read_for(fm, {subject}, entry=bibcode) else NOTE_STUB
+    return NOTE_READ if note_read_for(fm, {subject}) else NOTE_STUB
 
 
-def note_read_for(fm: dict, subjects, *, entry: str = "?") -> bool:
+def note_read_for(fm: dict, subjects) -> bool:
     """Was this paper READ for one of `subjects` — a view of that subject with a `fecha`? (#574)
 
     The per-subject half of `note_has_reading`, ONE rule for `note_state` and the roll-up's
     `make_notes._estado_paper`: a ficha that cites a paper never read through its lens publishes
-    `sintetizado` with no witness in the chain for those claims. A malformed `vistas[]` is the
-    lint's finding, not this one's: it degrades to «not read» (the reading is not on record)."""
-    try:
-        vistas = load_vistas(fm, entry=entry)
-    except VistasError:
-        return False
-    return any(v["sujeto"] in subjects and str(v.get("fecha") or "").strip() for v in vistas)
+    `sintetizado` with no witness in the chain for those claims. The rule is `read_subjects`."""
+    return bool(read_subjects(fm) & set(subjects))
 
 
 def wikilink_re(stem: str):
@@ -2566,12 +2563,21 @@ def fm_bounds(text: str) -> tuple[int, int] | None:
     `text[:ini]` carries it through instead of dropping it on rebuild.
 
     Same delimiter rule as `frontmatter_span`, and that is the point: one locator, not two."""
-    off = len(text) - len(text.lstrip(BOM))
-    cuerpo = text[off:]
+    if (d := _fm_delims(text)) is None:
+        return None
+    off, apertura, cierre = d
+    return off + apertura.end() + 1, off + cierre.start() - 1
+
+
+def _fm_delims(text: str):
+    """`(bom_len, opening, closing)` — the two delimiter-line matches over `text` WITHOUT its BOM
+    (offsets into the stripped text), or `None`. THE frontmatter locator behind `fm_bounds` and
+    `frontmatter_span` (#625, #697)."""
+    cuerpo = text.lstrip(BOM)
     matches = list(_FM_DELIM_RE.finditer(cuerpo))
     if len(matches) < 2 or matches[0].start() != 0:
         return None
-    return off + matches[0].end() + 1, off + matches[1].start() - 1
+    return len(text) - len(cuerpo), matches[0], matches[1]
 
 
 #: #397 · de dónde salió el BibTeX de una ficha. Vocabulario CERRADO, como `pdf_source` y
@@ -2903,7 +2909,7 @@ def _bibtex_chunks(body: str) -> list:
     for ch in body:
         if quoted:
             quoted = ch != '"'
-        elif ch == '"':
+        elif ch == '"' and depth == 0:     # #697: inside braces `"` is TeX (`{\"a}`), not a quote
             quoted = True
         elif ch == "{":
             depth += 1
@@ -2979,12 +2985,10 @@ def frontmatter_span(text: str) -> tuple[str, str] | None:
     (debe estar en la posición 0 del texto) y la segunda, o `None` si no hay esa apertura en la
     posición 0 o no hay una segunda línea delimitadora (frontmatter sin cerrar) — en ambos casos
     el llamador decide qué reportar (nota sin frontmatter vs. frontmatter roto)."""
-    text = text.lstrip(BOM)
-    matches = list(_FM_DELIM_RE.finditer(text))
-    if len(matches) < 2 or matches[0].start() != 0:
+    if (d := _fm_delims(text)) is None:
         return None
-    apertura, cierre = matches[0], matches[1]
-    return text[apertura.end():cierre.start()], text[cierre.end():]
+    off, apertura, cierre = d
+    return text[off + apertura.end():off + cierre.start()], text[off + cierre.end():]
 
 
 def split_fm(text: str) -> dict:
@@ -3075,8 +3079,15 @@ def verification_date(text: str) -> tuple[bool, str | None]:
     heads = VERIF_HEAD_RE.findall(text)
     if not heads:
         return False, None
-    dates = [m.group(0) for m in (_VERIF_DATE_RE.search(h) for h in heads) if m]
-    return True, max(dates) if dates else None
+    vigente = _current_verif_head(heads)
+    return True, vigente[0] if vigente else None
+
+
+def _current_verif_head(heads: list) -> tuple | None:
+    """`(date, heading)` of the verification block in force —the latest date—, or `None`: ONE
+    selection for `verification_date` and `reanchor_suffix` (#499, #697)."""
+    fechados = [(m.group(0), h) for h in heads if (m := _VERIF_DATE_RE.search(h))]
+    return max(fechados, key=lambda p: p[0]) if fechados else None
 
 
 def reanchor_date(text: str) -> str | None:
@@ -3104,11 +3115,8 @@ def reanchor_suffix(text: str) -> str | None:
     heading `verification_date` picked, or `None`. The writers that re-stamp without verifying
     carry it as is: re-labelling a partial round as a re-anchor would misstate what happened.
     @inv INV-82"""
-    fechados = [(m.group(0), h) for h in VERIF_HEAD_RE.findall(text)
-                if (m := _VERIF_DATE_RE.search(h))]
-    if not fechados:
-        return None
-    m = _REANCHOR_RE.search(max(fechados, key=lambda p: p[0])[1])
+    vigente = _current_verif_head(VERIF_HEAD_RE.findall(text))
+    m = _REANCHOR_RE.search(vigente[1]) if vigente else None
     return f"{m.group(1)} {m.group(2)}" if m else None
 
 
@@ -3756,28 +3764,15 @@ def save_registro(slug: str, data: dict) -> None:
     sola vez — un fallo antes del `replace` deja el original intacto."""
     REGISTRO.mkdir(parents=True, exist_ok=True)
     f = registro_path(slug)
-    if f.exists():
     #  @inv INV-53
-        try:
-            existente = yaml.safe_load(f.read_text(encoding="utf-8"))
-        # AUD-192 / INV-25 — `UnicodeDecodeError` faltaba, y es el caso NATURAL: `motivo:` lleva
-        # prosa acentuada, así que un registro guardado en latin-1 es alcanzable (`load_registro` ya
-        # lo lista desde AUD-41). Sin él la guarda no se disparaba: la excepción subía sin traducir
-        # y, peor, este `if` existe justamente para NO pisar a ciegas lo único no regenerable de la
-        # bóveda. `UnicodeDecodeError` es subclase de `ValueError`, no de `OSError`.
-        except (yaml.YAMLError, OSError, UnicodeDecodeError) as exc:
-            raise RuntimeError(
-                f"{f} existe pero no se pudo leer ({type(exc).__name__}) — no lo piso a ciegas: se "
-                "perderían `busqueda` y las `decisiones` de curación que tiene adentro, y no son "
-                "regenerables. Arreglalo a mano (es un archivo que el framework instruye editar "
-                "directamente) y volvé a correr la operación."
-            ) from exc
-        if not isinstance(existente, dict):
-            raise RuntimeError(
-                f"{f} existe pero no parsea a un mapa (YAML válido con forma equivocada) — no lo "
-                "piso a ciegas: se perderían `busqueda` y las `decisiones` de curación. Arreglalo "
-                "a mano y volvé a correr la operación."
-            )
+    # #697 — «¿se puede usar?» es `registro_error` (`_read_registro`), la misma regla con que el lint
+    # lo juzga: un registro vacío o sólo con comentarios es sano y se escribe; uno que no parsea, o
+    # que parsea a otra cosa que un mapa, no se pisa (AUD-192: incluido el `UnicodeDecodeError`).
+    if (err := registro_error(slug)):
+        raise RuntimeError(
+            f"{err} — no lo piso a ciegas: se perderían `busqueda` y las `decisiones` de curación "
+            "que tiene adentro, y no son regenerables. Arreglalo a mano (es un archivo que el "
+            "framework instruye editar directamente) y volvé a correr la operación.")
     write_text_atomic(
         f, yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False))
 
@@ -4201,20 +4196,29 @@ def load_extra_core(meta: dict, *, entry: str = "?") -> list:
                 f"`via: {x['via']}` no está en el vocabulario ({' | '.join(EXTRA_CORE_VIA)})"))
         # #382 — a LONG source with an ADS bibcode (a thesis, a book) lives here by contract and
         # could not declare itself long: `unidad_cita`/`alcance` (#80) were read from `sources:`
-        # only. Same vocabulary, same rule (scope mandatory when the unit is not the line), same
-        # consequence: without it the prompt does not branch and completeness cannot tell a
-        # deliberate cut from an omission.
-        _unidad = str(x.get("unidad_cita") or "linea").strip()
-        if _unidad not in UNIDAD_CITA_OK:
-            sys.exit(f"'{entry}': {x['bibcode']}: `unidad_cita: {_unidad}` fuera del vocabulario "
-                     f"({' | '.join(UNIDAD_CITA_OK)}). Un typo deja al verificador sin saber cómo "
-                     f"citar esta fuente.")
-        if _unidad != "linea" and not str(x.get("alcance") or "").strip():
-            sys.exit(f"'{entry}': {x['bibcode']}: `unidad_cita: {_unidad}` sin `alcance`. Si la unidad "
-                     f"no es la línea es un documento largo, y casi nunca entra entero: declará qué "
-                     f"parte entró (p. ej. `alcance: caps. 2-3`), o el chequeo de completitud lee un "
-                     f"recorte deliberado como omisión (#80/#382).")
+        # only. Same vocabulary, same rule, same function (#697).
+        if (err := citation_unit_error(x, f"'{entry}': {x['bibcode']}")):
+            sys.exit(err)
     return v
+
+
+def citation_unit_error(item: dict, quien: str) -> str | None:
+    """Why a source's `unidad_cita`/`alcance` pair is unusable, or `None` (#80, #382).
+
+    ONE rule for the two rails a source is declared by (`sources[]`, `extra_core`, #697): the unit
+    is closed vocabulary (default `linea`), and a unit that is not the line is a long document whose
+    `alcance` is mandatory — without it the prompt does not branch and completeness cannot tell a
+    deliberate cut from an omission. `quien` names the item in the message."""
+    unidad = str(item.get("unidad_cita") or "linea").strip()
+    if unidad not in UNIDAD_CITA_OK:
+        return (f"{quien}: `unidad_cita: {unidad}` fuera del vocabulario ({' | '.join(UNIDAD_CITA_OK)}). "
+                f"Un typo deja al verificador sin saber cómo citar esta fuente.")
+    if unidad != "linea" and not str(item.get("alcance") or "").strip():
+        return (f"{quien}: `unidad_cita: {unidad}` sin `alcance`. Si la unidad no es la línea es un "
+                f"documento largo, y casi nunca entra entero: declará qué parte entró (p. ej. "
+                f"`alcance: caps. 2-3`), o el chequeo de completitud de verify-citations lee un "
+                f"recorte deliberado como omisión (#80/#382).")
+    return None
 
 
 #: #512 · what follows the year in a bibcode that has NO published version to prefer: the arXiv
@@ -4339,8 +4343,15 @@ def conclusions_owed(fm: dict, text: str, pdf_on_disk: bool) -> bool:
     vistas = [v for v in as_list(fm.get("vistas")) if isinstance(v, dict)]
     solo_abstract = bool(solo_abstract_motivo(fm)) or bool(vistas) and all(
         str(v.get("fuente") or "") == "abstract" for v in vistas)
-    return ("sin_conclusiones" not in fm and str(fm.get("unidad_cita") or "") != "pagina"
+    return ("sin_conclusiones" not in fm and not long_document(fm)
             and pdf_on_disk and not solo_abstract and section_start(text, "## Conclusiones") < 0)
+
+
+def long_document(fm: dict) -> bool:
+    """A source cited by page (`unidad_cita: pagina`, #80): a book, a handbook — no conclusions
+    section to transcribe (#124). ONE rule for the lint's `conclusions_owed` and the harvester that
+    stamps the reading aids (#611, #697: `seccion` was long for one and not for the other)."""
+    return str((fm or {}).get("unidad_cita") or "").strip() == "pagina"
 
 
 def declared_motive(value) -> str:
@@ -4725,8 +4736,7 @@ def load_no_vista(meta: dict, *, entry: str = "?") -> list:
     # The two together are a form error, not two facts: the dateless stub entry is the designed
     # companion of the hatch (#256), the dated one contradicts it. The harvester drops the hatch
     # when it stamps the reading (`harvest_views.upsert_view`), so this only catches a hand edit.
-    leidos = {str(x.get("sujeto") or "").strip() for x in as_list(meta.get("vistas"))
-              if isinstance(x, dict) and str(x.get("fecha") or "").strip()}
+    leidos = read_subjects(meta)
     if (ambos := sorted(leidos & {x["sujeto"] for x in out})):
         raise VistasError(_no_vista_error(
             entry, f"`no_vista` declara sin leer a {', '.join(ambos)} y `vistas[]` tiene una "
@@ -4882,9 +4892,8 @@ def reviewed_second_hand(declaraciones: list, ref: str, que: str) -> str | None:
     because a hatch that exempts nothing is a claim about the vault that is false.
 
     @inv INV-142"""
-    ref_n = " ".join(str(ref or "").split()).casefold()
     for d in declaraciones or []:
-        if (" ".join(str(d.get("ref") or "").split()).casefold() == ref_n
+        if (_signed_norm(d.get("ref")) == _signed_norm(ref)
                 and signed_text_matches(d.get("que"), que)):
             return str(d.get("motivo") or "").strip()
     return None
@@ -4898,10 +4907,7 @@ def signed_text_matches(declared, actual) -> bool:
     («P») silence every row of its `ref` and never come out orphan (AUD-604). Empty never matches.
     A bare text of exactly `LEGACY_CUT` chars is the pre-#481 cut (`_q[:80]`, no `…`) and still
     matches as a prefix: live signatures carry that cut."""
-    def _norm(t) -> str:
-        """Whitespace collapsed and casefolded."""
-        return " ".join(str(t or "").split()).casefold()
-    d, a = _norm(declared), _norm(actual)
+    d, a = _signed_norm(declared), _signed_norm(actual)
     if d.endswith("…") or len(str(declared or "").strip()) == LEGACY_CUT:
         d = d.rstrip("…").rstrip()
         return bool(d) and a.startswith(d)
@@ -4910,6 +4916,11 @@ def signed_text_matches(declared, actual) -> bool:
 
 #: the lint's cut of a second-hand *qué* before #481 (`_q[:80]`, with no `…`)
 LEGACY_CUT = 80
+
+
+def _signed_norm(t) -> str:
+    """A signed text as it is compared: whitespace collapsed, casefolded (#433, #608, #697)."""
+    return " ".join(str(t or "").split()).casefold()
 
 
 def _no_vista_error(entry: str, motivo: str) -> str:

@@ -778,17 +778,17 @@ def preflight(ref: str = "HEAD") -> int:
     citas: list = []
     bloqueantes = 0
     for nota, agregadas in sorted(diff.items()):
-        seccion = ""
+        en_huecos = False
         texto = nota.read_text(encoding="utf-8")
         roles += [(nota, i, " · ".join(bibs), rol, dec)
                   for i, _sec, bibs, rol, dec in role_mismatches(texto) if i in agregadas]
         for i, linea in enumerate(texto.split("\n"), 1):
-            if linea.startswith("## "):
-                seccion = linea[3:].strip()
+            if linea.startswith("## "):        # #697: `## Huecos` is THAT header (`section_start`)
+                en_huecos = cfg.section_start(linea, "## Huecos") == 0
             if i not in agregadas:
                 continue
             txt = agregadas[i]
-            if (m := NEGATIVA_RE.search(txt)) and not seccion.startswith("Huecos") \
+            if (m := NEGATIVA_RE.search(txt)) and not en_huecos \
                     and not txt.lstrip().startswith(">"):
                 negativas.append((nota, i, m.group(0), txt.strip()[:90]))
         r = validar(nota, mostrar=False)

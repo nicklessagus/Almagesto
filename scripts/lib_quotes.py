@@ -693,11 +693,12 @@ def fulltext_readings(bibcode: str) -> list:
     clave = (str(cfg.FULLTEXT), bibcode)
     if clave in cfg._FULLTEXT_CACHE:
         return cfg._FULLTEXT_CACHE[clave]
-    txts = sorted(cfg.FULLTEXT.glob(f"*/{bibcode}.txt")) if cfg.FULLTEXT.exists() else []
+    slug = cfg.txt_slug(bibcode)
     out = []
-    if txts:
+    if slug:
         try:
-            out = source_texts(txts[0].read_text(encoding="utf-8", errors="replace"))
+            out = source_texts((cfg.FULLTEXT / slug / f"{bibcode}.txt").read_text(
+                encoding="utf-8", errors="replace"))
         except OSError:
             out = []
     else:
@@ -1279,11 +1280,12 @@ def fulltext_pagination(bibcode: str) -> dict:
     clave = (str(cfg.FULLTEXT), bibcode)
     if clave in cfg._PAGINAS_CACHE:
         return cfg._PAGINAS_CACHE[clave]
-    txts = sorted(cfg.FULLTEXT.glob(f"*/{bibcode}.txt")) if cfg.FULLTEXT.exists() else []
+    slug = cfg.txt_slug(bibcode)
     out = {"paginas": [], "impresas": [], "evidencia": [], "offset": None}
-    if txts:
+    if slug:
         try:
-            crudas = txts[0].read_text(encoding="utf-8", errors="replace").split("\f")
+            crudas = (cfg.FULLTEXT / slug / f"{bibcode}.txt").read_text(
+                encoding="utf-8", errors="replace").split("\f")
         except OSError:
             crudas = []
         if crudas:

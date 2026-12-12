@@ -1339,3 +1339,18 @@ def test_695_drop_core_no_toma_un_ALIAS_del_propio_sujeto_por_otro_duenio(toy_va
     triage.drop_core("test_star", ["2009Icar..201..504M"], "off-topic")
     assert "pertenece también" not in capsys.readouterr().out
     assert not nota.exists()
+def test_697_promote_source_decide_el_placeholder_con_abstract_pending(toy_vault, monkeypatch):
+    # @inv INV-154
+    """#697 (#413) — `promote_source` buscaba el placeholder con su propia regex
+    (`## Abstract\\s*\\n\\s*PLACEHOLDER`): con un sufijo tolerado en el encabezado no matcheaba y el
+    abstract de ADS no se estampaba. La regla es `cfg.abstract_pending`."""
+    import query_ads
+    _fuente_off_ads(toy_vault)
+    vieja = toy_vault.PAPERS / "2011Yang.md"
+    vieja.write_text(vieja.read_text(encoding="utf-8").replace("## Abstract\n", "## Abstract (ADS)\n"),
+                     encoding="utf-8")
+    monkeypatch.setattr(query_ads, "fetch_bibcodes", lambda bibs, via_de=None: _ads_record())
+    assert triage.promote_source("ica", "2011Yang", "2011PLoSO...627594P") == 0
+    texto = (toy_vault.PAPERS / "2011PLoSO...627594P.md").read_text(encoding="utf-8")
+    assert "RAICAR-N (N stands for null hypothesis test)" in texto
+    assert cfg.ABSTRACT_PLACEHOLDER not in texto

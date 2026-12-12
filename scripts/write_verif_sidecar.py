@@ -204,7 +204,7 @@ def chained_condition(previous: str | None, new: str) -> str:
         return lb.replace_current_condition(previous, new)
     if lb.condition_same(previous, new):
         return previous               # la misma condición, ya resuelta: no-op idempotente
-    if str(new or "").strip() in ("", "—", "-", "–"):
+    if lb.empty_condition(new):
         return previous               # la ronda no declaró condición: no borra la resolución
     return f"{previous}{lb.COND_CHAIN_SEP}{new}"
 
@@ -352,7 +352,7 @@ def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
             cond_fuera.append(
                 (p.bibcode, p.anchor, nueva,
                  "la ronda no declaró condición y la fila tiene una resuelta"
-                 if str(nueva or "").strip() in ("", "—", "-", "–")
+                 if lb.empty_condition(nueva)
                  else "la fila ya declaraba esta condición, resuelta"))
         # la fila SIN archivo (#223) se escribe `—`, que es lo que el parser devuelve para esa
         # celda: con `""` el round-trip de `render_verif_table` rehúsa, y con razón
@@ -386,8 +386,7 @@ def note_section(note: Path, text: str, rows: list, fecha: str,
     `arrastre` appends the declarant to the heading —`re-anclado AAAA-MM-DD` (#499) or `ronda
     parcial AAAA-MM-DD` (#617)—: the date the rows were CARRIED, next to and never instead of the
     date the note was verified on."""
-    fm = cfg.frontmatter_span(text)
-    prosa = cfg.solo_prosa(fm[1] if fm else text)
+    prosa = cfg.solo_prosa(lb.body_and_offset(text)[0])
     frags = lb.verif_subsection_lines(rows, prosa)
     vieja = lb.verif_section(text)
     # @inv INV-82

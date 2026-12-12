@@ -372,17 +372,10 @@ def ingest_offads(slug: str, meta: dict, force: bool, yes: bool = False) -> None
                   f"{d.get('motivo') or '(sin motivo)'} — volver a declararla la revierte: decisión "
                   f"ANULADA (el motivo viejo queda en `previa`)")
         # #80: unidad de cita y alcance — se validan para TODA fuente, conseguida o pendiente.
+        if (_err := cfg.citation_unit_error(s, key)):     # #697: the rule of `extra_core` too
+            sys.exit(_err)
         _unidad = str(s.get("unidad_cita") or "linea").strip()
-        if _unidad not in cfg.UNIDAD_CITA_OK:
-            sys.exit(f"{key}: `unidad_cita: {_unidad}` fuera del vocabulario "
-                     f"({' | '.join(cfg.UNIDAD_CITA_OK)}). Un typo deja al verificador sin saber "
-                     f"cómo citar esta fuente.")
         _alcance = str(s.get("alcance") or "").strip()
-        if _unidad != "linea" and not _alcance:
-            sys.exit(f"{key}: `unidad_cita: {_unidad}` sin `alcance`. Si la unidad no es la línea es "
-                     f"un documento largo, y casi nunca entra entero: declará qué parte entró "
-                     f"(p. ej. `alcance: caps. 6 y 15`). Sin eso, el chequeo de completitud de "
-                     f"verify-citations no puede distinguir un recorte deliberado de una omisión.")
         if s.get("pending"):
             _pend = str(s["pending"]).strip()
             # @inv INV-108

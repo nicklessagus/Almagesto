@@ -4924,3 +4924,40 @@ def test_695_subject_slug_no_inventa_el_slug_de_una_estrella_sin_slug(monkeypatc
     monkeypatch.setattr(cfg, "load_themes", lambda: {"ica": {"concept": "ica", "aliases": ["ICASSO"]},
                                                      "icasso": {"concept": "icasso"}})
     assert cfg.subject_slug("icasso") == "icasso" and cfg.subject_slug("ICASSO") == "icasso"
+# ── #697 · copias residuales (INV-154): una regla, una función ──────────────────────────────────
+
+def test_697_una_lectura_es_UNA_regla_en_los_tres_lectores():
+    # @inv INV-154
+    """#697 (G2 §2) — «una lectura = vista con `fecha`» vivía tres veces: `note_has_reading` sin
+    `strip` y sobre la lista cruda, `note_read_for` con `strip` y tras `load_vistas`, y `load_no_vista`
+    con una tercera mezcla. La misma nota de un sujeto salía `extraida` sin sujeto y `stub` con él."""
+    blanca = {"vistas": [{"sujeto": "X", "tipo": "star", "fecha": " "}]}
+    assert cfg.note_has_reading(blanca) is False, "una `fecha` en blanco no es una lectura"
+    typo = {"vistas": [{"sujeto": "X", "tipo": "estrella", "fecha": "2026-01-01"}]}
+    assert cfg.note_has_reading(typo) is cfg.note_read_for(typo, {"X"}) is True, \
+        "el typo de `tipo` es hallazgo del lint, no borra la lectura fechada"
+
+
+def test_697_save_registro_usa_la_regla_de_registro_error(toy_vault):
+    # @inv INV-154
+    """#697 (G2 §2) — `registro_error` daba por sano un registro vacío (o sólo un comentario) y
+    `save_registro` lo rehusaba con «no parsea a un mapa»: el lint callaba y la cadena abortaba."""
+    cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
+    f = cfg.registro_path("s")
+    f.write_text("# sólo un comentario\n", encoding="utf-8")
+    assert cfg.registro_error("s") is None
+    cfg.save_registro("s", {"decisiones": {}})
+    assert cfg.load_registro("s") == {"decisiones": {}}
+    f.write_text("- una lista\n", encoding="utf-8")
+    assert cfg.registro_error("s")
+    with pytest.raises(RuntimeError, match="no lo piso a ciegas"):
+        cfg.save_registro("s", {"decisiones": {}})
+
+
+def test_697_headings_glued_to_table_no_mira_adentro_de_un_fence():
+    # @inv INV-154
+    """#697 (G2 §2) — «qué es una fila de tabla» es la de `split_table_rows` (`_unfenced_lines`):
+    la tabla dentro de ``` es un ejemplo, y el `##` que la sigue adentro del bloque no es encabezado."""
+    body = "x\n```markdown\n| a | b |\n## no es encabezado\n```\n"
+    assert cfg.headings_glued_to_table(body) == []
+    assert cfg.headings_glued_to_table("| a |\n## Papers\n") == [(2, "## Papers")]

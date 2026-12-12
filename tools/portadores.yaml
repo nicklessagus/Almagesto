@@ -151,8 +151,8 @@ portadores:
     patron: 'UNIDAD_CITA_OK|unidad_cita'
     consumidores:
       - modulo: scripts/ingest_theme.py
-        estado: usa
-        motivo: "Valida la unidad declarada en `sources:`/`extra_core` al ingestar, y aborta ante el typo."
+        estado: fuera-de-alcance
+        motivo: "#697 — valida el par `unidad_cita`/`alcance` de `sources:` con `cfg.citation_unit_error`, que lee esta lista (la misma regla que `load_extra_core`): no la nombra."
       - modulo: scripts/lint.py
         estado: usa
         motivo: "Bloquea el valor fuera de vocabulario y reporta el `alcance` faltante cuando la unidad no es la línea."
@@ -273,8 +273,8 @@ portadores:
     patron: 'fm_key_span|drop_fm_keys'
     consumidores:
       - modulo: scripts/make_notes.py
-        estado: fuera-de-alcance
-        motivo: "#677 — ya no computa el span: sus escritores de clave pasan por `cfg.write_fm_blocks`/`cfg.edit_fm_list`, que lo toman de ésta; `unpend_note` borra con `drop_fm_keys_from_block`, el envoltorio de borrado."
+        estado: usa
+        motivo: "#677 — sus escritores de clave pasan por `cfg.write_fm_blocks`/`cfg.edit_fm_list`; `sync_mirror` (#697) toma con ésta el bloque viejo de cada clave que reescribe, para re-anclar sus comentarios (AUD-169)."
       - modulo: scripts/fetch_bibtex.py
         estado: fuera-de-alcance
         motivo: "Llega por `drop_fm_keys`, que es el envoltorio con la guarda de #244: no computa el span ni puede tener una definición propia de él."
@@ -574,6 +574,9 @@ portadores:
     funcion: lib_config.set_fm_scalar
     patron: 'fm_key_span|_set_campo|set_fm_scalar'
     consumidores:
+      - modulo: scripts/entity.py
+        estado: usa
+        motivo: "#697 — `rename` reescribe el `slug:` de la ficha con esta función (antes una regex sobre el texto entero: con comillas o un comentario no matcheaba)."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: >-
@@ -806,6 +809,12 @@ portadores:
     funcion: lib_config.txt_slug
     patron: 'FULLTEXT\s*/\s*\w+\s*/'
     consumidores:
+      - modulo: scripts/proposals.py
+        estado: usa
+        motivo: "#697 — `unconfirmed_second_hand` lee el `.txt` del dueño B por ésta (antes un `setdefault` sobre el orden del glob)."
+      - modulo: scripts/lib_quotes.py
+        estado: usa
+        motivo: "#697 — `fulltext_readings` y `fulltext_pagination` resuelven el `.txt` entre slugs con ésta (antes `sorted(glob)[0]`, la misma precedencia sin el preferido)."
       - modulo: scripts/verify_fanout.py
         estado: fuera-de-alcance
         motivo: "#595: la fuente sin PDF ni `.txt` (bajo cualquier slug) no lanza juez; lo decide `check_verify_fanout.source_unreadable`, la misma condición que la barrera (#661)."
@@ -868,6 +877,9 @@ portadores:
     funcion: lib_config.pdf_slug
     patron: 'PDFS\s*/\s*\w+\s*/'
     consumidores:
+      - modulo: scripts/fetch_web.py
+        estado: usa
+        motivo: "#697 — la carátula de repositorio decide si el comando impreso lleva `--slug` preguntando por ésta si hay PDF bajo algún slug."
       - modulo: scripts/verify_fanout.py
         estado: fuera-de-alcance
         motivo: "#595: la fuente sin PDF ni `.txt` (bajo cualquier slug) no lanza juez; lo decide `check_verify_fanout.source_unreadable`, la misma condición que la barrera (#661)."
@@ -1015,8 +1027,8 @@ portadores:
           Llevaba la MISMA regla escrita por separado (`_ini >= 0 and PLACEHOLDER in
           texto[_ini:_ini+200]`); hoy delega. Es el caso que la red 10 caza.
       - modulo: scripts/triage.py
-        estado: fuera-de-alcance
-        motivo: Escribe el placeholder al armar el stub; no decide si una nota sigue pendiente.
+        estado: usa
+        motivo: "#697 — `promote_source` decide «todavía tiene el placeholder» con ésta y reemplaza el placeholder, nunca el encabezado (#417); antes, una regex propia que no veía un sufijo en `## Abstract`."
       - modulo: scripts/lib_quotes.py
         estado: usa
         motivo: "`abstract_source` (#520) no toma como fuente un `## Abstract` que sigue siendo el placeholder."
@@ -1099,8 +1111,8 @@ portadores:
         estado: fuera-de-alcance
         motivo: Lee la primera copia del `.txt` para juzgar una cita (D-18 garantiza que son iguales).
       - modulo: scripts/make_notes.py
-        estado: fuera-de-alcance
-        motivo: "`best_pdf`/`best_fulltext`/`stamp_*` resuelven UNA copia por precedencia declarada (#304): es lectura para apuntar, no escritura sobre las copias."
+        estado: usa
+        motivo: "#697 — `_slugs_of_bibcode` (los pasos de `--rename-paper` en cada cadena) es la unión `pdf ∪ txt` de ésta; `best_pdf`/`best_fulltext`/`stamp_*` resuelven UNA copia para leer (#304)."
 
   - issue: 447
     regla: >-
@@ -1961,8 +1973,8 @@ portadores:
         estado: fuera-de-alcance
         motivo: "Consume `config_rail`, la lectura derivada que ya enumera por `config_items`; no re-enumera carriles."
       - modulo: scripts/make_notes.py
-        estado: fuera-de-alcance
-        motivo: "Consume `declared_pdf_sources`/`declared_scopes` (derivadas de `config_items`) y `extra_core_scope` sobre UN sujeto al estampar su stub: no enumera la config entera."
+        estado: usa
+        motivo: "#697 — `restamp_sources_meta` enumera los dos carriles por ésta; los stubs consumen `declared_pdf_sources`/`declared_scopes`/`extra_core_scope`, derivadas de ella."
       - modulo: scripts/proposals.py
         estado: fuera-de-alcance
         motivo: "Consume `declared_scopes`, derivada de `config_items`; no re-enumera carriles."
@@ -2575,6 +2587,9 @@ portadores:
     funcion: lib_config.section_start
     patron: 'Vista — '
     consumidores:
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: "#697 — `promote_source` ubica `## Abstract` con ésta para reemplazar el placeholder."
       - modulo: scripts/lib_quotes.py
         estado: fuera-de-alcance
         motivo: "#634 — `walk_quotes` sólo pregunta si un bloque está DENTRO de alguna `## Vista` (`cfg.VISTA_RE` sobre el encabezado `## ` que lo contiene), sin buscar la sección de un sujeto por nombre."
@@ -2588,8 +2603,8 @@ portadores:
         estado: usa
         motivo: "`is_view_status_line` lee la sección del sujeto con `section_span`."
       - modulo: scripts/contrast.py
-        estado: fuera-de-alcance
-        motivo: "#555 — `paraphrase_pairs` corta la vista con `cfg.section_span`, que delega en `section_start` (nombre exacto): no hay un corte propio que pueda divergir."
+        estado: usa
+        motivo: "#697 — `preflight` decide «esta línea está en `## Huecos`» con ésta (antes `startswith(\"Huecos\")`: `## Huecos de cobertura` eximía); `paraphrase_pairs` corta con `cfg.section_span`, que delega acá (#555)."
       - modulo: scripts/lint.py
         estado: usa
         motivo: "Corta secciones fijas con `section_start`/`section_span`; la coherencia `vistas[] ↔ cuerpo` (y la de `### Lente — …`) usa `vistas_en_cuerpo`, que asigna cada encabezado al sujeto declarado con `_header_suffix_ok`, la regla de `section_start` (#697)."
@@ -2670,7 +2685,7 @@ portadores:
     consumidores:
       - modulo: scripts/write_verif_sidecar.py
         estado: usa
-        motivo: "`chained_condition` (ronda del fan-out) y `resolve_conditions` (`--resolver`) reemplazan el eslabón vigente con esta función; la guarda vive en ella, así que los dos la heredan. `resolve_conditions` siempre pasa `acota→resuelta: …`, nunca vacío."
+        motivo: "`chained_condition` (ronda del fan-out) y `resolve_conditions` (`--resolver`) reemplazan el eslabón vigente con esta función; la guarda vive en ella, así que los dos la heredan. El test de eslabón vacío es `lb.empty_condition` (#697), el mismo que usa ésta."
 
   - issue: 511
     regla: >-
@@ -2770,6 +2785,9 @@ portadores:
     funcion: query_ads.load_triage
     patron: 'es_del_carril\(|origen.*chaining'
     consumidores:
+      - modulo: scripts/fetch_pdf.py
+        estado: usa
+        motivo: "#697 — `drop_filter` resta los descartes de los carriles de ésta (`chaining` + `sujeto`); antes todo `descartado`, también `fuente-declarada`, que no es un bibcode."
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Define `es_del_carril` y `dropped_from_subject` (el carril `sujeto`); no propone candidatos."
@@ -3512,6 +3530,9 @@ portadores:
     funcion: lib_config.yaml_scalar
     patron: '\{\{(?:sujeto|tema|ref|bibcode|campo): \{'
     consumidores:
+      - modulo: scripts/entity.py
+        estado: usa
+        motivo: "#697 — el `slug:` de la ficha renombrada se escribe por `set_fm_scalar` con el valor en esta forma."
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: "`theme_decision_proposals` arma la entrada con `cfg.paste_yaml(..., flow=True)` (#626), que llama a `yaml_scalar(v, flow=True)` y re-parsea lo que emite."
@@ -4089,7 +4110,7 @@ portadores:
         motivo: "`check_paper_reading_aids` pide `## Conclusiones` con este predicado."
       - modulo: scripts/harvest_views.py
         estado: usa
-        motivo: "`conclusions_hatch_proposal` propone `sin_conclusiones` exactamente cuando el lint lo pediría."
+        motivo: "`conclusions_hatch_proposal` propone `sin_conclusiones` exactamente cuando el lint lo pediría; `stamp_reading_aids` y `conclusions_conflict` deciden «documento largo» con `cfg.long_document`, la mitad de este predicado (#697: con `seccion` diferían)."
   - issue: 612
     regla: >-
       El autor de un `[[bibcode]]` se arma con UNA extracción del apellido a partir del
@@ -4743,8 +4764,8 @@ portadores:
         estado: fuera-de-alcance
         motivo: "`--check`/`--propose` en un grupo y `--patron` sin `--propose` rehúsa con `ap.error` propio: `tools/` no importa `lib_config`."
       - modulo: tools/mutar.py
-        estado: fuera-de-alcance
-        motivo: "`--todo`/`--dirigida`/`--guardas`/`--trazabilidad` en un grupo; `--diff`, `--ratchet`, `--solo` (#682: también `--solo \"\"`) y los archivos fuera del modo que los lee rehúsan con `ap.error` propio (`tools/` no importa `lib_config`). `--trazabilidad --diff` es combinación válida (#491)."
+        estado: usa
+        motivo: "#697 — `--diff`, `--ratchet`, `--solo` (#682: también `--solo \"\"`) y los archivos fuera del modo que los lee rehúsan por ésta (antes `ap.error` propio, sin el «(va con <modo>)»)."
       - modulo: scripts/apply_fixes.py
         estado: fuera-de-alcance
         motivo: "Un solo modo; `--write` lo modula."
@@ -4880,6 +4901,9 @@ portadores:
     funcion: lib_blocks.body_and_offset
     patron: 'len\(\w+\[:len\(\w+\) - len\('
     consumidores:
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "#697 — `note_section` corta el cuerpo de la nota con ésta antes de `solo_prosa`."
       - modulo: scripts/lint.py
         estado: usa
         motivo: "Los cuatro sitios (barrido por nota, vistas de paper, `autor_ajeno`, `localizador_solo_pagina`) la llaman, y los seis que tomaban sólo el cuerpo con `frontmatter_span` (#697)."
@@ -5278,3 +5302,42 @@ portadores:
       - modulo: scripts/harvest_views.py
         estado: usa
         motivo: "`write_view_section` pisa sin `--force` sólo la sección que el reconocedor da por estampada (#581)."
+  - issue: 697
+    regla: >-
+      El par `unidad_cita`/`alcance` de una fuente declarada (#80/#382) se valida UNA vez, para los
+      dos carriles por los que entra (`sources[]`, `extra_core`): la unidad es vocabulario cerrado
+      (default `linea`) y una unidad que no es la línea exige `alcance`. Estaba escrito dos veces,
+      con mensajes distintos.
+    funcion: lib_config.citation_unit_error
+    patron: 'unidad_cita"\) or "linea"'
+    consumidores:
+      - modulo: scripts/ingest_theme.py
+        estado: usa
+        motivo: "Valida cada item de `sources:` al ingestar, conseguido o pendiente, y aborta con el motivo."
+  - issue: 697
+    regla: >-
+      «Documento largo» es `unidad_cita: pagina` (#80/#124): no tiene sección de conclusiones que
+      transcribir. Una regla para el lint (`conclusions_owed`) y el cosechador que estampa las
+      ayudas de lectura: con `seccion`, el cosechador lo tomaba por largo y no estampaba las
+      `## Conclusiones` que el lint pedía (#611).
+    funcion: lib_config.long_document
+    patron: '"unidad_cita"\).*("pagina"|"linea"\))'
+    consumidores:
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`stamp_reading_aids` (no estampa conclusiones) y `conclusions_conflict` (exención estructural)."
+      - modulo: scripts/ingest_theme.py
+        estado: fuera-de-alcance
+        motivo: "Lee la unidad declarada para validarla (`citation_unit_error`) y pasarla al stub; no decide si el documento es largo."
+  - issue: 697
+    regla: >-
+      Una celda `Condición` (o un eslabón) que no declara condición es la vacía o un guion pelado
+      (#510). Un test para el aplicador (`replace_current_condition`), el escritor de rondas
+      (`chained_condition`), el declarante de la condición que no quedó vigente y el conteo
+      `con_condicion` del encabezado.
+    funcion: lib_blocks.empty_condition
+    patron: 'in \("", "—", "-", "–"\)'
+    consumidores:
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "`chained_condition` no borra una resolución con una ronda sin condición, y `build_rows` declara por qué la condición no quedó vigente."

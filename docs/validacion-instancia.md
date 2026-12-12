@@ -151,3 +151,12 @@ Guía: §0 (merge). Correr `python scripts/lint.py`, `python scripts/lint.py --c
 categoría: los candidatos son `vistas[] ↔ cuerpo` (una `### Lente - x` con guion corto o en un
 fence deja de contar), `salv_decidible` (sólo bullets del bloque de `in_caveats`) y «sin extraer»
 (una nota con `no_vista` de un solo sujeto vuelve a contar para los demás).
+## §#697 (parte resto) — una regla, una función fuera del lint (v1.415.100)
+
+Guía: §0 (merge). Correr `python scripts/lint.py`, `python scripts/lint.py --cierre`,
+`python scripts/contrast.py --validar` y `python scripts/proposals.py`, y comparar contra la corrida
+previa al merge. Esperado: **«El frontmatter y la exportación oficial dicen cosas distintas» 4 → 6**
+y el resto idéntico salvo la versión (medido en una copia de `f57b906f`). Las dos nuevas son el
+`pages` de `2017SPIE10400E..18W` y `2024SPIE13096E..0CA`: el parser del `bibtex` dejaba de leer la
+entrada en el primer umlaut TeX (`{\"a}`) y ahora ve el campo. Se cierran con el `--firmar` que
+imprime el lint, o corrigiendo el campo. Devolver si cambia otra categoría.

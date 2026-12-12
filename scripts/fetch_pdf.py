@@ -399,7 +399,8 @@ def drop_filter(recs: list, slug: str) -> tuple[list, list]:
     Both carriles are honoured: the chaining drop and the per-subject one. A decision that was
     `anulada` (D-52) is not a drop any more, and `load_decisiones` only returns what the registro
     says — an unreadable registro raises rather than reviving everything (INV-139)."""
-    fuera = {b for b, d in cfg.load_decisiones(slug).items() if d.get("decision") == "descartado"}
+    import query_ads                    # #697: the rails a bibcode drop counts on are #514's
+    fuera = set(query_ads.load_triage(slug))
     # D-19 — y el bibcode que alguna nota declara como ALIAS de sí misma en `versions[]`: es el
     # MISMO trabajo, ya está en disco bajo el bibcode canónico. Sin esto, después de un
     # `--rename-paper` la próxima corrida lo re-bajaba y el lint reportaba el par PDF+`.txt` como

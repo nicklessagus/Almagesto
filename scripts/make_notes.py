@@ -320,23 +320,20 @@ def restamp_sources_meta() -> int:
     asks for, did not reach the note.
     Config is the authority (#312): only declared keys are written, by surgery; curation untouched."""
     n = 0
-    for slug, meta in (cfg.load_themes() or {}).items():
-        for item in cfg.as_list(cfg.as_map(meta).get("sources")):
-            if not isinstance(item, dict) or not (key := str(item.get("key") or "").strip()):
+    for key, item, origen in cfg.config_items():        # #697: ONE enumeration of the rails (#479)
+        dest = cfg.PAPERS / f"{safe_name(key)}.md"
+        if not dest.exists():
+            continue
+        fm = cfg.split_fm(dest.read_text(encoding="utf-8")) or {}
+        cambios = 0
+        for src_k, note_k in SOURCES_META:
+            if item.get(src_k) in (None, "") or fm.get(note_k) == item.get(src_k):
                 continue
-            dest = cfg.PAPERS / f"{safe_name(key)}.md"
-            if not dest.exists():
-                continue
-            fm = cfg.split_fm(dest.read_text(encoding="utf-8")) or {}
-            cambios = 0
-            for src_k, note_k in SOURCES_META:
-                if item.get(src_k) in (None, "") or fm.get(note_k) == item.get(src_k):
-                    continue
-                _set_campo(dest, note_k, cfg.yaml_scalar(item.get(src_k)))   # #603: no truncar
-                cambios += 1
-            if cambios:
-                cfg.print_seguro(f"  {key}: {cambios} campo(s) re-sincronizados desde `sources:` de `{slug}`")
-                n += 1
+            _set_campo(dest, note_k, cfg.yaml_scalar(item.get(src_k)))   # #603: no truncar
+            cambios += 1
+        if cambios:
+            cfg.print_seguro(f"  {key}: {cambios} campo(s) re-sincronizados desde {origen}")
+            n += 1
     cfg.print_seguro(f"papers: {n} nota(s) con metadata re-sincronizada desde `sources[]` (#353)")
     return 0
 
@@ -1171,8 +1168,8 @@ def sync_mirror() -> int:
     import arriba crearía un ciclo; adentro de la función, cuando se llama, `make_notes` ya terminó
     de cargar y el ciclo no existe.
 
-    Como los otros backfills del archivo: no toca la prosa (re-serializa sólo el
-    frontmatter), es idempotente (segunda corrida, cero cambios: ya
+    Como los otros backfills del archivo: no toca la prosa (reescribe sólo las claves del espejo
+    que rellena, #697), es idempotente (segunda corrida, cero cambios: ya
     no hay más `null` que rellenar) y sin ground-truth para una ficha no hace nada —sin autoridad
     no hay contra qué espejar, y tocarla igual sería inventar."""
     from lint import MIRROR_HOST, MIRROR_PLANET, same_value
@@ -1236,7 +1233,7 @@ def sync_mirror() -> int:
                   "sincronizalo a mano")
         gt_planets = {str(p.get("letter")): p for p in cfg.as_list(raw_gt_planets)
                       if isinstance(p, dict)}
-        changed = False
+        changed: dict = {}       # #697 (#677): the KEYS to rewrite, in order — nothing else
 
         for campo, key in MIRROR_HOST:
             val, val_gt = front.get(campo), host.get(key)
@@ -1246,14 +1243,14 @@ def sync_mirror() -> int:
                 # espejo y el lint la reporta como schema incompleto. Escribir `null` es el estado
                 # correcto (la autoridad contestó y no tiene el dato), no un campo a completar.
                 front[campo] = val_gt
-                changed = True
+                changed[campo] = True
                 rellenados += 1
                 continue
             if same_value(val, val_gt):
                 continue
             if val is None:
                 front[campo] = val_gt
-                changed = True
+                changed[campo] = True
                 rellenados += 1
             else:
                 reportar(campo, dest.name, val, val_gt)
@@ -1268,15 +1265,21 @@ def sync_mirror() -> int:
                     continue
                 if val is None:
                     pl[campo] = val_gt
-                    changed = True
+                    changed["planets"] = True
                     rellenados += 1
                 else:
                     reportar(f"{pl.get('letter')}.{campo}", dest.name, val, val_gt)
 
         if changed:
-            cfg.write_text_atomic(dest, text[:ini]
-                                  + _fm_preservando_comentarios(fm(front), text[ini:end], dest)
-                                  + text[end:])
+            # #697 (#677) — by the key writer, so every other key stays byte for byte; the block
+            # of a touched key keeps its comments (AUD-169)
+            lines = text[ini:end].split("\n")
+            bloques = {}
+            for campo in changed:
+                span = cfg.fm_key_span(lines, campo)
+                viejo = "\n".join(lines[span[0]:span[1]]) if span else ""
+                bloques[campo] = _fm_preservando_comentarios(fm({campo: front[campo]}), viejo, dest)
+            cfg.write_fm_blocks(dest, bloques)
 
     cfg.print_seguro(f"sync-mirror: {rellenados} campo(s) rellenados desde el ground-truth "
           f"({len(notes)} ficha(s) revisadas); {reportados} sin tocar (motivo arriba de cada uno).")
@@ -1717,9 +1720,8 @@ def stamp_header(dest) -> bool:
     # y la nota caía en una categoría BLOQUEANTE. Lo dispara `--restamp-headers`, o sea el comando
     # que el lint receta: la reparación fabricaba el daño que venía a arreglar. Es el arreglo
     # aplicado a un sitio y no a su gemelo, con el motivo escrito al lado.
-    partes = cfg.frontmatter_span(text)
-    offset = len(text) - len(partes[1]) if partes else 0
-    idx = text.find("Capa LLM", offset)
+    offset = len(text) - len(lb.body_and_offset(text)[0])     # #697: the body is `body_and_offset`'s
+    idx = text.find(AVISO_LLM_MARCA, offset)                   # and the mark `has_llm_notice`'s
     if idx >= 0:
         # Tiene disclaimer pero no la línea: no re-estampar el bloque entero (duplicaría el aviso),
         # sólo agregar `linea_gen` al final del párrafo blockquote que ya existe — la primera línea
@@ -1879,7 +1881,7 @@ def _estado_paper(stem: str, fm: dict, cuerpo: str, dropeados: set, sujetos: set
     # column's to settle in silence. Whether the subject READ it is the second axis.
     # AUD-509 — the whole wikilink, not a prefix: `[[2011Naika]]` does not cite `2011Naik`.
     if cfg.wikilink_re(stem).search(cuerpo):
-        return (ESTADO_SINTETIZADO if cfg.note_read_for(fm, sujetos, entry=stem)
+        return (ESTADO_SINTETIZADO if cfg.note_read_for(fm, sujetos)
                 else ESTADO_SINTETIZADO_SIN_VISTA)
     # #472 — la declaración es por PAR (paper, sujeto) y va ANTES de mirar si hubo lectura: ésta
     # puede haber ocurrido bajo CUALQUIER sujeto, así que un paper leído para el hub y declarado
@@ -1955,11 +1957,7 @@ def outside_registry(slug: str, kind: str, fms: dict | None = None) -> list | No
     for stem, fm in _papers_del_sujeto(slug, kind, fms):
         if stem in universo or {str(v) for v in cfg.as_list(fm.get("versions"))} & universo:
             continue
-        try:
-            vistas = cfg.load_vistas(fm, entry=stem)
-        except cfg.VistasError:                    # the lint reports the malformed field itself
-            continue
-        if any(v.get("fecha") and v["sujeto"] in sujetos for v in vistas):
+        if cfg.note_read_for(fm, sujetos):        # #697: «read for this subject» is ONE rule (#574)
             out.append(stem)
     # Candidates against an incomplete universe may be covered by the search that lost its list:
     # not evaluable. With no candidate there is nothing to decide, and old registros stay quiet.
@@ -2868,11 +2866,8 @@ def _slugs_of_bibcode(bibcode: str) -> list:
     A paper can live under several slugs (its `.txt` extracted under each), so the rename is a step
     in every one of those chains; stamping only one would leave the others reading as a cut.
     """
-    fuera = set()
-    for base in (cfg.PDFS, cfg.FULLTEXT):
-        for art in base.glob(f"*/{safe_name(bibcode)}.*"):
-            fuera.add(art.parent.name)
-    return sorted(fuera)
+    slugs = cfg.bibcode_slugs(safe_name(bibcode))       # #697: the PDF ∪ `.txt` union is #448's
+    return sorted(slugs["pdf"] | slugs["txt"])
 
 
 def _move_extraction(old_stem: str, new_bibcode: str) -> int:

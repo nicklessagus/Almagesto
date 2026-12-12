@@ -885,3 +885,16 @@ def test_683_ads_roto_es_la_negativa_y_no_un_KeyError(toy_vault, monkeypatch, fo
     write_ads_roto("test_star", forma)
     with pytest.raises(cfg.UnreadableAds):
         run_main(monkeypatch, ["test_star"])
+
+
+def test_697_drop_filter_resta_los_carriles_de_load_triage(toy_vault):
+    # @inv INV-154
+    """#697 (#514) — `drop_filter` tomaba todo `descartado`, también el carril `fuente-declarada`
+    (#81), que no es un bibcode de ADS. La regla de qué descartes cuentan para un bibcode es
+    `query_ads.load_triage`: `chaining` y `sujeto`."""
+    cfg.save_decisiones("ica", {
+        "B1": {"decision": "descartado", "motivo": "m", "fecha": "2026-01-01",
+               "origen": "fuente-declarada"},
+        "B2": {"decision": "descartado", "motivo": "m", "fecha": "2026-01-01", "origen": "sujeto"}})
+    dentro, fuera = fp.drop_filter([{"bibcode": "B1"}, {"bibcode": "B2"}], "ica")
+    assert [r["bibcode"] for r in dentro] == ["B1"] and [r["bibcode"] for r in fuera] == ["B2"]

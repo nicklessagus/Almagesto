@@ -479,7 +479,7 @@ def stamp_reading_aids(dest: Path, data: dict, *, force: bool = False) -> bool:
     pisa (#569):** una sección ya escrita sólo se reemplaza con `force` (`--paper --force`)."""
     texto_nota = dest.read_text(encoding="utf-8")
     fm = cfg.split_fm(texto_nota)
-    largo = str(fm.get("unidad_cita") or "").strip() not in ("", "linea")
+    largo = cfg.long_document(fm)
     piezas = []
     # `## Abstract` verbatim: el abstract tiene DOS fuentes y nada más (decidido con el usuario,
     # 2026-08-28) — **ADS**, que lo estampa `make_notes` como copia de máquina, o **el PDF**, vía el
@@ -548,7 +548,7 @@ def conclusions_hatch_proposal(texto_nota: str, data: dict, stem: str) -> str | 
     Proposes, never writes: whether the source really lacks the section is the reader's call, and
     the escape hatch needs a motive a person writes. Exactly when the lint asks for it: the same
     predicate, `cfg.conclusions_owed` (#611); `stem` names the PDF looked for on disk."""
-    pdf = cfg.PDFS.exists() and any(cfg.PDFS.glob(f"*/{stem}.pdf"))
+    pdf = cfg.pdf_slug(stem) is not None
     if str(data.get("conclusiones") or "").strip() or not cfg.conclusions_owed(
             cfg.split_fm(texto_nota) or {}, texto_nota, pdf):
         return None
@@ -573,7 +573,7 @@ def conclusions_conflict(texto_nota: str, data: dict) -> str | None:
     the note has— so it takes the declaration. Proposes, never writes: which reading is right is
     decided looking at the PDF."""
     fm = cfg.split_fm(texto_nota) or {}
-    if (str(fm.get("unidad_cita") or "").strip() not in ("", "linea") or "sin_conclusiones" in fm
+    if (cfg.long_document(fm) or "sin_conclusiones" in fm
             or str(data.get("conclusiones") or "").strip()
             or cfg.section_start(texto_nota, "## Conclusiones") < 0):
         return None

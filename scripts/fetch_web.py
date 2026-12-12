@@ -149,7 +149,7 @@ def download_pdf(url: str, dest) -> bool:
         # #657 · AUD-670 — the command runs as printed: `--source`/`--reason` are required, and
         # with no copy on disk `--slug` installs the first one (#513). `web` is what this branch
         # stamps on a cover-free copy.
-        slug = "" if any(cfg.PDFS.glob(f"*/{dest.name}")) else f" --slug {dest.parent.name}"
+        slug = "" if cfg.pdf_slug(dest.stem) else f" --slug {dest.parent.name}"
         cfg.print_seguro(f"    ! {url} trae CARÁTULA de repositorio («{caratula}»): no se instala — "
                          f"bajalo a mano, quitale la página 1 e instalalo: `python scripts/"
                          f"replace_pdf.py {shlex.quote(dest.stem)} <pdf-sin-caratula> --source web{slug} "

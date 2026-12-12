@@ -661,13 +661,14 @@ def promote_source(slug: str, key: str, bibcode: str) -> int:
         for k, v in campos.items():
             make_notes._set_campo(new_note, k, cfg.yaml_scalar(v))
         make_notes.merge_frontmatter_list(new_note, "keywords", cfg.as_list(r.get("keyword")))
-        if r.get("abstract"):
-            texto = new_note.read_text(encoding="utf-8")
-            nuevo = re.sub(r"(## Abstract\s*\n)\s*" + re.escape(cfg.ABSTRACT_PLACEHOLDER),
-                           lambda m: m.group(1) + "\n" + cfg.catalog_abstract(
-                               r["abstract"].strip(), cfg.split_fm(texto) or {}), texto, count=1)
-            if nuevo != texto:
-                cfg.write_text_atomic(new_note, nuevo)
+        texto = new_note.read_text(encoding="utf-8")
+        # #697 — «todavía tiene el placeholder» es `cfg.abstract_pending` (#413), y se reemplaza el
+        # placeholder, nunca el encabezado (#417), como en `make_notes --fill-abstracts`
+        if r.get("abstract") and cfg.abstract_pending(texto):
+            i = cfg.section_start(texto, "## Abstract")
+            cfg.write_text_atomic(new_note, texto[:i] + texto[i:].replace(
+                cfg.ABSTRACT_PLACEHOLDER,
+                cfg.catalog_abstract(r["abstract"].strip(), cfg.split_fm(texto) or {}), 1))
         cfg.print_seguro(f"  metadata de catálogo re-estampada desde ADS ({r.get('title')!r}, "
                          f"{r.get('citation_count')} citas)")
     else:

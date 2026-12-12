@@ -829,16 +829,17 @@ def main() -> int:
                          "`@inv` y corre SÓLO el test marcado. Si pasa, esa fila afirma una "
                          "cobertura que no existe.")
     args = ap.parse_args()
-    # #666 — a knob the chosen mode does not read is refused, not ignored (INV-169)
+    # #666 — a knob the chosen mode does not read is refused, not ignored (INV-169): ONE helper (#697)
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    import lib_config as cfg
     barrido = not (args.dirigida or args.guardas or args.trazabilidad)
-    ajenos = [f for f, dado, lee in (
-        ("--diff", args.diff, (barrido and not args.todo) or args.trazabilidad),
-        ("--ratchet", args.ratchet, barrido),
-        ("--solo", args.solo is not None, not barrido),   # #682: `--solo ""` is given too
-        ("archivos", bool(args.archivos), args.dirigida or args.guardas
-         or (barrido and not args.todo and not args.diff))) if dado and not lee]
-    if ajenos:
-        ap.error(f"{', '.join(ajenos)}: este modo no lo lee; rehúso en vez de ignorarlo (INV-169)")
+    cfg.refuse_unhonored(ap, [
+        ("--diff", args.diff, "el barrido sin --todo, o --trazabilidad",
+         (barrido and not args.todo) or args.trazabilidad),
+        ("--ratchet", args.ratchet, "el barrido", barrido),
+        ("--solo", args.solo, "--dirigida/--guardas/--trazabilidad", not barrido),   # #682: `""` too
+        ("archivos", bool(args.archivos), "--dirigida/--guardas o el barrido sin --todo/--diff",
+         args.dirigida or args.guardas or (barrido and not args.todo and not args.diff))])
 
     if args.ratchet:
         # #517 — the ceiling is framework; in an instance it is not editable (golden rule, #377).

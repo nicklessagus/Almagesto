@@ -2095,3 +2095,12 @@ def test_641_lo_que_predica_sobre_la_NOTA_no_es_un_par():
             "**Aporte:** ⚙ verificada no es salvedad acá",
             "- las conclusiones afirman de más que el cuerpo",
             "**Hueco:** no mide el SNR"}
+
+
+def test_697_has_no_source_file_lee_el_veredicto_VIGENTE():
+    # @inv INV-154
+    """#697 (#450) — `has_no_source_file` leía el PRIMER eslabón: `no verificable por extracción→
+    soportada` —la ronda 2 encontró el archivo y verificó— seguía eximida de declarar su archivo."""
+    assert lb.has_no_source_file("no verificable por extracción→soportada") is False
+    assert lb.has_no_source_file("soportada→no verificable por extracción") is True
+    assert lb.has_no_source_file("**no verificable por extracción**") is True

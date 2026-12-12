@@ -5689,3 +5689,20 @@ def test_683_restamp_keywords_nombra_el_roto_y_sigue(toy_vault, capsys, forma):
     out = capsys.readouterr().out
     assert "build/ica/ads.json" in out and "1 `ads.json`" in out, out
     assert read_fm(cfg.PAPERS / "2020A.md")["keywords"] == ["stellar activity"]
+
+
+def test_697_sync_mirror_escribe_SOLO_las_claves_que_cambian(toy_vault):
+    # @inv INV-154
+    """#697 (#677) — `sync_mirror` re-serializaba el frontmatter entero para rellenar un campo: la
+    lista flow pasaba a bloque y las comillas de otro escalar cambiaban. El escritor de una clave es
+    `write_fm_blocks`: lo demás queda byte a byte. El comentario de la clave tocada sobrevive."""
+    gt("s", [], teff_K=5000.0)
+    f = cfg.STARS / "s.md"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text('---\nname: X\naliases: [a, b]\ntitle: "Un: titulo"\nteff_K: null  # NEA\n'
+                 'tags: [star]\n---\n# x\n', encoding="utf-8")
+    mn.sync_mirror()
+    texto = f.read_text(encoding="utf-8")
+    assert 'aliases: [a, b]\ntitle: "Un: titulo"\n' in texto
+    assert "teff_K: 5000.0 # NEA" in texto.replace("  #", " #")
+    assert read_fm(f)["teff_K"] == 5000.0

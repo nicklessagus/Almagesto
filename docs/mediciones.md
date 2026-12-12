@@ -5751,3 +5751,18 @@ Tesis (copia de `f57b906f`, PDFs del checkout): `lint.py`, `lint.py --cierre` y 
 (lint rc 0; cierre 425 bloqueantes, rc 1, los mismos; contrast rc 0). Población: 152 bibcodes con PDF
 y 187 con `.txt` bajo más de un slug (copias idénticas, D-18: el hash no cambia); 139 notas con
 `no_vista`, ninguna `high` sin lectura con un sujeto reclamado sin declarar.
+
+## #697 (parte resto) — una regla, una función: las copias fuera del lint (v1.415.100)
+
+Copia de la Tesis en `f57b906f`, PDFs del checkout: `lint`, `lint --cierre`, `contrast --validar`
+y `proposals` con los `scripts/` de 191f684 contra los de v1.415.100. rc iguales (0 · 1 · 0 · 0).
+**Única diferencia: «El frontmatter y la exportación oficial dicen cosas distintas» 4 → 6**
+(`2017SPIE10400E..18W` y `2024SPIE13096E..0CA`, `pages`: ADS da el localizador electrónico de SPIE
+—«1040018», «130960C»— y Crossref otro número). La causa es el arreglo de la función compartida
+`cfg.bibtex_fields`, no la copia de `check_sources`: leía el `"` de un umlaut TeX (`{\"a}`) como
+comilla de apertura y la entrada se tragaba el resto de los campos. Sobre las 648 notas con
+`bibtex`, **49** parseaban distinto y recuperan **638** campos; esas dos son las únicas en las que un
+campo recuperado discrepa. Son diferencias reales a juzgar (#593), y se firman o se corrigen.
+`contrast --validar` y `proposals`: idénticos. `--sync-mirror` no rellena nada en la Tesis con
+ninguna de las dos versiones (0 de 23 fichas), así que el escritor nuevo no tiene diff que medir ahí.
+Los doce tests rojos (`test_697_*`) murieron por la línea que prueban antes del arreglo.

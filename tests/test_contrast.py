@@ -1739,3 +1739,21 @@ def test_629_validar_es_UN_modo_boveda_slug_o_nota(toy_vault, capsys, monkeypatc
     assert ct.main(["--validar", "vault/wiki/no/existe.md"]) == 2
     with pytest.raises(SystemExit):
         ct.main(["--validar-todo"])
+
+
+def test_697_la_exencion_de_Huecos_es_la_del_encabezado_no_un_prefijo(toy_vault, monkeypatch,
+                                                                    capsys):
+    # @inv INV-154
+    """#697 (#659) — `preflight` eximía toda sección que EMPEZARA con «Huecos»: `## Huecos de
+    cobertura` o `## Huecosx` no son `## Huecos` (`section_start`/`_header_suffix_ok`)."""
+    f = _nota_323("ica", "## Huecos de cobertura\n\nNadie midió el régimen de SNR bajo.\n\n"
+                         "## Huecos (2026-01-01)\n\nNingún paper lo mide.\n")
+    agregadas = {i: ln for i, ln in enumerate(f.read_text(encoding="utf-8").split("\n"), 1)}
+    monkeypatch.setattr(ct, "added_lines", lambda ref="HEAD": {f: agregadas})
+    monkeypatch.setattr(ct, "validar", lambda n, mostrar=True: {
+        "alteradas": [], "discrepan": [], "cortas": [], "no_evaluables": [], "resueltas": [],
+        "citas": 0, "solo_extraccion": 0})
+    ct.preflight()
+    out = capsys.readouterr().out
+    assert "Nadie midió" in out, "`## Huecos de cobertura` no es `## Huecos`"
+    assert "Ningún paper" not in out, "el sufijo de puntuación sigue siendo `## Huecos`"

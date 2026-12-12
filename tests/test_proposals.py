@@ -480,3 +480,15 @@ def test_675_la_clave_del_dueno_pliega_como_el_resto_de_los_apellidos():
     descompone) se juntaban por otra regla y no encontraban la nota de `Hyvärinen`/`Adali`."""
     assert pr._owner_key("Hyv¨arinen", 2001) == pr._owner_key("Hyvärinen", 2001) == ("hyvarinen", "2001")
     assert pr._owner_key("Adalı", 2009) == pr._owner_key("Adali", 2009)
+
+
+def test_697_la_segunda_mano_de_un_sujeto_resta_su_drop_core(toy_vault):
+    # @inv INV-154
+    """#697 (#536) — `_second_hand_owners(slug)` acotaba por `stars`/`thesis_links` y no restaba el
+    `--drop-core` del par: la nota sacada del sujeto (que conserva `stars:`) seguía proponiendo."""
+    (cfg.CONFIG / "stars.yaml").write_text("GJ 2:\n  slug: gj_2\n", encoding="utf-8")
+    _nota_con_segunda_mano("2021B", "Pepe, F.", 2021, ["Mayor et al. 2009"], stars="[GJ 2]")
+    assert pr.missing_owners("gj_2")[0], "precondición: sin descarte, propone"
+    cfg.save_decisiones("gj_2", {"2021B": {"decision": "descartado", "motivo": "otra estrella",
+                                           "fecha": "2026-01-01", "origen": "sujeto"}})
+    assert pr.missing_owners("gj_2")[0] == []

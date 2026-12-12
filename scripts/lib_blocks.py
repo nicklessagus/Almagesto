@@ -359,9 +359,14 @@ def replace_current_condition(condicion: str, nuevo: str) -> str:
     whose link in force is pending DROPS that link — the fan-out's recount rules — instead of
     chaining `… ⟂ —`, which the lint read as an unclassified condition on a resolved row. Without a chain the cell is just `nuevo`, as for a new row."""
     enlaces = condition_links(condicion)
-    if len(enlaces) > 1 and str(nuevo or "").strip() in ("", "—", "-", "–"):
+    if len(enlaces) > 1 and empty_condition(nuevo):
         return COND_CHAIN_SEP.join(enlaces[:-1])
     return COND_CHAIN_SEP.join(enlaces[:-1] + [nuevo]) if enlaces else nuevo
+
+
+def empty_condition(cell) -> bool:
+    """A `Condición` cell (or link) that states no condition: blank or a bare dash (#510, #697)."""
+    return str(cell or "").strip() in ("", "—", "-", "–")
 
 
 def condition_same(a: str, b: str) -> bool:
@@ -866,10 +871,9 @@ VERDICTS_WITHOUT_SOURCE = ("no verificable por extracción",)
 def has_no_source_file(verdict: str) -> bool:
     """Is this verdict one that cannot name a source file? (#223)
 
-    Same normalisation as `resueltos`: a verdict may carry its resolution in the same cell and be
-    dressed in markdown emphasis, and comparing the raw string lets any of those slip through."""
-    pelado = _RESOLUCION_SEP.split(str(verdict or "").strip(), 1)[0].strip(_ADORNO).lower()
-    return pelado in VERDICTS_WITHOUT_SOURCE
+    The verdict IN FORCE (`current_verdict`, #450/#697): a later round that found the file and judged
+    the pair (`no verificable por extracción→soportada`) has to name it like any other row."""
+    return current_verdict(verdict) in VERDICTS_WITHOUT_SOURCE
 
 
 # Lo que separa el veredicto de su resolución anotada en la misma celda. `→` es lo que la plantilla
@@ -1267,8 +1271,7 @@ def verif_counts(rows: list) -> dict:
                                         and condition_resolved(r.condition)),
             "cond_contextualiza": sum(1 for r in rows
                                       if condition_kind(r.condition) == "contextualiza"),
-            "con_condicion": (_cc := sum(1 for r in rows
-                                         if str(r.condition or "").strip() not in ("", "—", "-", "–"))),
+            "con_condicion": (_cc := sum(1 for r in rows if not empty_condition(r.condition))),
             "cond_sin_clase": _cc - sum(1 for r in rows if condition_kind(r.condition))}
 
 

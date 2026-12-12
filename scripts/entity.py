@@ -605,17 +605,17 @@ def rename(viejo: str, nuevo: str, yes: bool) -> int:
         cfg.save_registro(viejo, reg)
     if tipo == "star":
         # #562 — the ground-truth JSON and the ficha carry the slug inside too: the JSON's stale
-        # `slug` is a BLOCKING «renombre a medias» in the lint. One exact line each, by text.
-        for f, rx, rep in (
-                (cfg.GROUND_TRUTH / f"{viejo}.json", re.escape(f'"slug": {json.dumps(viejo)}'),
-                 f'"slug": {json.dumps(nuevo)}'),
-                (cfg.STARS / f"{viejo}.md", rf"(?m)^slug:[ \t]*{re.escape(viejo)}[ \t]*$",
-                 f"slug: {nuevo}")):
-            if f.exists():
-                t = f.read_text(encoding="utf-8")
-                n = re.sub(rx, lambda _m: rep, t, count=1)
-                if n != t:
-                    cfg.write_text_atomic(f, n)
+        # `slug` is a BLOCKING «renombre a medias» in the lint. The JSON's one exact line by text;
+        # the ficha's key by the frontmatter key writer (#697: a regex missed `slug: "x"`).
+        gt_json = cfg.GROUND_TRUTH / f"{viejo}.json"
+        if gt_json.exists():
+            t = gt_json.read_text(encoding="utf-8")
+            n = t.replace(f'"slug": {json.dumps(viejo)}', f'"slug": {json.dumps(nuevo)}', 1)
+            if n != t:
+                cfg.write_text_atomic(gt_json, n)
+        ficha = cfg.STARS / f"{viejo}.md"
+        if ficha.exists() and cfg.split_fm(ficha.read_text(encoding="utf-8")).get("slug") == viejo:
+            cfg.set_fm_scalar(ficha, "slug", cfg.yaml_scalar(nuevo), crear=False)
     for capa, p in capas(viejo, tipo, meta):
         if capa in ("nota", "verif") and tipo != "star" and mueve_nota:
             destino = p.parent / (nuevo + p.name[len(viejo):])     # `<viejo>.md`, `<viejo>.verif.md`

@@ -141,23 +141,13 @@ def compare_crossref(declared: dict, found: dict, fuente: str = "Crossref") -> t
 
 # ── the user's own `.bib` next to the PDFs (#392, point 3) ──────────────────────────────────────
 _BIB_ENTRY = re.compile(r"@(\w+)\s*\{\s*([^,\s]+)\s*,", re.S)
-_BIB_FIELD = re.compile(r"(\w+)\s*=\s*(\{(?:[^{}]|\{[^{}]*\})*\}|\"[^\"]*\"|[^,\n]+)", re.S)
-
-
-_TEX_ACCENT_BRACED = re.compile(r"\{\\[\"'`^~=.uvHrcdb]\s*([A-Za-z])\}")      # {\"a}
-_TEX_ACCENT = re.compile(r"\\[\"'`^~=.uvHrcdb]\s*\{?\s*([A-Za-z])\s*\}?")   # \"a · \"{a}
-
-
-def _untex(v: str) -> str:
-    """Fold TeX accent commands (`Hyv{\\"a}rinen`, `Mars, J\\'er\\^ome`) to the bare letter: the
-    comparison strips accents anyway, and the detail line should not print them raw."""
-    return _TEX_ACCENT.sub(r"\1", _TEX_ACCENT_BRACED.sub(r"\1", v))
 
 
 def bib_entries(path: Path) -> list:
-    """Entries of a BibTeX file as `{tipo, clave, <fields lowercased>}`; braces/quotes stripped,
-    one level of nested braces tolerated. Small on purpose (no dependency): the fields this rail
-    reads are `author`, `year`, `title`, `doi`, `file`."""
+    """Entries of a BibTeX file as `{tipo, clave, <fields lowercased>}`. The fields are
+    `cfg.bibtex_fields` (#418: any brace depth, one-line entries) folded to plain text by
+    `cfg.fold_tex` (#400: TeX accents and protective braces) — #697: a regex of its own here read
+    one level of braces and gave `title = {{A, {B}} C}` an empty title."""
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -166,14 +156,9 @@ def bib_entries(path: Path) -> list:
     for m in _BIB_ENTRY.finditer(text):
         ini = m.end()
         fin = text.find("\n@", ini)
-        cuerpo = text[ini:fin if fin > 0 else len(text)]
-        campos = {"tipo": m.group(1).lower(), "clave": m.group(2)}
-        for f in _BIB_FIELD.finditer(cuerpo):
-            v = f.group(2).strip().strip(",").strip()
-            if v[:1] in "{\"":
-                v = v[1:-1]
-            campos[f.group(1).lower()] = " ".join(_untex(v).replace("{", "").replace("}", "").split())
-        out.append(campos)
+        campos = {k: " ".join(cfg.fold_tex(v).split())
+                  for k, v in cfg.bibtex_fields(text[m.start():fin if fin > 0 else len(text)]).items()}
+        out.append({"tipo": m.group(1).lower(), "clave": m.group(2), **campos})
     return out
 
 

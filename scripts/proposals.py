@@ -304,6 +304,12 @@ def _second_hand_owners(slug: str | None = None):
     preprint shift only when the cell marks it (`_PREPRINT_RE`)."""
     notas = cfg.note_paths(cfg.PAPERS)
     fms = {f.stem: cfg.split_fm(f.read_text(encoding="utf-8")) or {} for f in notas}
+    # #697 (#536) — a paper the user took OUT of this subject (`--drop-core`) keeps its `stars:`;
+    # unreadable registro: nothing subtracted, same tolerance as `dropped_signature`
+    try:
+        fuera = {cfg.note_stem(b) for b in cfg.dropped_from_subject(slug)} if slug else set()
+    except cfg.UnreadableRegistro:
+        fuera = set()
     indice: dict = {}
     for stem, fm in fms.items():
         if fm.get("first_author"):
@@ -311,8 +317,9 @@ def _second_hand_owners(slug: str | None = None):
                 indice.setdefault(_owner_key(cfg.author_surname(fm["first_author"]), y), set()).add(stem)
     for f in notas:
         fm = fms[f.stem]
-        if slug and slug not in {cfg.subject_slug(str(s)) for s in
-                                 cfg.as_list(fm.get("stars")) + cfg.as_list(fm.get("thesis_links"))}:
+        if slug and (f.stem in fuera or slug not in {
+                cfg.subject_slug(str(s)) for s in
+                cfg.as_list(fm.get("stars")) + cfg.as_list(fm.get("thesis_links"))}):
             continue
         for q, v, de in lb.second_hand_rows(f.read_text(encoding="utf-8")):
             if (bibs := lb._bibcodes(de)):
@@ -417,9 +424,6 @@ def unconfirmed_second_hand(slug: str | None = None) -> tuple:
     —*open B's PDF*— never a lint finding. Not evaluable, counted apart: a value with no specific
     quantity, B without `.txt`, or B being A itself. Rows are grouped by B, so one PDF opened
     settles all of its rows. Returns `(rows, population, signed, no_evaluables)`."""
-    txts: dict = {}
-    for t in cfg.FULLTEXT.glob("**/*.txt") if cfg.FULLTEXT.exists() else []:
-        txts.setdefault(t.stem, t)
     numeros: dict = {}         # B → todos los números de su texto, ordenados
     filas, poblacion, no_eval = [], 0, 0
     firmadas, firmas, usadas = [], {}, set()   # #591: A → sus `segunda_mano_verificada`
@@ -435,8 +439,9 @@ def unconfirmed_second_hand(slug: str | None = None) -> tuple:
             continue
         cantidades = lb.quantities(v)
         for b in duenos - numeros.keys():
-            t = txts.get(cfg.note_stem(b))
-            numeros[b] = _numbers_of(t.read_text(encoding="utf-8", errors="replace")) if t else []
+            s = cfg.txt_slug(stem := cfg.note_stem(b))
+            numeros[b] = (_numbers_of((cfg.FULLTEXT / s / f"{stem}.txt").read_text(
+                encoding="utf-8", errors="replace")) if s else [])
         if not cantidades or not any(numeros[b] for b in duenos):
             no_eval += 1
         elif not any(_quoted_from(x, numeros[b]) for x in cantidades for b in duenos):

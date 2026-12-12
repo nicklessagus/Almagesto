@@ -699,8 +699,8 @@ def load_triage(slug: str) -> set[str]:
     # no es un bibcode de ADS y queda afuera.
     # @inv INV-49
     return {b for b, d in cfg.load_decisiones(slug).items()
-            if d.get("decision") == "descartado"
-            and (cfg.es_del_carril(d, "chaining") or cfg.es_del_carril(d, "sujeto"))}
+            if d.get("decision") == "descartado" and cfg.es_del_carril(d, "chaining")} \
+        | set(cfg.dropped_from_subject(slug))     # #697: the `sujeto` half is ONE function
 
 
 def aplicar_excluidos(recs: list, slug: str) -> list:
