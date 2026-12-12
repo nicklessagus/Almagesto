@@ -661,3 +661,20 @@ def test_list_surgery_reads_the_list_as_YAML_not_by_commas(toy_vault):
     # absent field or absent value: nothing to do, and mute (rename walks EVERY paper)
     assert entity._renombrar_en_frontmatter(nota, "methods", "gp", "gp2") is False
     assert entity._quitar_del_frontmatter(nota, "stars", "Nadie") is False
+
+
+@pytest.mark.parametrize("op,linea", [(["rename", "gp_viejo", "gp_nuevo"], "  - gp_nuevo\n"),
+                                      (["delete", "gp_viejo"], "")])
+def test_685_rename_y_delete_conservan_el_comentario_a_mano_de_la_lista(toy_vault, op, linea):
+    """#685 / AUD-708 — sacar o renombrar el ítem de una lista en bloque borraba el comentario
+    escrito a mano entre ése y el siguiente, sin aviso. La nota difiere sólo en la línea del ítem.
+    @inv INV-173"""
+    write_yaml(cfg.THEMES_YAML, {"gp_viejo": {"title": "GP", "area": "methods",
+                                              "concept": "procesos-gaussianos", "query": "q"}})
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    nota = cfg.PAPERS / "2020G.md"
+    antes = ("---\nbibcode: 2020G\nthesis_links:\n  - gp_viejo\n  # pca: dudoso, ver p. 4\n"
+             "  - pca\nstars: [X]\n---\n# T\n")
+    nota.write_text(antes, encoding="utf-8")
+    assert run(op + ["--yes"]) == 0
+    assert nota.read_text(encoding="utf-8") == antes.replace("  - gp_viejo\n", linea)

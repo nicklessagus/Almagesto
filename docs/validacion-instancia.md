@@ -55,3 +55,11 @@ escribir `{"slug": "ica-ruido"}` en el de `ica-ruido`. Esperado: lint rc 1 con *
 *⛔ No evaluado*; `triage.py ica-ruido` y `make_notes.py ica-ruido --theme` rc 1 nombrando
 `query_ads.py ica-ruido --theme`, con `git status vault/` limpio. Devolver si algún lector lo lee
 como corpus vacío o si el concepto pierde su apéndice «Excluidos por el filtro».
+## §#685 — la cirugía de listas del frontmatter conserva los comentarios (v1.415.86)
+
+Guía: §0 (merge). La bóveda no tiene comentarios escritos a mano en el frontmatter (medido en una
+copia de `df989d78`), así que **nada cambia en lo escrito**: `python scripts/lint.py` debe dar el
+mismo reporte que antes del merge (salvo versión/fecha). Para verlo actuar, en una copia
+desechable: agregar `  # prueba` debajo de un ítem de una lista `thesis_links:` en bloque y correr
+`python scripts/entity.py rename <tema> <tema>-x --yes`: la nota debe diferir **sólo** en la línea
+del ítem. Devolver si el comentario desaparece o el rename rehúsa la nota.

@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.85"
+ALMAGESTO_VERSION = "1.415.86"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -1178,6 +1178,7 @@ def write_fm_blocks(path, bloques: dict, *, crear: bool = True) -> bool | None:
     Three answers, because «nothing to change» and «could not» are different facts (AUD-200):
     `True` wrote · `False` nothing to change (or absent key with `crear=False`) · `None` could
     not — no frontmatter, or the result would not parse."""
+    # @inv INV-173
     text = Path(path).read_text(encoding="utf-8")
     lim = fm_bounds(text)
     if lim is None:
@@ -1219,6 +1220,7 @@ def set_fm_scalar(path, field: str, value: str, *, crear: bool = True) -> bool:
     second function: `_set_campo` updates fields the stub already wrote (an absent key there means
     the note is of another kind, and appending would invent schema), while the PDF replacement has
     to CREATE `pdf_source`/`pdf_sha` on a note that predates them."""
+    # @inv INV-173
     return bool(write_fm_blocks(path, {field: f"{field}: {value}"}, crear=crear))
 
 
@@ -1239,14 +1241,16 @@ def edit_fm_list(path, field: str, fn) -> tuple:
     The list is read PARSED (a quoted item is the value, not its text; a flow list wrapped over
     several lines is one list, #306) and written back in its own style: a flow list is re-emitted
     whole by the dumper, unwrapped (AUD-145: a comma inside an item); a block list keeps the lines
-    of every item that stays and renders only the new ones. The write is `write_fm_blocks`'s, with
-    the #244 guard.
+    of every item that stays, renders only the new ones (a renamed value where its old item was, an
+    added one after the last item) and leaves every line that is no item's —a comment, a blank
+    line— where it was (#685). A `fn` that reorders a block list is refused: no line would have a
+    place. The write is `write_fm_blocks`'s, with the #244 guard.
 
     `(True, "")` wrote · `(False, "")` nothing to change — also an absent field when `fn` adds
     nothing, so walking every paper is mute · `(None, motivo)` could not (no frontmatter, broken or
     non-map YAML, not a list, absent field that `fn` would grow, unrecognised shape) — the caller
     says it (INV-139)."""
-    # @inv INV-147
+    # @inv INV-147, INV-173
     text = Path(path).read_text(encoding="utf-8")
     lim = fm_bounds(text)
     if lim is None:
@@ -1271,27 +1275,62 @@ def edit_fm_list(path, field: str, fn) -> tuple:
         bloque = [f"{field}: " + yaml.safe_dump(new, default_flow_style=True, allow_unicode=True,
                                                 width=10 ** 6).strip()]
     elif rest == "" or rest.startswith("#") or data.get(field) is None:
-        # block list (or null): one group of lines per item, so an untouched item keeps its bytes.
-        # An item is a `- ` at the indent of the first one: a wrapped quoted item can continue on a
-        # deeper line that also starts with `- ` (`'…: detection - stars: rotation\n  - stars: …'`).
-        grupos, previas, indent = [], [], None
-        for ln in lines[i + 1:j]:
+        # block list (or null). Each line has an OWNER: an item (`- ` at the indent of the first
+        # one, #327: a wrapped quoted item can continue on a deeper line that starts with `- `), its
+        # continuations (deeper and not a comment, or anything while its quote is open), or NOBODY
+        # — a comment or a blank line, which stays where it is whatever happens to the items around
+        # it (#685: it used to belong to the item above and left with it).
+        cuerpo, dueno, items, indent, q = lines[i + 1:j], [], [], None, ""
+        for n, ln in enumerate(cuerpo):
             sangria = ln[:len(ln) - len(ln.lstrip())]
-            if ln.lstrip().startswith("- ") and indent in (None, sangria):
+            if ln.lstrip().startswith("- ") and indent in (None, sangria) and not q:
                 indent = sangria
-                grupos.append([ln])
-            elif grupos:
-                grupos[-1].append(ln)
+                items.append(n)
+                v = ln.lstrip()[2:].lstrip()
+                q = v[:1] if v[:1] in ("'", '"') and not _closes_quote(v[1:], v[:1]) else ""
+                dueno.append(len(items) - 1)
+            elif q:
+                q = "" if _closes_quote(ln, q) else q
+                dueno.append(len(items) - 1)
+            elif items and len(sangria) > len(indent) and not ln.lstrip().startswith("#"):
+                dueno.append(len(items) - 1)
             else:
-                previas.append(ln)
-        if len(grupos) != len(current):
+                dueno.append(None)
+        for n, ln in enumerate(cuerpo):     # a blank line BETWEEN two lines of one item is its
+            if not ln.strip() and dueno[n] is None:          # value (AUD-413); else nobody's
+                prev = next((dueno[m] for m in range(n - 1, -1, -1) if cuerpo[m].strip()), None)
+                sig = next((dueno[m] for m in range(n + 1, len(cuerpo)) if cuerpo[m].strip()), None)
+                dueno[n] = prev if prev == sig else None
+        if len(items) != len(current):
             return None, "forma no reconocida (ítems de la lista en bloque sin un `- ` por valor)"
         indent = indent or ""
-        libres = list(zip(current, grupos))
-        bloque = [lines[i] if not rest or rest.startswith("#") else f"{field}:"] + previas
+        # every value that stays keeps its item; a value that left frees its item, which the first
+        # value still unplaced takes (a rename lands where the old item was); the rest are appended
+        destino, usados, nuevos = {}, set(), []
         for v in new:
-            k = next((n for n, (c, _) in enumerate(libres) if c == v), None)
-            bloque += libres.pop(k)[1] if k is not None else [f"{indent}- {_yaml_block_item(v)}"]
+            k = next((n for n, c in enumerate(current) if n not in usados and c == v), None)
+            if k is None:
+                nuevos.append(v)
+            else:
+                usados.add(k)
+                destino[k] = None
+        for k in (n for n in range(len(current)) if n not in usados):
+            if nuevos:
+                destino[k] = nuevos.pop(0)
+        orden = [current[k] if destino[k] is None else destino[k] for k in sorted(destino)] + nuevos
+        if orden != new:
+            return None, "forma no reconocida (el cambio reordena la lista en bloque)"
+        bloque = [lines[i] if not rest or rest.startswith("#") else f"{field}:"]
+        ultimo = max((n for n, d in enumerate(dueno) if d is not None), default=-1)
+        for n, (ln, d) in enumerate(zip(cuerpo, dueno)):
+            if d is None or (d in destino and destino[d] is None):
+                bloque.append(ln)
+            elif d in destino and n == items[d]:
+                bloque.append(f"{indent}- {_yaml_block_item(destino[d])}")
+            if n == ultimo:
+                bloque += [f"{indent}- {_yaml_block_item(v)}" for v in nuevos]
+        if ultimo < 0:
+            bloque += [f"{indent}- {_yaml_block_item(v)}" for v in nuevos]
     else:
         return None, "forma no reconocida (escalar con valor) — no se toca"
     ok = write_fm_blocks(path, {field: "\n".join(bloque)}, crear=False)

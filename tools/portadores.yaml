@@ -5087,3 +5087,24 @@ portadores:
       - modulo: scripts/query_ads.py
         estado: fuera-de-alcance
         motivo: "`sweep_star`: `--sweep` es sólo de estrellas (`star_by_slug` arriba)."
+  - issue: 685
+    regla: >-
+      Un escritor de frontmatter cambia sólo las líneas de la clave que escribe: en una lista en
+      bloque, un comentario o una línea en blanco entre ítems no es de ningún ítem y queda donde
+      estaba cuando se saca, renombra o agrega uno (INV-173). La cirugía de listas es UNA,
+      `edit_fm_list`; nadie arma los grupos de ítems por su cuenta.
+    funcion: lib_config.edit_fm_list
+    patron: 'edit_fm_list|merge_frontmatter_list'
+    consumidores:
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`merge_frontmatter_list` (el retro-linkeo add-only) es su `fn` más la negativa dicha."
+      - modulo: scripts/entity.py
+        estado: usa
+        motivo: "`_quitar_del_frontmatter`/`_renombrar_en_frontmatter`: delete y rename, donde se perdía el comentario (AUD-708)."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "No hace cirugía propia: mergea `methods`/`thesis_links`/`role` por `make_notes.merge_frontmatter_list`, que la lleva. Sus `grupos[-1]` son viñetas del CUERPO, no del frontmatter."
+      - modulo: scripts/triage.py
+        estado: fuera-de-alcance
+        motivo: "No hace cirugía propia: siembra `keywords` de la nota nueva por `make_notes.merge_frontmatter_list`, que la lleva."

@@ -5576,3 +5576,14 @@ y `stamp_excluded` lo leía como «no excluye a nadie», INV-139); `--restamp-ke
 «no había de dónde». Después: lint rc 1 con **2** ⛔ no evaluado (uno por sujeto, nombrando el
 `query_ads` con `--theme` en el tema); `triage`, `make_notes --theme`, `fetch_pdf` rc 1 sin tocar
 `vault/`; `--restamp-keywords` nombra los 2 y sale 1; `check_retractions --slug` rc 2 con el archivo.
+## #685 — la cirugía de listas no se lleva el comentario de al lado (v1.415.86)
+
+AUD-708 reproducido en el template: lista en bloque con un comentario entre dos ítems y otro al
+final; sacar o renombrar el ítem de arriba (o sacar el último) borraba el comentario, con `(True,
+"")`. Hoy el comentario y la línea en blanco no son de ningún ítem y quedan en su lugar.
+Tesis (copia de `df989d78`; `entity.py --yes` no se corrió, sólo dry-run): dos notas reales con
+`thesis_links` en bloque sembradas con `  # a mano` después de `- iva`, sobre copias en el scratch:
+`edit_fm_list` rename/delete de `iva` con v1.415.84 → comentario perdido en 4 de 4; con v1.415.86
+→ 4 de 4 conservado, diff = sólo la línea del ítem. Regresión: las 655 notas de `papers/`
+(copias) × 5 pares campo/slug × agregar/sacar/renombrar → 3275 + 313 + 313 escrituras, **byte a
+byte idénticas** entre las dos versiones (la bóveda no tiene comentarios en el frontmatter).

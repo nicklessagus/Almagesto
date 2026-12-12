@@ -4708,6 +4708,45 @@ def test_edit_fm_list_keeps_the_style_and_the_untouched_bytes(tmp_path):
     assert cfg.split_fm(f.read_text(encoding="utf-8"))["b"] == ["Q", "s: t"]
 
 
+_LISTA_COMENTADA = ("a:\n  - x\n  # sobre y, a mano\n  - y\n  - z\n"
+                    "  # cierre, a mano\nc: 1  # c\n")
+
+
+@pytest.mark.parametrize("fn,quitada,puesta", [
+    (lambda cur: [v for v in cur if v != "x"], "  - x\n", ""),       # the item before the comment
+    (lambda cur: ["X" if v == "x" else v for v in cur], "  - x\n", "  - X\n"),     # renamed
+    (lambda cur: [v for v in cur if v != "z"], "  - z\n", ""),       # the last one
+])
+def test_685_the_list_surgery_keeps_every_comment(tmp_path, fn, quitada, puesta):
+    """#685 / AUD-708 — a line that is not an item belonged to the group of the item before it, so
+    removing or renaming that item took the hand-written comment with it, without a word. Before
+    and after differ ONLY in the item's line.  @inv INV-173"""
+    f = _lista(tmp_path, _LISTA_COMENTADA)
+    antes = f.read_text(encoding="utf-8")
+    assert cfg.edit_fm_list(f, "a", fn) == (True, "")
+    assert f.read_text(encoding="utf-8") == antes.replace(quitada, puesta, 1)
+
+
+def test_685_a_comment_inside_an_open_quote_is_the_value_not_a_comment(tmp_path):
+    """#685 — only an open quoted scalar makes a `#` line content (#327 wraps it): removing that
+    item still takes its whole value, and an indented comment after a plain item survives.
+    @inv INV-173"""
+    f = _lista(tmp_path, "a:\n- 'x\n  # dentro'\n- y\n  # fuera\n- z\n")
+    assert cfg.edit_fm_list(f, "a", lambda cur: [v for v in cur if v not in ("x # dentro", "y")]) == (True, "")
+    assert f.read_text(encoding="utf-8").startswith("---\na:\n  # fuera\n- z\n---")
+
+
+def test_685_a_new_key_goes_at_the_end_and_a_flow_list_is_re_emitted_whole(tmp_path):
+    """#685 / AUD-712 — the two choices of #677, stated: a key the writer creates goes at the END of
+    the frontmatter (not after a neighbour), and a flow list is re-emitted whole by the dumper (its
+    inline comment does not survive: the line IS the key's).  @inv INV-173"""
+    f = _lista(tmp_path, "pdf: x.pdf\n# a mano\nb: [p, q]  # c\nz: 1\n")
+    assert cfg.set_fm_scalar(f, "pdf_source", "eprint") is True
+    assert cfg.edit_fm_list(f, "b", lambda cur: cur + ["r"]) == (True, "")
+    assert f.read_text(encoding="utf-8").startswith(
+        "---\npdf: x.pdf\n# a mano\nb: [p, q, r]\nz: 1\npdf_source: eprint\n---")
+
+
 def test_edit_fm_list_null_becomes_a_block_list(tmp_path):
     f = _lista(tmp_path, "a: null\nc: 1\n")
     assert cfg.edit_fm_list(f, "a", lambda cur: cur + ["x"]) == (True, "")
@@ -4725,6 +4764,7 @@ def test_edit_fm_list_null_becomes_a_block_list(tmp_path):
     ("a:  # c\n  - x\n", "a", lambda cur: cur + ["w"], (True, "")),   # comment after the key
     ("a:\n- 'x - y\n  - z'\n- w\n", "a", lambda cur: cur + ["v"], (True, "")),  # `- ` continuation
     ("a:\n  -\n    x\n", "a", lambda cur: cur + ["w"], (None, "sin un `- ` por valor")),
+    ("a:\n- x\n  # c\n- y\n", "a", lambda cur: cur[::-1], (None, "reordena")),   # #685
 ])
 def test_edit_fm_list_says_when_it_could_not(tmp_path, fm, campo, fn, esperado):
     """#677 — `False` only for «nothing to do» (so walking every paper is mute); `None` + motive
