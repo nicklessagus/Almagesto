@@ -305,7 +305,8 @@ def main(argv=None) -> int:
     cfg.print_seguro(f"TOTAL {m['pares']} pares en {len(m['fuentes'])} fuentes → "
                      f"{args.out}/prompts/<bibcode>.md · manifiesto: {args.out}/{MANIFEST}"
                      + (f"\n  alcance `{m['alcance']['modo']}`: {fuera} par(es) de la nota quedan "
-                        f"FUERA y se re-anclan al escribir el hermano (#407)" if fuera else ""))
+                        f"FUERA: el que tiene fila la lleva re-anclada (#407), el que no queda sin "
+                        f"verificar, y la ronda se declara parcial (#686)" if fuera else ""))
     for bib, n in m["fuentes"].items():
         cfg.print_seguro(f"  {bib}: {n}" + ("  — sin PDF ni `.txt`: veredicto ya escrito, sin "
                                              "subagente (#223, #595)" if bib in m["sin_archivo"] else ""))

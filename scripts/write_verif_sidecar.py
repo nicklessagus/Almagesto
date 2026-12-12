@@ -391,7 +391,9 @@ def note_section(note: Path, text: str, rows: list, fecha: str,
     frags = lb.verif_subsection_lines(rows, prosa)
     vieja = lb.verif_section(text)
     # @inv INV-82
-    sufijo = f" · {arrastre}" if arrastre and not arrastre.endswith(fecha) else ""
+    # a same-day RE-ANCHOR adds nothing (AUD-467); a same-day partial round does: no full one (#686)
+    sufijo = (f" · {arrastre}" if arrastre and not (arrastre.startswith("re-anclado")
+                                                   and arrastre.endswith(fecha)) else "")
     lineas = [f"{lb.VERIFY_HEADER} ({fecha}{sufijo})", f"{INTRO} {lb.verif_summary(rows)}", "",
               lb.verif_pointer(note), ""]
     for sub in lb.VERIF_SUBSECCIONES:
@@ -836,13 +838,16 @@ def write(note: Path, fanout_dir, fecha: str | None = None, dry_run: bool = Fals
     # (#499). Se decide por conjunto, no por conteo: dos rondas sobre los mismos pares suman más
     # juzgadas que filas y siguen siendo parciales. AUD-653 — el conjunto es el de los pares del
     # CUERPO, no el de las filas: un par agregado después de la última ronda no tiene fila.
+    # #686 — also the FIRST round (no sibling): with no old date to keep, the block takes the
+    # round's date and still declares itself partial.
     ronda = fecha or dt.date.today().isoformat()
     previa = cfg.verification_date(text)[1]
     pares = lb.note_pairs(note, text)
-    parcial = previas and bool(previa) and any(
+    parcial = (bool(previa) or not previas) and any(
         (p.bibcode, p.anchor) not in juzgadas for p in pares)
     if parcial:
-        emit(note, text, rows, previa, dry_run=dry_run, arrastre=f"ronda parcial {ronda}")
+        emit(note, text, rows, previa if previas else ronda, dry_run=dry_run,
+             arrastre=f"ronda parcial {ronda}")
     else:
         emit(note, text, rows, ronda, dry_run=dry_run)
     c = lb.verif_counts(rows)

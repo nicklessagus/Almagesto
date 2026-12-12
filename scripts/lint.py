@@ -88,6 +88,7 @@ import lib_quotes as lq                     # #598: el índice página → local
 import make_notes as mn
 import entity                                # alcance por slug de `--cierre` (#121)
 from extract_fulltext import is_legible      # umbral determinista de legibilidad (mismo que extract)
+from check_verify_fanout import source_unreadable   # #686: la premisa de `no verificable`
 from fetch_ground_truth import msini_earth   # verificación de masa (m·sini implícita)
 from make_notes import find_header_line      # contrato de la cabecera (mismo que stamp_pdf_link, #48)
 import make_notes as mn                     # #380: `header_line_anywhere`, la FORMA sin el contrato
@@ -3618,7 +3619,7 @@ def check_verif_row_pairs(stem: str, texto: str, filas, evidencia_hash_de, pares
     share — each verdict is its own rule and none of them can be measured while this is a loop
     inside a 3717-line function.
 
-    @inv INV-78, INV-79
+    @inv INV-78, INV-79, INV-161
     """
     stale_pairs: list = []
     verif_sin_archivo: list = []
@@ -3679,6 +3680,14 @@ def check_verif_row_pairs(stem: str, texto: str, filas, evidencia_hash_de, pares
                 # hashear. Exigírselo era pedirle que nombrara un archivo justo a la fila que
                 # existe para decir que no lo hay. Mismo criterio con que ese veredicto ya está
                 # fuera de `VERDICTS_SIN_RESOLVER`.
+                # #686 — pero cierra el par sólo mientras su premisa vale: si el archivo llegó,
+                # nadie juzgó el par contra él → sin verificar (no `no-soportada`: no hubo juez).
+                if not source_unreadable(fila.bibcode):
+                    stale_pairs.append(
+                        (stem, f"[[{fila.bibcode}]] **sin verificar**: la fila dice `no "
+                               f"verificable por extracción` y la fuente ya tiene PDF o `.txt` en "
+                               f"disco → re-verificar el par (`verify_fanout.py <nota> --out <dir> "
+                               f"--fuentes {shlex.quote(fila.bibcode)}`)"))
                 continue
             if fila.source_kind is None:
                 # #117: sin declaración no hay contra qué comparar. Inferirlo del frontmatter es

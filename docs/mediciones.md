@@ -5542,3 +5542,12 @@ INV-171 (AUD-726): la rama `True` de `extraction_witnessed` la matan 4 tests sin
 los dos que son del invariante (`test_656_la_cita_RE_TIPEADA_…`, `test_454_…`), y los tres de la
 rama `False` conservan la marca porque matan las otras dos filas. Después: `--solo INV-171,INV-68`
 → 5 filas, 0 falsas.
+## #686 — la ronda parcial y el `no verificable` sin premisa no cierran el par (v1.415.83)
+
+Copia de la Tesis en `5bb3d653` (con los PDF del checkout), v1.415.80 contra v1.415.83: `lint
+--cierre` da el **mismo reporte, categoría por categoría** (*Pares de verificación vencidos* 0 → 0).
+B-2: la bóveda tiene **80 filas** `no verificable por extracción` sin archivo declarado y **0** de
+sus fuentes tiene hoy PDF o `.txt`, así que no reabre ninguna: la regla cubre el caso futuro (llega
+el PDF), medido en el fixture de AUD-696 (0 → 1 par sin verificar). B-1 sólo cambia lo que escribe
+la próxima primera ronda acotada; lo ya escrito no se re-lee. En toy (sonda de AUD-695): primera
+ronda con `--fuentes` sobre 2 pares → `(2026-03-01 · ronda parcial 2026-03-01)`, antes sin sufijo.

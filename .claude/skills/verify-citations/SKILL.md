@@ -203,7 +203,7 @@ validador no pueden divergir.
 
 ⚠ **Dos divergencias declaradas, no resueltas acá.** (a) El fence ofrece **tres** veredictos y
 `lb.VERDICTS` tiene **cuatro**: `no verificable por extracción` es propiedad de la fuente (#223) y
-hoy lo escribe quien arma la fila, no el juez: la barrera lo acepta sólo sin PDF ni `.txt`. (b) `nota` se pide y **no tiene columna** en el
+hoy lo escribe quien arma la fila, no el juez: la barrera lo acepta sólo sin PDF ni `.txt`; si llega el PDF, el par vuelve a la cola (`lint --cierre` lo da sin verificar, #686). (b) `nota` se pide y **no tiene columna** en el
 bloque (`VERIF_COLS`) ni campo en `Row`: sirve al triage y muere en `build/`.
 
 **El prompt no se escribe a mano (#369, #540):** lo genera `verify_fanout.py` y manda a cada juez a

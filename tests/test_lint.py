@@ -5446,7 +5446,8 @@ def test_no_verificable_no_tiene_archivo_que_declarar(toy_vault, capsys):
     la fila que existe para decir que no lo hay. Medido en un concepto real: 9 filas correctas
     frenando el cierre. Es el mismo criterio con que ese veredicto ya está fuera de
     `VERDICTS_SIN_RESOLVER`."""
-    _con_ancla(toy_vault, CUERPO, kind=None, source="", verdict="no verificable por extracción")
+    _con_ancla(toy_vault, CUERPO, kind=None, source="",
+               verdict="no verificable por extracción").unlink()   # #686: la premisa, cierta
     _rc, rep = run_lint_reporte(capsys)
     # el encabezado de la categoría se imprime siempre (declara su población): lo que no puede
     # haber es un HALLAZGO, y la fila tampoco puede contarse como par vencido
@@ -5456,6 +5457,24 @@ def test_no_verificable_no_tiene_archivo_que_declarar(toy_vault, capsys):
     assert cat is not None and not cat.items, cat.items
     # ⚠ el exit del fixture NO sirve acá: sin `git` la categoría «⛔ No evaluado» bloquea siempre
     # (D-43), así que se mide la categoría, que es lo que este fix cambia.
+
+
+def test_686_no_verificable_REABRE_el_par_cuando_llega_el_archivo(toy_vault, capsys):
+    """#686 (AUD-696) — `no verificable por extracción` dice «la fuente no tiene PDF ni `.txt`»
+    (#223); vale mientras esa premisa vale. Cuando el archivo llega, la fila no cierra el par:
+    nadie lo juzgó contra la fuente que ahora existe, así que sale **sin verificar** en
+    `--cierre` (no `no-soportada`: no hubo juez).  @inv INV-161"""
+    ft = _con_ancla(toy_vault, CUERPO, kind=None, source="",
+                    verdict="no verificable por extracción")
+    ft.unlink()
+    _rc, rep = run_lint_reporte(capsys)
+    assert _n_vencidos(rep) == 0, "sin archivo, la fila cierra el par (AUD-659)"
+    ft.write_text("El período es de 40 días.\n", encoding="utf-8")   # llega, y contradice
+    _rc, rep = run_lint_reporte(capsys)
+    assert _n_vencidos(rep) == 1, rep
+    cat = lint.collect(cierre=True).por_clave("stale_pairs")
+    assert [i for i in cat.items if "2020citC...1..1C" in str(i) and "sin verificar" in str(i)], \
+        cat.items
 
 
 def test_la_exencion_no_alcanza_a_los_otros_veredictos(toy_vault, capsys):

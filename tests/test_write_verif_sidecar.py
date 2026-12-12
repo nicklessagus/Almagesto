@@ -1164,6 +1164,27 @@ def test_653_el_par_NUEVO_que_la_ronda_no_juzgo_la_hace_PARCIAL(toy_vault):
     assert "(2026-03-01 · ronda parcial 2026-03-05)" in texto
 
 
+def test_686_la_PRIMERA_ronda_acotada_se_declara_parcial(toy_vault):
+    # @inv INV-82
+    """#686 (AUD-695) — `parcial` exigía un hermano previo, así que la PRIMERA ronda de una nota
+    acotada por `--fuentes`/`--anclas` fechaba el bloque como verificación completa sobre un
+    cuerpo con pares que nadie juzgó. Sin previa no hay fecha vieja que conservar: la cabecera
+    lleva la de la ronda y `· ronda parcial`. La primera ronda COMPLETA no lleva la marca."""
+    nota = _escena(toy_vault)
+    r = ws.write(nota, _acotar(_fanout(toy_vault, nota, {}), "2019Txt"), fecha="2026-03-01")
+    texto = nota.read_text(encoding="utf-8")
+    assert r["parcial"] and r["filas"] == 1 and r["pares_cuerpo"] == 2, r
+    assert "(2026-03-01 · ronda parcial 2026-03-01)" in texto, texto
+    assert cfg.reanchor_date(texto) == "2026-03-01"
+    # la misma nota, sin hermano otra vez: la primera ronda COMPLETA no lleva la marca
+    cfg.verif_sidecar(nota).unlink()
+    nota.write_text(texto.split("\n## Verificación de citas")[0] + "\n", encoding="utf-8")
+    r = ws.write(nota, _fanout(toy_vault, nota, {}, ronda="r2"), fecha="2026-03-02")
+    texto = nota.read_text(encoding="utf-8")
+    assert not r["parcial"] and "ronda parcial" not in texto, texto
+    assert cfg.verification_date(texto) == (True, "2026-03-02")
+
+
 def test_661_la_ronda_ACOTADA_con_fixes_no_arrastra_el_par_que_un_fix_reescribio(toy_vault, tmp_path):
     # @inv INV-82
     """#661 · AUD-682 — a round scoped by `--anclas`/`--fuentes` that leaves out a pair a fix

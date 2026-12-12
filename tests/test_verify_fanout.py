@@ -139,7 +139,7 @@ def test_el_cli_acepta_el_alcance_y_rehusa_la_fuente_desconocida(tmp_path, capsy
     una = sorted(vf.by_source(lb.pairs_of(nota.read_text(encoding="utf-8"))))[0]
     assert vf.main([str(nota), "--out", str(tmp_path / "r2"), "--fuentes", una]) == 0
     out = capsys.readouterr().out
-    assert "alcance `fuentes`" in out and "FUERA" in out and "re-anclan" in out
+    assert "alcance `fuentes`" in out and "FUERA" in out and "re-anclada" in out and "sin verificar" in out
 
 
 def test_la_regex_de_arqueologia_caza_lo_que_declara():

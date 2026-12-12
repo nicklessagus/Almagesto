@@ -4332,6 +4332,9 @@ portadores:
       - modulo: scripts/verify_fanout.py
         estado: usa
         motivo: "`write_round` decide con ella qué fuente no lleva juez y escribe su veredicto."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_verif_row_pairs` (#686): la fila `no verificable por extracción` cierra el par sólo mientras la fuente sigue sin archivo."
   - issue: 652
     regla: >-
       La re-cita de la celda vecina es un trozo de la cita: el número que la localiza a ella, por la
@@ -5005,3 +5008,40 @@ portadores:
       - modulo: scripts/lib_quotes.py
         estado: fuera-de-alcance
         motivo: "Su «y» separa PÁGINAS de un localizador (`pp. 3 y 5`), no autores."
+  - issue: 686
+    regla: >-
+      `no verificable por extracción` cierra el par sólo mientras su premisa vale —la fuente sin PDF
+      ni `.txt` en disco (#223)—; si el archivo llegó, el par está sin verificar. Una definición de la
+      premisa para el generador, la barrera y el lint (`source_unreadable`).
+    funcion: check_verify_fanout.source_unreadable
+    patron: 'has_no_source_file|VERDICTS_WITHOUT_SOURCE'
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_verif_row_pairs`: la fila sin archivo declarado cierra el par sólo si la fuente sigue sin archivo; si no, `stale_pairs` (sin verificar)."
+      - modulo: scripts/verify_fanout.py
+        estado: usa
+        motivo: "`write_round`: la fuente sin archivo no lanza juez y su veredicto lo escribe el generador (#595)."
+      - modulo: scripts/lib_blocks.py
+        estado: fuera-de-alcance
+        motivo: "Define el veredicto y su forma (`has_no_source_file`, `VERDICTS_FANOUT`); no decide si una fila cierra un par."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: fuera-de-alcance
+        motivo: "`source_ref_for` deja vacía la celda `Hash fuente` de ese veredicto: escribe la fila, no decide si cierra el par (eso es del lint); la barrera ya rechazó el veredicto sobre una fuente con archivo."
+  - issue: 686
+    regla: >-
+      La ronda que no juzgó todos los pares del cuerpo se declara `· ronda parcial` también cuando es
+      la PRIMERA (sin hermano): lleva la fecha de la ronda y el sufijo, que se estampa aunque sea del
+      mismo día (sólo el re-anclaje del mismo día lo omite, AUD-467).
+    funcion: write_verif_sidecar.note_section
+    patron: 'ronda parcial|reanchor_suffix'
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "`reanchor_suffix`/`reanchor_date` LEEN el sufijo del encabezado; no deciden si la ronda fue parcial."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "Lee el sufijo para comparar fechas (`check_stale_verif`); el par no juzgado lo reporta `stale_pairs` por su cuenta."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "`estado_line` publica el sufijo que encuentra en el encabezado; no lo decide."

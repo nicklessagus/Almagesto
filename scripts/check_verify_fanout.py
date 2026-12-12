@@ -251,7 +251,8 @@ def scope_line(manifest: dict, pairs: dict) -> str:
     fuera = int(total) - int(manifest.get("pares") or 0)
     return (f"alcance `{modo}` ({len(alc.get('fuentes') or [])} fuente(s)): {en} de "
             f"{manifest.get('pares')} par(es) en el alcance declarado; {fuera} par(es) de la nota "
-            f"quedan FUERA y se re-anclan al escribir el hermano (#407), no faltan")
+            f"quedan FUERA, no faltan: el que tiene fila la lleva re-anclada (#407), el que no "
+            f"queda sin verificar, y la ronda se declara parcial (#686)")
 
 
 def main() -> int:

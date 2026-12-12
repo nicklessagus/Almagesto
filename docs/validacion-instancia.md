@@ -27,3 +27,15 @@ Sólo tests y doc: ningún script cambia lo que lee, detecta o escribe. **Qué c
 `python scripts/lint.py` y `python scripts/contrast.py --validar` — se espera **el mismo rc y el
 mismo reporte** que antes del merge (salvo la fecha). `python tools/mutar.py --trazabilidad --solo
 INV-171` sobre el template: 3 filas, 0 con atribución falsa. Devolver si el lint o `contrast` cambian.
+## §#686 — la ronda parcial y el `no verificable` sin premisa no cierran el par (v1.415.83)
+
+Qué entró: (B-1) la **primera** ronda de verify acotada por `--fuentes`/`--anclas` se declara
+`· ronda parcial` (antes fechaba el bloque como completo); (B-2) una fila `no verificable por
+extracción` cuya fuente **ya tiene** PDF o `.txt` sale en `lint --cierre` como par **sin verificar**.
+
+Cómo validarlo tras el merge: `python scripts/lint.py --cierre` y comparar la categoría *Pares de
+verificación vencidos* contra la corrida previa al merge. Esperado (medido en una copia de `5bb3d653`):
+**0 → 0**, reporte idéntico categoría por categoría; las 80 filas `no verificable por extracción`
+de la bóveda son de fuentes que siguen sin archivo. Devolver si sube sin que haya llegado un PDF o
+`.txt` de una de esas fuentes. B-1 no cambia nada escrito: se ve en la próxima ronda acotada sobre
+una nota sin hermano (`verify_fanout --fuentes` + `write_verif_sidecar --from`).
