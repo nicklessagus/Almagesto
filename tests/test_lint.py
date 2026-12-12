@@ -9767,7 +9767,7 @@ def test_check_paper_salvedades_separa_la_chequeada_de_la_que_es_juicio(toy_vaul
     assert sin == []
 
     # la salvedad DECIDIBLE en prosa se propone estructurada…
-    juicio = "**Salvedades:** ⚠ NO VERIFICADAS — juicio del extractor\n"
+    juicio = cfg.SALVEDAD_MARCAS[1] + "\n"       # #697: el bloque es el de `lb.in_caveats`
     dec, _s = lint.check_paper_salvedades(
         "2020X", pap, juicio + "- el .txt perdió el símbolo √ en la ecuación 3\n")
     assert len(dec) == 1 and "podría decidir" in dec[0][1]
@@ -11540,8 +11540,9 @@ def test_vistas_en_cuerpo_no_confunde_sujetos_prefijo():
     """#506: `ica` e `ica-ruido` son dos sujetos. El lector del lint no pasa por `section_start` y
     ya los separaba; esto lo fija, para que `vistas[] ↔ cuerpo` vea la vista de `ica` que falta."""
     t = "# X\n\n## Vista — ica-ruido\n\nprosa\n"
-    assert lint.vistas_en_cuerpo(t) == {"ica-ruido"}
-    assert lint.vistas_en_cuerpo(t + "\n## Vista — ica (2026-08-27)\n\nmás\n") == {"ica", "ica-ruido"}
+    assert lint.vistas_en_cuerpo(t, {"ica"}) == {"ica-ruido"}
+    assert lint.vistas_en_cuerpo(t + "\n## Vista — ica (2026-08-27)\n\nmás\n",
+                                 {"ica"}) == {"ica", "ica-ruido"}
 
 
 # ── #512 · el preprint aceptado se reporta APARTE ────────────────────────────
@@ -12331,3 +12332,101 @@ def test_695_la_vista_de_tema_resuelve_su_sujeto_con_subject_slug(toy_vault):
     cuerpo = f"## Vista — {sujeto}\n\n**Ejes:**\n- **rv:** nada.\n"
     faltantes = lint.check_paper_views("p", fm, cuerpo, {}, None, *lint.theme_lookups())[6]
     assert len(faltantes) == 1 and "no evaluable" in faltantes[0][1], faltantes
+# ── #697 · copias residuales del lint (INV-154): cada regla, su función ───────────────────────────
+
+def test_697_una_carpeta_papers_fuera_de_wiki_papers_no_hace_nota_de_paper(toy_vault):
+    """#697 (#635) — `in_dir(f, "papers")` miraba CUALQUIER componente de la ruta: una nota de
+    `concepts/papers/` (o una bóveda clonada bajo `~/papers/`) contaba como paper y daba bloqueantes
+    falsos (`sin destino`, «nota en `papers/` sin `tags: [paper]`»). Decide `cfg.is_paper_note`.
+    @inv INV-94"""
+    otra = cfg.CONCEPTS / "papers" / "x.md"
+    assert lint.check_paper_destination("x", otra, {"tags": ["concept"]}, None) == []
+    assert lint.check_paper_salvedades("x", otra, "**Salvedades:**\n- el .txt perdió √\n") == ([], [])
+    pap = cfg.PAPERS / "2020X.md"
+    assert lint.check_paper_destination("2020X", pap, {}, None), "la nota de paper sigue mirada"
+
+
+def test_697_no_vista_de_UN_sujeto_no_saltea_a_los_demas(toy_vault):
+    """#697 (#472) — `no_vista` es por par (`make_notes._no_vista_declarada`): declarado para `a`, el
+    paper sigue «sin extraer» para `b`, y `b` entra al recorte del registro.  @inv INV-83"""
+    fm = {"stars": ["a", "b"], "no_vista": [{"sujeto": "a", "motivo": "fuera de foco"}]}
+    por_sujeto: dict = {}
+    incomplete, no_vista, _e = lint.check_paper_coverage("2020Z", fm, "high", {}, {"2020Z": "x"},
+                                                         por_sujeto, [])
+    assert no_vista == {"a": "fuera de foco"}
+    assert len(incomplete) == 1 and set(por_sujeto) == {cfg.method_key("b")}, (incomplete, por_sujeto)
+    fm["no_vista"].append({"sujeto": "b", "motivo": "idem"})
+    por_sujeto = {}
+    assert lint.check_paper_coverage("2020Z", fm, "high", {}, {"2020Z": "x"}, por_sujeto, [])[0] == []
+    assert por_sujeto == {}
+
+
+def test_697_la_seccion_de_vista_y_de_lente_se_reconoce_como_section_start(toy_vault):
+    """#697 (#659/#506) — el sujeto de `## Vista — …` y de `### Lente — …` se reconoce con
+    `cfg._header_suffix_ok`, la regla de `section_start` (la que usa `harvest_views`): `tau-ceti:
+    notas` y `rv (2026-08-27)` SON esas secciones, `### Lente - ica` y un encabezado en un fence no.
+    @inv INV-134"""
+    t = "## Vista — tau-ceti: notas\n\nx\n\n## Vista — b(2026)\n\ny\n"
+    assert lint.vistas_en_cuerpo(t, {"tau-ceti", "b"}) == {"tau-ceti", "b"}
+    assert cfg.section_start(t, "## Vista — tau-ceti") == 0
+    lentes = "### Lente — rv (2026-08-27)\n\nx\n### Lente - ica\n\n```\n### Lente — ejemplo\n```\n"
+    assert lint.vistas_en_cuerpo(lentes, {"rv", "ica"}, cfg._LENTE_HEAD) == {"rv"}
+
+
+def test_697_contraste_pendiente_cuenta_citas_de_PROSA(toy_vault):
+    """#697 (#667) — los `[[bibcode]]` de la tabla estampada `## Papers` no son citas: contar la
+    nota entera daba «el contraste no dejó rastro» sin ningún paper citado en prosa.  @inv INV-97"""
+    plantilla = (f"\n{lint.INVENTARIO_HEADER}\n\n| Eje | Paper | Dice | Método |\n"
+                 "|---|---|---|---|\n|  |  |  |  |\n")
+    mk_note(cfg.STARS, "test_star", {"tags": ["star"], "name": "Estrella Test"},
+            plantilla + "\n## Papers\n\n| Bibcode |\n|---|\n| [[2001X]] |\n| [[2002Y]] |\n")
+    extracted = [("2001X", lint._SIN_MARCA), ("2002Y", lint._SIN_MARCA)]
+    assert lint.check_contraste_pendiente(extracted, _entity_bodies()) == []
+    mk_note(cfg.STARS, "test_star", {"tags": ["star"], "name": "Estrella Test"},
+            plantilla + "\n[[2001X]] y [[2002Y]]\n")
+    assert len(lint.check_contraste_pendiente(extracted, _entity_bodies())) == 1, "en prosa, sí"
+
+
+def test_697_salvedades_decidibles_son_las_que_in_caveats_llama_bloque(toy_vault):
+    """#697 (#654) — el bloque de salvedades es el de `lb.in_caveats`: un bullet DESPUÉS de un
+    párrafo de la vista no es salvedad, y uno partido por rewrap se lee con su continuación."""
+    pap = cfg.PAPERS / "2020X.md"
+    juicio = cfg.SALVEDAD_MARCAS[1] + "\n"
+    despues = juicio + "- una salvedad de juicio\n\nUn párrafo de la vista.\n\n" \
+                       "- el .txt perdió el símbolo √ en la ecuación 3\n"
+    assert lint.check_paper_salvedades("2020X", pap, despues)[0] == []
+    partido = juicio + "- la ecuación 3 se ve mal y el `.txt`\n  pierde el exponente\n"
+    dec, _s = lint.check_paper_salvedades("2020X", pap, partido)
+    assert len(dec) == 1, dec
+
+
+def test_697_regimen_reconoce_toda_forma_de_wikilink(toy_vault):
+    """#697 (AUD-509) — `[[bib^r1]]` es un link a `bib` (`cfg.wikilink_re`), y `[[bib\\|alias]]`
+    —el escape de tabla— también: la función se extiende con la forma que la copia sí veía.
+    @inv INV-84"""
+    for celda in ("[[2020A^r1]]", "[[2020A\\|A]]", "[[2020A|A]]", "[[2020A#s]]", "[[2020A]]"):
+        assert lint.regimen_rows_citing(f"## Régimen de validez\n\n| x | {celda} |\n", "2020A"), celda
+    assert not lint.regimen_rows_citing("## Régimen de validez\n\n| x | [[2020AB]] |\n", "2020A")
+
+
+def test_697_la_seccion_estampada_sangrada_sigue_estampada(toy_vault):
+    """#697 (#432) — ` ## Papers` (sangrado) abre la sección estampada para `cfg.stamped_scope`;
+    `check_page_only_locator` la seguía como prosa.  @inv INV-155"""
+    import lib_quotes as lq
+    idx = lq.structural_index([{"bibcode": "2020A", "ground_truth": [{"linea": "§3.2, p. 4"}]}])
+    assert lint.check_page_only_locator("n", " ## Papers\n\nDice 34 d (p. 4) [[2020A]].\n", 0, idx) == []
+    assert lint.check_page_only_locator("n", "## Otra\n\nDice 34 d (p. 4) [[2020A]].\n", 0, idx)
+
+
+def test_697_pdf_y_txt_entre_slugs_resuelven_como_pdf_slug_y_txt_slug(toy_vault):
+    """#697 (#305/#405) — con copias bajo `ica` e `ica-ruido`, el hash de fuente y la ruta del PDF
+    salen de la copia que resuelven `cfg.pdf_slug`/`cfg.txt_slug` (`ica`), no del orden del
+    filesystem ni del orden de STRING (`ica-ruido/` < `ica/`)."""
+    for slug, txt in (("ica", "copia de ica " * 50), ("ica-ruido", "copia de ica-ruido " * 50)):
+        (cfg.PDFS / slug).mkdir(parents=True, exist_ok=True)
+        (cfg.PDFS / slug / "2020X.pdf").write_bytes(b"%PDF")
+        (cfg.FULLTEXT / slug).mkdir(parents=True, exist_ok=True)
+        (cfg.FULLTEXT / slug / "2020X.txt").write_text(txt, encoding="utf-8")
+    assert Path(lint.pdfs_on_disk()["2020X"]).parent.name == cfg.pdf_slug("2020X") == "ica"
+    import lib_blocks as lb
+    assert lint.scan_fulltext()[3]["2020X"] == lb.sha10("copia de ica " * 50)

@@ -48,6 +48,7 @@ import re
 import sys
 from pathlib import Path
 
+import lib_blocks as lb
 import lib_config as cfg
 
 LINK_RE = re.compile(r"\[\[([^\]\|#]+)")
@@ -59,7 +60,6 @@ BULLET_RE = re.compile(r"^(?:[-*+]|\d+\.)\s+")
 # corte de oración: punto + espacio ANTES de mayúscula/`[[`/`**`/`(`. Deja intactos los decimales
 # ("1.4 m/s": sin espacio) y las abreviaturas en minúscula ("p. ej.": sigue minúscula).
 SENT_SPLIT_RE = re.compile(r"(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ¿¡(\[*])")
-VERIFY_HEADER = "## Verificación de citas"
 MIN_CLAIM_CHARS = 15                                  # un link pelado no es una afirmación
 DEFAULT_MAX = 20                                      # cota de pares reales (costo LLM acotado)
 
@@ -85,63 +85,17 @@ CATCH = ("no-soportada", "contradice")                # veredictos que CAZAN una
 # justo en ese borde. Acá el efecto es que el gate se ENDURECE: una sembrada que antes "pasaba"
 # como `parcial` ahora tiene que salir `soportada` para contar como no-cazada.
 PASS = ("soportada",)
-VALID_VERDICTS = CATCH + PASS + ("no verificable por extracción",)
+#: #697 (AUD-480) — every bench pair has its `.txt` (`extract_pairs` demands it), so the judge emits
+#: what the fan-out barrier accepts over a source WITH a file; `no verificable por extracción` there
+#: means something else and the barrier rejects it.
+VALID_VERDICTS = lb.VERDICTS_FANOUT
 
 
 def fulltext_map() -> dict[str, str]:
-    """bibcode → ruta del .txt, para todo el corpus (bajo cualquier slug/tema)."""
-    out: dict[str, str] = {}
-    for p in sorted(glob.glob(str(cfg.FULLTEXT / "**" / "*.txt"), recursive=True)):
-        out.setdefault(Path(p).stem, p)      # separador nativo del OS: no splitear "/" a mano
-    return out
-
-
-def claim_blocks(text: str) -> list[tuple[int, str]]:
-    """(nº de línea inicial, bloque) del CUERPO con potencial de afirmación: fuera del
-    frontmatter, antes del bloque de verificación (son registros de auditoría, no claims),
-    sin blockquotes (disclaimers meta) ni code fences (Dataview).
-
-    Issue #19: la unidad es el **bloque lógico** —bullet con sus líneas de continuación
-    hard-wrapped unidas, o párrafo—, no la línea física: un claim-fragmento truncado a mitad
-    de oración mezcla cláusulas de citas vecinas (falsas alarmas sobre pares reales) y queda
-    tan genérico que cualquier paper del tema lo "respalda" (sembradas fáciles). Las filas
-    de tabla siguen siendo un claim por fila (afirmaciones atómicas por diseño del schema)."""
-    span = cfg.frontmatter_span(text)            # H-11: por línea, no `split("---")`
-    body = span[1] if span else text
-    offset = text[:len(text) - len(body)].count("\n")   # líneas que consume el frontmatter
-    out: list[tuple[int, str]] = []
-    cur: list[str] = []
-    cur_line = 0
-    fenced = False
-
-    def flush():
-        nonlocal cur
-        if cur:
-            out.append((cur_line, " ".join(cur)))
-        cur = []
-
-    for i, line in enumerate(body.split("\n"), 1 + offset):
-        s = line.strip()
-        if s.startswith("```"):
-            fenced = not fenced
-            flush()
-            continue
-        if fenced or s.startswith(">") or s.startswith("#") or not s:
-            flush()                                   # separador: cierra el bloque en curso
-            continue
-        if s.startswith("|"):                         # fila de tabla: claim atómico propio
-            flush()
-            out.append((i, s))
-            continue
-        if s.startswith(("- ", "* ")) or re.match(r"\d+\.\s", s):
-            flush()                                   # bullet nuevo: abre bloque
-            cur, cur_line = [s], i
-        elif cur:
-            cur.append(s)                             # continuación hard-wrapped: se une
-        else:
-            cur, cur_line = [s], i                    # arranque de párrafo
-    flush()
-    return out
+    """bibcode → ruta del .txt, para todo el corpus (bajo cualquier slug/tema): la copia que
+    resuelve `cfg.txt_slug` (#697: el orden de string ponía `ica-ruido/` antes que `ica/`)."""
+    stems = {Path(p).stem for p in glob.glob(str(cfg.FULLTEXT / "*" / "*.txt"))}
+    return {b: str(cfg.FULLTEXT / cfg.txt_slug(b) / f"{b}.txt") for b in sorted(stems)}
 
 
 def blind(text: str) -> str:
@@ -183,26 +137,22 @@ def extract_pairs(max_pairs: int) -> list[dict]:
     pairs, seen = [], set()
     for f in files:
         text = open(f, encoding="utf-8").read()
-        cut = cfg.section_start(text, VERIFY_HEADER)
-        if cut >= 0:
-            text = text[:cut]
         stem = Path(f).stem
-        for lineno, line in claim_blocks(text):
-            bibs = [t.strip() for t in LINK_RE.findall(line) if cfg.BIBCODE_LIKE_RE.match(t.strip())]
-            if not bibs:
-                continue
-            raw = BULLET_RE.sub("", line.strip()).strip()
+        # #697 (#635/#640) — the pairs are `verify-citations`' own (`lb.note_pairs`): logical blocks,
+        # stamped sections and the verification block left out, rows inheriting their caption.
+        for par in lb.note_pairs(Path(f), text):
+            bib = par.bibcode
+            raw = BULLET_RE.sub("", par.block.text.strip()).strip()
             if len(LINK_RE.sub("", raw).replace("]]", "")) < MIN_CLAIM_CHARS:
                 continue                              # link pelado, no afirma nada
-            for bib in bibs:
-                claim = blind(claim_for_bibcode(raw, bib))
-                if len(claim) < MIN_CLAIM_CHARS:      # recorte demasiado magro → bloque entero
-                    claim = blind(raw)
-                if bib not in ft or (stem, claim, bib) in seen:
-                    continue
-                seen.add((stem, claim, bib))
-                pairs.append({"note": stem, "line": lineno, "claim": claim,
-                              "bibcode": bib, "fulltext": ft[bib]})
+            claim = blind(claim_for_bibcode(raw, bib))
+            if len(claim) < MIN_CLAIM_CHARS:          # recorte demasiado magro → bloque entero
+                claim = blind(raw)
+            if bib not in ft or (stem, claim, bib) in seen:
+                continue
+            seen.add((stem, claim, bib))
+            pairs.append({"note": stem, "line": par.block.first_line, "claim": claim,
+                          "bibcode": bib, "fulltext": ft[bib]})
     return pairs[:max_pairs]
 
 

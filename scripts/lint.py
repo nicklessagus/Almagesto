@@ -99,17 +99,17 @@ GENERATOR_LINE = cfg.GENERATOR_LINE          # #444: UNA definición, en lib_con
 ESTADO_PREFIJO = "> _Estado — "
 
 
-def _lines_with_section(body: str) -> list:
-    """`[(line, section header)]` — each line paired with the `## ` section it lives in.
+def _lines_in_stamped(body: str) -> list:
+    """`[(line, inside a stamped section?)]` — each line with the scope `cfg.stamped_scope` gives it.
 
     Lets a form check exempt the stamped sections without re-implementing «where does a section
-    start», which is the rule this repo has already grown a second copy of twice.
+    start», which is the rule this repo has already grown a second copy of twice (#697: the copy
+    here missed the indented ` ## Papers`).
     """
-    out, sec = [], ""
+    out, dentro = [], False
     for ln in body.split("\n"):
-        if ln.startswith("## "):
-            sec = ln.strip()
-        out.append((ln, sec))
+        dentro = cfg.stamped_scope(ln, dentro)
+        out.append((ln, dentro))
     return out
 
 
@@ -581,11 +581,7 @@ _SEP_ROW = cfg.SEP_ROW_RE               # `|---|---|`: estructura, no contenido 
 INVENTARIO_HEADER = "## Inventario por eje"
 
 
-#: #239 · la sub-sección de una lente dentro de una vista.
-_LENTE_RE = re.compile(r"^###\s+Lente\s*[—–-]\s*(.+?)\s*$", re.M)
-
-
-def vistas_en_cuerpo(text: str) -> set:
+def vistas_en_cuerpo(text: str, declaradas=(), encabezado=cfg.VISTA_RE) -> set:
     """Los sujetos que tienen su sección `## Vista — <sujeto>` en el cuerpo de la nota.
 
     La sección NO va a `SECCIONES_ESTAMPADAS`: es exactamente lo que `verify-citations` tiene que
@@ -599,17 +595,22 @@ def vistas_en_cuerpo(text: str) -> set:
     sujeto se recorta en el sufijo que arranca con puntuación —`## Vista — X (2026-08-27)`, la
     forma que el propio framework documenta— porque si no `X (2026-08-27)` no matchea `X` y la nota
     dispara LAS DOS incoherencias a la vez: «vista declarada sin su sección» y «sección sin
-    declarar»."""
+    declarar».
+
+    ⛔ #697 — the header belongs to a DECLARED subject by `cfg._header_suffix_ok`, the rule of
+    `section_start` (the one `harvest_views` finds the section with): `tau-ceti: notas` is the
+    `tau-ceti` view and `ica-ruido` is not the `ica` one. A header no declared subject owns comes
+    back whole. `encabezado=cfg._LENTE_HEAD` asks the same of the `### Lente — …` sub-sections
+    (#239), against the declared emphases."""
     dentro = cfg._offsets_en_fence(text)
+    propios = sorted(declaradas, key=len, reverse=True)
     out = set()
-    for m in cfg.VISTA_RE.finditer(text):   # #188: `## Vista — <sujeto>`, una por lente
+    for m in encabezado.finditer(text):     # #188: `## Vista — <sujeto>`, una por lente
         if m.start() in dentro:
             continue
-        sujeto = m.group(1).strip()
-        # mismo criterio que `section_start`: el sufijo que arranca con puntuación no es del nombre
-        if (corte := re.search(r"\s+[^\w\s]", sujeto)):
-            sujeto = sujeto[:corte.start()].strip()
-        out.add(sujeto)
+        resto = m.group(1).strip()
+        out.add(next((s for s in propios
+                      if resto.startswith(s) and cfg._header_suffix_ok(resto[len(s):])), resto))
     return out
 
 
@@ -1372,8 +1373,7 @@ def check_prosa_retractada(anchor_bodies: dict, paper_fms: dict) -> tuple:
         # bóveda afirma algo apoyándose en esa fuente.
         if stem_n in ("log", "index"):
             continue
-        partes_n = cfg.frontmatter_span(texto_n)
-        texto_n = cfg.solo_prosa(partes_n[1] if partes_n else texto_n)
+        texto_n = cfg.solo_prosa(lb.body_and_offset(texto_n)[0])
         for stem_r in sorted(retracted_stems):
             for m in re.finditer(r"\[\[" + re.escape(stem_r) + r"(?:\|[^\]]*)?\]\]([^\n]*)", texto_n):
                 destino = (prosa_retractada_marcada if m.group(1).lstrip().startswith(RETRACTED_MARK)
@@ -1653,7 +1653,14 @@ def prose_links(note) -> set:
     that ask it (#667: it was the same expression written four times, the family of #324/#337)."""
     if not (note and Path(note).exists()):
         return set()
-    return set(LINK_RE.findall(cfg.solo_prosa(Path(note).read_text(encoding="utf-8"))))
+    return links_in_prose(Path(note).read_text(encoding="utf-8"))
+
+
+def links_in_prose(text: str) -> set:
+    """The `[[…]]` targets of `text` outside the stamped sections (`cfg.solo_prosa`): the rule of
+    `prose_links`, for the caller that already holds the text (#697: `check_contraste_pendiente`
+    counted the `## Papers` table)."""
+    return set(LINK_RE.findall(cfg.solo_prosa(text)))
 
 
 def check_sintesis_no_declarada(paper_fms: dict) -> tuple:
@@ -3358,7 +3365,7 @@ def check_contraste_pendiente(extracted, anchor_bodies: dict) -> list:
         if not inventario_sin_llenar(texto):
             continue
         extraidos = {s for s, _ in extracted}
-        n_extraidos = len({b.strip() for b in LINK_RE.findall(texto)} & extraidos)
+        n_extraidos = len({b.strip() for b in links_in_prose(texto)} & extraidos)
         if n_extraidos >= 2:
             contraste_pendiente.append(
                 (stem, f"`## Inventario por eje` con la fila vacía de la plantilla y {n_extraidos} "
@@ -3583,8 +3590,7 @@ def check_verif_structure(stem: str, texto: str, ruta, filas) -> tuple:
     # el barrido principal —otro loop, ya terminado—, así que las tres notas de un `--cierre`
     # recibían el conteo de marcas `inferencia` de la ÚLTIMA nota barrida. Es INV-81 violado en el chequeo que lo mecaniza: la
     # nota que publicaba SU número correcto quedaba reportada como deuda para siempre.
-    _fm_v = cfg.frontmatter_span(texto)
-    _frags = lb.verif_subsection_lines(filas, cfg.solo_prosa(_fm_v[1] if _fm_v else texto))
+    _frags = lb.verif_subsection_lines(filas, cfg.solo_prosa(lb.body_and_offset(texto)[0]))
     # ⛔ #430 — la comparación va NORMALIZADA (`subsection_split` + `fragment_stated`), como la de la
     # cabecera dos bloques más arriba: cruda, la sub-sección cuyo fragmento un fan-out puso en
     # negrita se reportaba como desincronizada y ninguna edición la podía cerrar. Es la regla de
@@ -3857,7 +3863,7 @@ def regimen_rows_citing(texto: str, bibcode: str, seccion: str = "## Régimen de
     """Does the note's `seccion` table (default `## Régimen de validez`) have a row linking
     `[[bibcode]]`? (#576)"""
     seccion = cfg.section_text(texto, seccion)
-    link = re.compile(r"\[\[" + re.escape(bibcode) + r"(?:\\?[|#]|\])")   # `\|` inside a table
+    link = cfg.wikilink_re(bibcode)       # #697: every link form, `\|` inside a table included
     return any(ln.strip().startswith("|") and link.search(ln) for ln in seccion.split("\n"))
 
 
@@ -4117,8 +4123,7 @@ def check_ground_truth_mirror(msini_earth) -> tuple:
                 # nombran la autoridad en su propio encabezado y listan todas las letras (`##
                 # Planetas`): sin ese recorte el detector se dispara contra la tabla que el
                 # estampador escribe — mismo argumento que #214 con el detector de fuga.
-                _partes_f = cfg.frontmatter_span(texto_ficha)
-                _prosa_f = cfg.solo_prosa(_partes_f[1] if _partes_f else texto_ficha)
+                _prosa_f = cfg.solo_prosa(lb.body_and_offset(texto_ficha)[0])
                 _letras_gt = {str(pl.get("letter")) for pl in planetas_gt if isinstance(pl, dict)}
                 for _frase, _motivo in gt_prose_conflicts(_prosa_f, _letras_gt):
                     gt_prosa.append((slug, f"{_motivo} → «{_frase[:160]}»"))
@@ -4208,8 +4213,7 @@ def check_star_note(stem: str, fm: dict, text: str, tags, names, alias_idx_cache
         # `solo_prosa`: los proxies de autosuficiencia miden lo que alguien ESCRIBIÓ. Las
         # tablas estampadas (planetas, papers, métodos, excluidos, verificación) son metadata
         # materializada y satisfacen los patrones por construcción.
-        _fm = cfg.frontmatter_span(text)          # H-11: por línea, no `split("---")`
-        body = solo_prosa(_fm[1] if _fm else text)
+        body = solo_prosa(lb.body_and_offset(text)[0])      # H-11: por línea, no `split("---")`
         # `P_rot_days` nulo NO es de por sí un campo incompleto (#70): el frontmatter es espejo
         # de NEA y NEA muchas veces no lo tiene — pedir que se "complete" ahí es pedir que se
         # rellene con literatura, justo lo que rompe la capa auditable. Lo accionable es otra
@@ -4340,8 +4344,7 @@ def check_table_shape(stem: str, body_full: str, offset: int) -> tuple:
         # que se arregle algo que el contrato prohíbe tocar: backlog permanente sobre una nota
         # correcta, que es el falso positivo que erosiona la categoría entera.
         _cuerpo_forma = "\n".join(
-            ln if not cfg.is_stamped_section(_sec) else ""
-            for ln, _sec in _lines_with_section(body_full))
+            "" if _est else ln for ln, _est in _lines_in_stamped(body_full))
         for _ln, _marca, _impar in cfg.unclosed_markers(_cuerpo_forma):
             # #309 — las DOS líneas: el párrafo que queda abierto y aquella donde el conteo se
             # vuelve impar. Con párrafos de seis bullets, mandar al arranque es hacerle buscar
@@ -4379,7 +4382,7 @@ def check_paper_salvedades(stem: str, f, text: str) -> tuple:
     """
     salv_decidible: list = []
     salv_sin_marca: list = []
-    if in_dir(f, "papers") and "**Salvedades" in text:
+    if cfg.is_paper_note(f) and "**Salvedades" in text:
         # #641 — por LÍNEA, no por nota: el bloque pelado de una vista quedaba tapado por las
         # marcas de otra vista de la misma nota (medido: 3 notas con el bloque duplicado).
         if any(ln.strip() == cfg.SALVEDAD_MARCA_LEGACY for ln in text.split("\n")):
@@ -4395,22 +4398,26 @@ def check_paper_salvedades(stem: str, f, text: str) -> tuple:
         # correctamente estructurada. Misma exención y
         # mismo argumento que #214 para las `SECCIONES_ESTAMPADAS`: un detector no mira lo que
         # la máquina escribe, porque si no la categoría de alta señal se vuelve ruido.
-        _en_juicio = False
-        for _ln in text.split("\n"):
+        # #697 (#654) — qué línea es del bloque lo dice `lb.in_caveats`: el bullet con su
+        # continuación sangrada, hasta la primera línea que no es bullet ni blanco.
+        _dentro, _marca, _bullets = lb.in_caveats(text), "", []
+        for _i, _ln in enumerate(text.split("\n"), 1):
             _b = _ln.strip()
-            if _b.startswith("**Salvedades"):
+            if _b in cfg.SALVEDAD_MARCAS_LEIDAS:
                 # ⚠ El bloque PELADO (`**Salvedades:**`, schema anterior a #213) SÍ entra: es
                 # justo donde se coló la salvedad falsa que #213 midió. Lo único exento es el
                 # bloque que escribe el cosechador.
-                _en_juicio = "verificadas contra el archivo" not in _b
-                continue
-            if _b.startswith("## "):
-                _en_juicio = False
+                _marca = _b
+            elif _dentro(_i) and _marca != cfg.SALVEDAD_MARCAS[0]:
+                if _b.startswith("- "):
+                    _bullets.append(_b)
+                elif _b and _bullets:
+                    _bullets[-1] += " " + _b
+        for _b in _bullets:
             # ⚠ #453 — la que YA está estructurada y salió no evaluable (D-43) no es deuda: su
             # `evidencia` es prosa y matchea el ancla, pero estructurarla es justo lo que esta
             # categoría pide. Listarla deja un backlog que ninguna acción cierra.
-            if _en_juicio and _b.startswith(("- ", "* ")) and cfg.NO_EVALUABLE_MARCA not in _b \
-                    and cfg.looks_decidable(_b):
+            if cfg.NO_EVALUABLE_MARCA not in _b and cfg.looks_decidable(_b):
                 salv_decidible.append(
                     (stem, f"salvedad en prosa que un script podría decidir: «{_b[2:82]}…» → "
                            f"emitila estructurada (`SALVEDAD_TIPOS`) y el cosechador la chequea"))
@@ -4752,7 +4759,7 @@ def check_paper_destination(stem: str, f, fm: dict, err) -> list:
     @inv INV-94
     """
     sin_destino: list = []
-    if in_dir(f, "papers") and not err:
+    if cfg.is_paper_note(f) and not err:
         # D-23: sin ninguno de los tres, el paper no pertenece a nada — no entra en ningún
         # roll-up y ninguna síntesis lo alcanza. Que además esté linkeado no lo salva.
         if not any(fm.get(k) for k in ("stars", "thesis_links", "methods")):
@@ -4961,7 +4968,7 @@ def check_paper_citation_unit(stem: str, fm: dict) -> tuple:
     # del frontmatter, no un valor viejo: la nota manda a re-verificar contra el documento
     # equivocado. Lo detectó el extractor al releer; el lint no lo miraba.
     # @inv INV-157
-    if (str(fm.get("pdf_source") or "") in ("publisher", "ads", "web")
+    if (str(fm.get("pdf_source") or "") in set(cfg.PDF_SOURCE_OK) - {"eprint"}
             and str(fm.get("eprint_version") or "").strip()):
         pdf_source_contra.append(
             (stem, f"`pdf_source: {fm.get('pdf_source')}` con `eprint_version: "
@@ -5273,7 +5280,7 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
             vocabulario_cerrado.append((stem, f"[pending_source · papers] `pending_source: {_p}` fuera del vocabulario "
                                     f"({' | '.join(cfg.PENDING_OK)})"))
         # #513 — cruzado contra el disco: la fuente que YA llegó no se pide de nuevo.
-        _llego = (cfg.PDFS.exists() and any(cfg.PDFS.glob(f"*/{stem}.pdf")))
+        _llego = cfg.pdf_slug(stem) is not None
         _accion = ("⚠ el PDF YA está en disco → `python scripts/make_notes.py --restamp-pdf-links` "
                    "saca la marca" if _llego else f"proveer la fuente; puntero: {ptr}")
         pending_srcs.append(
@@ -5405,9 +5412,14 @@ def check_paper_coverage(stem: str, fm: dict, relevancia: str, pdf_on_disk: dict
         # que es el que la reporta como `fm_broken`. Tragarla acá dejaría la nota evadiendo
         # el chequeo de su propio campo, que es el bug que ese bloqueante existe para cerrar.
         no_vista, nv_error = {}, _e
+    # #697 (#472) — `no_vista` es por PAR (`make_notes._no_vista_declarada`): declarado para `a`, el
+    # paper sigue sin extraer para `b`. La nota se saltea sólo si no queda ningún sujeto pendiente.
+    _pendientes = [sujeto for campo in ("stars", "thesis_links")
+                   for sujeto in cfg.as_list(fm.get(campo))
+                   if not mn._no_vista_declarada(fm, stem, {str(sujeto)})]
     # #574 — «sin extraer» is `cfg.note_has_reading`, the roll-up's rule: a dated view with
     # `methods: []` is a reading, and the category repeated the roll-up's false «sin extraer».
-    if relevancia == "high" and not cfg.note_has_reading(fm) and not no_vista:
+    if relevancia == "high" and not cfg.note_has_reading(fm) and (_pendientes or not no_vista):
         # #90: dos situaciones OPUESTAS salían con el mismo mensaje — «bajado y nadie lo
         # leyó» (trabajo del agente) y «nunca se pudo bajar» (trabajo del usuario: conseguir
         # la fuente). Son colas distintas con dueños distintos, así que mezclarlas hace
@@ -5437,19 +5449,13 @@ def check_paper_coverage(stem: str, fm: dict, relevancia: str, pdf_on_disk: dict
         # que acá el campo está vacío por construcción y recorrerlo sería un condicional que
         # no decide nada (red 8). El comentario anterior prometía «mismo predicado que
         # `make_notes._papers_del_sujeto`» y era falso por los dos ejes (#348).
-        for campo in ("stars", "thesis_links"):
-            for sujeto in cfg.as_list(fm.get(campo)):
-                # #268 — el sujeto DECLARADO no cuenta como «sin extraer» para el recorte: con él
-                # adentro, el detector afirmaba *«quedan N sin extraer»* sobre un `criterio: todos
-                # los core` que sí se había cumplido. ⛔ Lo decide la RAMA (`… and not no_vista`),
-                # que saltea la nota entera; acá había además un `if str(sujeto) in no_vista` que
-                # era INALCANZABLE —cuando se entra, el mapa está vacío—. Las dos formas no dicen
-                # lo mismo (la de afuera saltea la nota, la de adentro saltearía sólo ESE sujeto y
-                # seguiría contando los demás) y el código afirmaba las dos a la vez: la muerta se
-                # sacó en #396 SIN cambiar comportamiento, y cuál de las dos es la correcta queda
-                # como pregunta abierta del issue.
-                if (subject_key := cfg.method_key(sujeto)):
-                    sin_extraer_por_sujeto.setdefault(subject_key, set()).add(stem)
+        for sujeto in _pendientes:
+            # #268 — el sujeto DECLARADO no cuenta como «sin extraer» para el recorte: con él
+            # adentro, el detector afirmaba *«quedan N sin extraer»* sobre un `criterio: todos
+            # los core` que sí se había cumplido. #697 contesta la pregunta que #396 dejó abierta:
+            # la regla es por par (#472), así que se saltea ESE sujeto y se cuentan los demás.
+            if (subject_key := cfg.method_key(sujeto)):
+                sin_extraer_por_sujeto.setdefault(subject_key, set()).add(stem)
     # El eslabón SIGUIENTE (#75): el paper que SÍ se extrajo. `methods` poblado significa
     # que alguien gastó en él el paso más caro de la cadena; si su contenido nunca llegó a
     # una ficha ni a un concepto, la extracción se perdió. Se recolecta acá y se resuelve
@@ -5472,7 +5478,7 @@ def no_vista_missing_readings(fm: dict, vistas: list, no_vista: dict) -> list:
     there at all —, so the justification points at a reading that never happened.
     ponytail: phrase regex; a motive worded otherwise («cubierto por la ficha de X») is not seen.
     """
-    fechados = {v["sujeto"] for v in vistas if str(v.get("fecha") or "").strip()}
+    fechados = {v["sujeto"] for v in vistas if cfg.note_read_for(fm, {v["sujeto"]})}
     conocidos = ({v["sujeto"] for v in vistas} | set(no_vista)
                  | {str(x).strip() for c in ("stars", "thesis_links")
                     for x in cfg.as_list(fm.get(c)) if str(x).strip()})
@@ -5585,9 +5591,9 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
         # lente declarada sin su `### Lente — …` y una sub-sección sin declarar. Es el mismo
         # chequeo de #188 un nivel abajo, y hace falta porque la lente es lo que distingue
         # dos lecturas del mismo sujeto: sin él, la segunda vuelve a ser invisible.
-        _lentes_cuerpo = {m.group(1).strip() for m in _LENTE_RE.finditer(text)}
         _lentes_decl = {str(v.get("enfasis") or "").strip() for v in vistas
                         if str(v.get("enfasis") or "").strip()}
+        _lentes_cuerpo = vistas_en_cuerpo(text, _lentes_decl, cfg._LENTE_HEAD)
         for _falta in sorted(_lentes_decl - _lentes_cuerpo):
             vistas_vs_cuerpo.append(
                 (stem, f"declara la lente «{_falta}» en `vistas[]` y el cuerpo no tiene su "
@@ -5596,8 +5602,8 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
             vistas_vs_cuerpo.append(
                 (stem, f"tiene `### Lente — {_sobra}` en el cuerpo y ninguna entrada de "
                        f"`vistas[]` la declara"))
-        secciones = vistas_en_cuerpo(text)
         declaradas = {v["sujeto"] for v in vistas}
+        secciones = vistas_en_cuerpo(text, declaradas)
         # Declarada y sin hacer. El stub nace con la vista de su sujeto y SIN `fecha`
         # (la ausencia es «no consta», paso 1): la fecha es lo que dice que la lectura
         # ocurrió. Sin este renglón, declarar la vista al crear el stub apagaría
@@ -5801,8 +5807,7 @@ def check_inferences_without_premises(stem: str, text: str) -> list:
     @inv INV-86
     """
     infer_sin_premisas: list = []
-    _fm = cfg.frontmatter_span(text)              # H-11: por línea, no `split("---")`
-    cuerpo_nota = _fm[1] if _fm else text
+    cuerpo_nota = lb.body_and_offset(text)[0]     # H-11: por línea, no `split("---")`
     for marca in inferencias_sin_premisas(cuerpo_nota):
         infer_sin_premisas.append(
             (stem, f"`{marca}` sin premisas — una inferencia nombra al menos un `[[bibcode]]`: "
@@ -6083,8 +6088,7 @@ def prose_changed_since(f: str, date: str, detail: list | None = None,
         #691 — same shape for the status line of an unread view: `make_notes.vista_block` stamps
         it, so a section that is exactly that line goes too. ONE recogniser,
         `make_notes.is_view_status_line`, shared with the harvester that overwrites it (#581)."""
-        partes = cfg.frontmatter_span(text)
-        cuerpo = partes[1] if partes else text
+        cuerpo = lb.body_and_offset(text)[0]
         span = cfg.header_block(cuerpo)
         if span is not None:
             cuerpo = cuerpo[:span[0]] + cuerpo[span[1]:]
@@ -6545,10 +6549,7 @@ def check_page_only_locator(stem: str, body_full: str, offset: int, index: dict)
     that locator. Without a structural locator for the page in the extraction it is NOT debt
     (abstracts, RNAAS, unnumbered books). Stamped sections stay out.  @inv INV-155"""
     out: list = []
-    estampada = False
-    for i, ln in enumerate(body_full.split("\n")):
-        if ln.startswith("## "):
-            estampada = cfg.is_stamped_section(ln)
+    for i, (ln, estampada) in enumerate(_lines_in_stamped(body_full)):
         if estampada:
             continue
         for m in _PAGE_ONLY_RE.finditer(ln):
@@ -6790,7 +6791,7 @@ def scan_fulltext() -> tuple:
     claim↔source); `illegible` the `.txt` that exists and is useless for grep/verify (mojibake,
     scan without a text layer — same deterministic threshold as `extract_fulltext`); `hashes` the
     D-20 source hash per bibcode, computed on the SAME read `is_legible` already does (zero extra
-    I/O; if a bibcode lives under several slugs the first in alphabetical order wins); `divergent`
+    I/O; if a bibcode lives under several slugs the copy `cfg.txt_slug` resolves wins, #697); `divergent`
     the D-18 copies that stopped being identical (#190: the anchor would compare a view against the
     `.txt` of another slug)."""
     files = sorted(glob.glob(str(cfg.RAW / "fulltext" / "**" / "*.txt"), recursive=True))
@@ -6801,7 +6802,8 @@ def scan_fulltext() -> tuple:
     for p in files:
         contenido = open(p, encoding="utf-8", errors="replace").read()
         _bib, _h = basename(p)[:-4], lb.sha10(contenido)
-        hashes.setdefault(_bib, _h)
+        if _bib not in hashes or Path(p).parent.name == cfg.txt_slug(_bib):
+            hashes[_bib] = _h
         copies.setdefault(_bib, {}).setdefault(_h, []).append(
             Path(p).relative_to(cfg.RAW).as_posix())
         ok, why = is_legible(contenido)
@@ -6815,10 +6817,14 @@ def scan_fulltext() -> tuple:
 
 def pdfs_on_disk() -> dict:
     """`{stem: path}` of the PDFs under `raw/pdfs/` — stem = `safe_name(bibcode)`, the paper note's
-    name; the first path found wins. Input of the `pdf` ↔ disk drift checks."""
+    name; with copies under several slugs, the one `cfg.pdf_slug` resolves (#697: the first the
+    filesystem listed, so the `pdf:` source hash compared another copy than the one hashed by
+    `write_verif_sidecar`). Input of the `pdf` ↔ disk drift checks."""
     found: dict = {}
     for _p in glob.glob(str(cfg.PDFS / "**" / "*.pdf"), recursive=True):
-        found.setdefault(basename(_p)[:-4], _p)
+        _stem = basename(_p)[:-4]
+        if _stem not in found or Path(_p).parent.name == cfg.pdf_slug(_stem):
+            found[_stem] = _p
     return found
 
 
@@ -6898,8 +6904,7 @@ def source_lookup(paper_fms: dict):
             # #627 — the readings are `contrast`'s (`fulltext_readings`, memoised, with the
             # `## Abstract` fallback of #520): one cache and one first-`.txt` rule for both gates.
             # The OCR exemption (#220, D-43) is the lint's, declared, and stays here.
-            if paper_fm(b).get("fulltext_source") == "ocr" and cfg.FULLTEXT.exists() \
-                    and any(cfg.FULLTEXT.glob(f"*/{b}.txt")):
+            if paper_fm(b).get("fulltext_source") == "ocr" and cfg.txt_slug(b) is not None:
                 opacas.append((b, "`fulltext_source: ocr`"))
             elif (_lect := cfg.fulltext_readings(b)):
                 fuentes[b] = _lect
@@ -7131,7 +7136,7 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
     add("salv_sin_marca", _sv2)
     # #225 — la cuarta marca en línea: deuda ABIERTA hasta que alguien verifique y la saque.
     add("verificar_pdf", check_verificar_pdf_mark(stem, body_full, _offset))
-    if in_dir(f, "papers"):
+    if cfg.is_paper_note(f):
         add("ref_pagina_propia", check_reference_own_page(stem, fm or {}, body_full, _offset))
     # #220/#238/#391 — la cita textual es una afirmación DECIDIBLE SOBRE UN ARCHIVO: la contesta un
     # `grep`, no el fan-out. La del `log` no va en el log: va a su nota, o como MENCIÓN dentro de un
@@ -7167,7 +7172,7 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
     # Una nota en `papers/` sin `tags: [paper]` queda invisible para TODOS los chequeos de su
     # tipo —incluido `retracted`, que es frontera dura— y basta un link entrante para que
     # tampoco salga como huérfana: muda del todo.
-    if in_dir(f, "papers") and "paper" not in tags and not err:   # con YAML roto ya se reportó
+    if cfg.is_paper_note(f) and "paper" not in tags and not err:   # con YAML roto ya se reportó
         add("fm_broken", [(stem, "nota en `papers/` sin `tags: [paper]` → evade TODOS los "
                                  "chequeos de su tipo (retracción, PDF, role, citas)")])
     add("sin_destino", check_paper_destination(stem, f, fm, err))
@@ -7234,7 +7239,7 @@ def is_verifiable(f) -> bool:
     included), queries and —since AUD-176/#635— papers. One definition for the sweep and for the
     population `unverified` declares (#649)."""
     return (in_dir(f, "queries") or in_dir(f, "concepts") or in_dir(f, "stars")
-            or in_dir(f, "papers"))
+            or cfg.is_paper_note(f))
 
 
 def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext_files: list,
@@ -7381,7 +7386,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
             continue
         fm = split_fm(text)
         todos_fm[stem] = fm or {}
-        if in_dir(f, "papers"):
+        if cfg.is_paper_note(f):
             paper_fms[stem] = fm
             # #216/#291 — el loop ya tiene el texto: re-leer 900 notas sería pagar el corpus dos veces.
             paper_abstracts[stem] = _abstract_norm(text)

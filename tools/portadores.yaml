@@ -44,8 +44,8 @@ portadores:
         estado: usa
         motivo: "`_estado_paper`, la única escalera de los dos roll-ups (D-10/#300): la declaración va antes de la señal de lectura (y después de la cita, #574)."
       - modulo: scripts/lint.py
-        estado: fuera-de-alcance
-        motivo: "Parsea `no_vista` con `cfg.load_no_vista` por su cuenta (#268) y decide por sujeto en sus cuatro redes; la única que mira `methods` (`sin extraer`, #90) lo hace para el caso opuesto —`methods` vacío Y sin declaración— y no puede producir la deuda falsa de este issue."
+        estado: usa
+        motivo: "`check_paper_coverage` («sin extraer», #90/#268) decide por par con `_no_vista_declarada` (#697: `… and not no_vista` salteaba la nota entera con la declaración de UN sujeto). Las demás redes parsean `no_vista` con `cfg.load_no_vista` y deciden por sujeto."
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Es el parser (`load_no_vista`): define la forma, no decide un estado."
@@ -847,8 +847,13 @@ portadores:
         estado: usa
         motivo: >-
           `check_comparative_view` (#648) lee el `.txt` del paper bajo cualquier slug para buscar el
-          autor de un `[[X]]`. El conteo de `.txt` de un DIRECTORIO de slug (alcance de hipótesis,
+          autor de un `[[X]]`; `scan_fulltext` hashea (D-20) la copia que resuelve `txt_slug` y
+          `source_lookup` pregunta por su existencia con ella (#697: el hash tomaba la primera por
+          orden de string). El conteo de `.txt` de un DIRECTORIO de slug (alcance de hipótesis,
           D-34) no resuelve un bibcode y no lleva la regla.
+      - modulo: scripts/bench_verify.py
+        estado: usa
+        motivo: "`fulltext_map` apunta cada bibcode a la copia de `txt_slug` (#697: `sorted(glob(**))` por string ponía `ica-ruido/` antes que `ica/`)."
       - modulo: scripts/replace_pdf.py
         estado: fuera-de-alcance
         motivo: >-
@@ -883,7 +888,7 @@ portadores:
         motivo: "`quote_pdf_sha` hashea la copia que resuelve `pdf_slug`, la misma que `write_verif_sidecar` (#516)."
       - modulo: scripts/lint.py
         estado: usa
-        motivo: "`own_page_range` (#647) cuenta las páginas del PDF bajo cualquier slug."
+        motivo: "`own_page_range` (#647) cuenta las páginas del PDF bajo cualquier slug; `pdfs_on_disk` (el hash `pdf:` de D-20) toma la copia de `pdf_slug` y el `pending_source` que ya llegó se pregunta con ella (#697: ganaba la primera que listaba el filesystem)."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: >-
@@ -1165,6 +1170,9 @@ portadores:
       - modulo: scripts/lint.py
         estado: usa
         motivo: "`check_verification_pairs` (pares vencidos / sin verificar) y `_certified_anchors` pasan por `note_pairs`; la cobertura (`unverified`) cuenta `pairs_of(text, own)` con el `fm` ya parseado. `check_second_hand_lifted` sigue con `pairs_of(texto)`: recorre sólo fichas y conceptos, sin bibcode propio."
+      - modulo: scripts/bench_verify.py
+        estado: usa
+        motivo: "`extract_pairs` siembra sobre los pares de `note_pairs`, los que juzga `verify-citations` (#697: su constructor propio metía las filas estampadas de `## Papers` como «pares reales»)."
   - issue: 634
     regla: >-
       Toda la `## Vista — <sujeto>` de una nota de paper (con sus `### Lente`) la copia la máquina
@@ -1189,11 +1197,14 @@ portadores:
       comparada contra `cfg.PAPERS` daba 0 pares (34 con la absoluta, Tesis). Los demás usos de
       `cfg.PAPERS` son globs (rutas absolutas), no comparaciones de identidad.
     funcion: lib_quotes.is_paper_note
-    patron: 'parent *[!=]= *cfg\.PAPERS'
+    patron: 'parent *[!=]= *cfg\.PAPERS|in_dir\(\w+, *"papers"\)'
     consumidores:
       - modulo: scripts/lib_blocks.py
         estado: usa
         motivo: "`note_pairs` decide con el predicado si suma el bibcode propio."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "Los seis «¿es nota de paper?» del barrido (salvedades, destino, `ref_pagina_propia`, `tags: [paper]`, `is_verifiable`, `paper_fms`) (#697: `in_dir(f, \"papers\")` aceptaba `papers` en CUALQUIER componente de la ruta — `concepts/papers/` o una bóveda bajo `~/papers/` daban bloqueantes falsos)."
   - issue: 454
     regla: >-
       La extracción es testigo de la prosa que el SINTETIZADOR volvió a tipear, nunca de la que la
@@ -1922,9 +1933,10 @@ portadores:
       - modulo: scripts/lint.py
         estado: usa
         motivo: >-
-          `check_impl_leaks` barre línea por línea con el mismo estado; `_lines_with_section`
-          empareja cada línea con su `## ` y delega el veredicto en `is_stamped_section`, así que
-          ya cortaba por `## ` (no reimplementa el alcance).
+          `check_impl_leaks` barre línea por línea con el mismo estado; `_lines_in_stamped` da a
+          cada línea el alcance de `stamped_scope`, para la forma rota y `localizador_solo_pagina`
+          (#697: las dos copias abrían la sección con `startswith("## ")` sin `strip()` y perdían
+          el ` ## Papers` sangrado).
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: >-
@@ -2580,13 +2592,10 @@ portadores:
         motivo: "#555 — `paraphrase_pairs` corta la vista con `cfg.section_span`, que delega en `section_start` (nombre exacto): no hay un corte propio que pueda divergir."
       - modulo: scripts/lint.py
         estado: usa
-        motivo: "Corta secciones fijas con `section_start`/`section_span`; la coherencia `vistas[] ↔ cuerpo` usa `vistas_en_cuerpo`, que extrae el sujeto completo por regex y corta sólo en espacio + puntuación: ya separaba `ica` de `ica-ruido`."
+        motivo: "Corta secciones fijas con `section_start`/`section_span`; la coherencia `vistas[] ↔ cuerpo` (y la de `### Lente — …`) usa `vistas_en_cuerpo`, que asigna cada encabezado al sujeto declarado con `_header_suffix_ok`, la regla de `section_start` (#697)."
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "#625 — `verif_section` corta `## Verificación de citas` (encabezado fijo) con `cfg.section_text`, que delega en `section_span`/`section_start`: no hay un corte propio que pueda divergir."
-      - modulo: scripts/bench_verify.py
-        estado: usa
-        motivo: "Busca `VERIFY_HEADER` (encabezado fijo): hereda el corte, sin sujeto en el nombre."
       - modulo: scripts/proposals.py
         estado: usa
         motivo: "Busca `## Inventario por eje` (encabezado fijo): hereda el corte, sin sujeto en el nombre."
@@ -3174,6 +3183,9 @@ portadores:
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "DEFINE los vocabularios y el fence del prompt; `fanout_errors` mira forma, no valor, por diseño declarado."
+      - modulo: scripts/bench_verify.py
+        estado: fuera-de-alcance
+        motivo: "`score` valida el veredicto contra `VERDICTS_FANOUT` (#697: aceptaba `no verificable por extracción`). Todo par del bench tiene `.txt` (`extract_pairs` lo exige), así que es la rama «fuente con archivo» de la regla sin pasar por `source_unreadable`; no lee los JSON del fan-out."
 
   - issue: AUD-509
     regla: >-
@@ -3181,7 +3193,7 @@ portadores:
       `[[stem#…]]`, `[[stem^…]]`), nunca por el prefijo `[[stem`: `[[2011Naika]]` no cita a
       `2011Naik`. Por prefijo el roll-up marcaba `sintetizado` un paper que la ficha no nombra,
       mientras el lint (LINK_RE exacto) decía lo contrario sobre el mismo par; con `]]`/`|` a mano
-      se perdían las anclas `#`/`^`.
+      se perdían las anclas `#`/`^`. Y `[[stem\|…]]`, el pipe escapado de una fila de tabla (#697).
     funcion: lib_config.wikilink_re
     patron: '\[\[\{[^}]+\}[^"]*" in '
     consumidores:
@@ -3197,6 +3209,9 @@ portadores:
       - modulo: scripts/triage.py
         estado: usa
         motivo: "`_notes_citing`: las notas que citan el paper que se descarta (avisa)."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`regimen_rows_citing` (#576): qué fila de `## Régimen de validez` cita el bibcode (#697: su regex propia no aceptaba `^`; la función se extendió con el `\\|` de tabla que la copia sí veía)."
   - issue: 545
     regla: >-
       Toda escotilla que exige motivo lo lee con UNA función: un booleano, un número, el vacío, un
@@ -3571,8 +3586,8 @@ portadores:
         estado: usa
         motivo: "`_estado_paper`, la escalera de los dos roll-ups: la cita va primero y se parte por `note_read_for`; «sin extraer» es `note_has_reading`."
       - modulo: scripts/lint.py
-        estado: fuera-de-alcance
-        motivo: "Lee el estado de `_estado_paper` (`ESTADOS_SINTETIZADOS`) y usa `note_has_reading` para «sin extraer»/«extraído»; `check_no_sintetizado_citado` cruza la escotilla contra la prosa. No decide «leído para X»."
+        estado: usa
+        motivo: "Lee el estado de `_estado_paper` (`ESTADOS_SINTETIZADOS`) y usa `note_has_reading` para «sin extraer»/«extraído»; `check_no_sintetizado_citado` cruza la escotilla contra la prosa. `no_vista_missing_readings` decide «leído para X» con `note_read_for` (#697: era su predicado escrito a mano)."
       - modulo: scripts/triage.py
         estado: fuera-de-alcance
         motivo: "`note_has_reading` para no borrar una nota leída (AUD-223); no decide un estado por sujeto."
@@ -4016,6 +4031,9 @@ portadores:
       - modulo: scripts/lib_quotes.py
         estado: fuera-de-alcance
         motivo: "Define las marcas; `quote_from_stamped_block` decide por la marca en el bloque o su intro, no por línea."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_paper_salvedades` lee el bloque de juicio con `in_caveats`, cada bullet con su continuación (#697: su recorrido propio iba hasta el próximo `## ` y por línea)."
   - issue: 662
     regla: >-
       El escritor de una lista de la nota o del registro conserva también el ESCALAR suelto
@@ -4605,8 +4623,8 @@ portadores:
     patron: 'SECCIONES_ESTAMPADAS'
     consumidores:
       - modulo: scripts/lint.py
-        estado: fuera-de-alcance
-        motivo: "Re-exporta la tupla como alias (lo nombran sus tests) y la cita en docstrings; decide estampadas con `cfg.solo_prosa`/`cfg.is_stamped_section`, que pasan por `_es_estampada`."
+        estado: usa
+        motivo: "Re-exporta la tupla como alias (lo nombran sus tests) y decide estampadas con `cfg.solo_prosa`/`cfg.is_stamped_section`, que pasan por `_es_estampada`; `vistas_en_cuerpo` asigna `## Vista — …`/`### Lente — …` al sujeto declarado con `_header_suffix_ok` (#697: cortaba en espacio + puntuación)."
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "La nombra en el docstring de `split_blocks`; el alcance lo decide `cfg.stamped_scope` → `is_stamped_section`."
@@ -4864,7 +4882,7 @@ portadores:
     consumidores:
       - modulo: scripts/lint.py
         estado: usa
-        motivo: "Los cuatro sitios (barrido por nota, vistas de paper, `autor_ajeno`, `localizador_solo_pagina`) la llaman."
+        motivo: "Los cuatro sitios (barrido por nota, vistas de paper, `autor_ajeno`, `localizador_solo_pagina`) la llaman, y los seis que tomaban sólo el cuerpo con `frontmatter_span` (#697)."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: "`has_llm_notice` (#688): el cuerpo donde se busca el aviso de capa LLM."
@@ -5000,6 +5018,9 @@ portadores:
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "El patrón matchea el reconocedor de la sección de una vista en el cuerpo, no una lista del frontmatter."
+      - modulo: scripts/lint.py
+        estado: fuera-de-alcance
+        motivo: "El patrón matchea los bullets del bloque de salvedades del CUERPO (`check_paper_salvedades`), no una lista del frontmatter."
   - issue: 678
     regla: >-
       `build/<slug>/ads.json` se lee por UN solo lector, que distingue AUSENTE (`None`: cada sujeto

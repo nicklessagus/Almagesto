@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -21,7 +22,9 @@ def seed_notes(toy_vault):
     mk_note(toy_vault.CONCEPTS / "methods", "nota-a", {"tags": ["methods"]},
             "La pendiente cromática medida es -2.6 según [[2020aaaA...1..1A]].\n"
             "- El período de rotación es 34 d [[2020bbbB...1..1B]].\n"
-            "> disclaimer en blockquote citando [[2020aaaA...1..1A]] — excluido\n"
+            # #697: los pares son los de `lb.note_pairs` — un blockquote QUE CITA es un par (#224);
+            # el disclaimer de capa LLM no cita, y no entra
+            "> disclaimer en blockquote, sin cita\n\n"
             "[[2020aaaA...1..1A]]\n"                       # link pelado: no es afirmación
             "```dataview\nTABLE [[2020bbbB...1..1B]]\n```\n"
             "Cita sin fulltext en el corpus [[1999cccC...1..1C]].\n"
@@ -420,3 +423,36 @@ def test_AUD509_claim_for_bibcode_no_toma_un_bibcode_que_lo_EXTIENDE():
     entero (`cfg.wikilink_re`), no por prefijo."""
     bloque = "Primera frase con [[2011Naika]] como fuente. Segunda frase con [[2011Naik]] propia."
     assert bv.claim_for_bibcode(bloque, "2011Naik") == "Segunda frase con [[2011Naik]] propia."
+
+
+# ── #697 · el bench usa las reglas del verificador, no copias (INV-154) ─────────────────────────
+
+def test_697_la_fila_estampada_no_es_un_par_del_bench(toy_vault):
+    """#697 (#635/#640) — los pares del bench son los de `lb.note_pairs`, los mismos que juzga
+    `verify-citations`: una fila de la tabla estampada `## Papers` no es una afirmación y no entra
+    al examen como «par real».  @inv INV-170"""
+    seed_fulltext(toy_vault, "2020aaaA...1..1A", "2021bbbB...1..1B")
+    mk_note(cfg.STARS, "test_star", {"tags": ["star"], "name": "Estrella Test"},
+            "## Síntesis\n\nEl período de rotación es de 34 días [[2020aaaA...1..1A]].\n\n"
+            "## Papers\n\n| Bibcode | Año | Relevancia | Origen | Estado |\n|---|---|---|---|---|\n"
+            "| [[2021bbbB...1..1B]] | 2021 | high | query | sin extraer |\n")
+    assert [p["bibcode"] for p in bv.extract_pairs(20)] == ["2020aaaA...1..1A"]
+
+
+def test_697_no_verificable_no_es_veredicto_valido_del_bench(toy_vault, monkeypatch, capsys):
+    """#697 (AUD-480) — todo par del bench tiene `.txt`, así que el juez emite `VERDICTS_FANOUT`:
+    `no verificable por extracción` sobre una fuente con archivo es otro significado y la barrera lo
+    rechaza; el bench lo contaba en el denominador del recall."""
+    write_bench([pair("r000", "real", "soportada"),
+                 pair("s000", "sembrada", "no verificable por extracción")])
+    assert run(monkeypatch, "score") == 1
+    assert "sin veredicto válido" in capsys.readouterr().out
+
+
+def test_697_fulltext_map_resuelve_como_txt_slug(toy_vault):
+    """#697 (#405) — con el `.txt` bajo `ica` e `ica-ruido`, el bench apunta a la copia que resuelve
+    `cfg.txt_slug` (`ica`), no a la primera por orden de STRING (`ica-ruido/` < `ica/`)."""
+    for slug in ("ica", "ica-ruido"):
+        (cfg.FULLTEXT / slug).mkdir(parents=True, exist_ok=True)
+        (cfg.FULLTEXT / slug / "2020X.txt").write_text("x", encoding="utf-8")
+    assert Path(bv.fulltext_map()["2020X"]).parent.name == cfg.txt_slug("2020X") == "ica"

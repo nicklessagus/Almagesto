@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.98"
+ALMAGESTO_VERSION = "1.415.99"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -2435,8 +2435,10 @@ def wikilink_re(stem: str):
     """`[[stem]]`, `[[stem|alias]]`, `[[stem#section]]` and `[[stem^block]]`, without matching a
     stem that merely prefixes it (AUD-168 / INV-84). ONE definition for the two renamers
     (`make_notes.rename_paper`, `entity.rename`): AUD-218 measured the copy in `entity` still
-    missing the two anchor forms after the fix landed in `make_notes`."""
-    return re.compile(r"\[\[" + re.escape(stem) + r"(\||\]\]|#|\^)")
+    missing the two anchor forms after the fix landed in `make_notes`. And `[[stem\\|alias]]`, the
+    escaped pipe a link carries inside a table row (#697: the lint's `## Régimen` reader had its own
+    regex for it, without `^`)."""
+    return re.compile(r"\[\[" + re.escape(stem) + r"(\\?\||\]\]|#|\^)")
 
 
 def rewrite_wikilinks(viejo: str, nuevo: str) -> list:

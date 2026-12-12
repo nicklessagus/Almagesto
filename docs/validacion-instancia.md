@@ -143,3 +143,11 @@ lista los mismos papers que antes para cada sujeto; `lint --cierre nirps` suma
 `2023A&A...675A.187O` a su alcance (`methods: [lbl]` es alias de `nirps`). Devolver si
 `entity.py plan icasso` lista 0 papers o `plan ica` lista papers de `icasso`: el alias `icasso` de
 `ica` le estaría ganando al slug del radio.
+## §#697 (parte lint) — copias residuales en `lint` y `bench_verify` (v1.415.99)
+
+Guía: §0 (merge). Correr `python scripts/lint.py`, `python scripts/lint.py --cierre` y
+`python scripts/contrast.py --validar` y comparar contra las corridas previas al merge: esperado
+**reporte idéntico** salvo la versión (medido en una copia de `f57b906f`). Devolver si cambia alguna
+categoría: los candidatos son `vistas[] ↔ cuerpo` (una `### Lente - x` con guion corto o en un
+fence deja de contar), `salv_decidible` (sólo bullets del bloque de `in_caveats`) y «sin extraer»
+(una nota con `no_vista` de un solo sujeto vuelve a contar para los demás).

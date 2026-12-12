@@ -5733,3 +5733,21 @@ Caso real forzado en la copia (`2009A&A...494..237T` con `stars: [HD 10700]`, al
 `entity.py plan tau_ceti` lista 34 → **35** papers (el del alias entra a lo que `delete` toca) y
 `triage --drop-core` dice «pertenece también a HD 10700» → «ya tiene extracción LLM» (la nota se
 conserva por la lectura, no por un dueño inventado).
+## #697 (parte lint) — copias residuales en `lint`/`bench_verify` (v1.415.99)
+
+Sitios de G1 (`docs/internal/carriers-692/G1.md`) que el issue lista, re-verificados contra 191f684.
+Los 14 que difieren tienen su test rojo con el input que los separa (11 tests `test_697_*` en
+`test_lint.py`/`test_bench_verify.py`); los equivalentes se reemplazaron sin test nuevo. Cambio de
+comportamiento sólo donde la copia difería: `in_dir(f,"papers")` → `cfg.is_paper_note` (×6);
+`no_vista` por par en `check_paper_coverage`; `vistas[] ↔ cuerpo` y las `### Lente` por
+`_header_suffix_ok` contra lo declarado (la lente con `-`/`–` o dentro de un fence ya no cuenta);
+`contraste_pendiente` cuenta citas de prosa; salvedades decidibles = bullets de `lb.in_caveats` con su
+continuación (las marcas, exactas); `wikilink_re` extendida con `\|` (renombres incluidos); `## `
+sangrado como sección estampada; copia de PDF/`.txt` entre slugs = `pdf_slug`/`txt_slug`; el bench
+siembra sobre `lb.note_pairs` y valida contra `VERDICTS_FANOUT`.
+
+Tesis (copia de `f57b906f`, PDFs del checkout): `lint.py`, `lint.py --cierre` y `contrast.py
+--validar` con los `scripts/` de 191f684 contra los de v1.415.99 → **salida byte a byte idéntica**
+(lint rc 0; cierre 425 bloqueantes, rc 1, los mismos; contrast rc 0). Población: 152 bibcodes con PDF
+y 187 con `.txt` bajo más de un slug (copias idénticas, D-18: el hash no cambia); 139 notas con
+`no_vista`, ninguna `high` sin lectura con un sujeto reclamado sin declarar.
