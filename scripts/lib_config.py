@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.80"
+ALMAGESTO_VERSION = "1.415.81"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -3342,23 +3342,29 @@ def as_entries(v) -> list:
     return v if isinstance(v, list) else [] if v is None else [v]
 
 
+#: what separates the first author from the rest. The Spanish «y» only lowercase: `Y.`/`Y` is an
+#: INITIAL (`Y. Bengio`, `A. Y. Ng`), and cutting there emptied the surname (#684, AUD-707)
+AUTHOR_SEP = r"&|;|\band\b|\bet al\b|(?-i:\by\b)"
+
+
 def author_surname(author) -> str:
     """The first author's SURNAME as written (#392, #612): `Hyvärinen, A.` → `Hyvärinen`, `Al
     Moulla, Khaled` → `Al Moulla`, `Gautam V. Pendse` → `Pendse`, `Rasmussen & Williams` →
     `Rasmussen`. ONE extraction for the lint's `autor_ajeno`, `contrast.autor` and `check_sources`:
     the lint split on the comma only and took «Nombre Apellido» whole, a false WARN (AUD-608).
     Spelling kept —it is pasted into prose—; comparing normalises on its own side. `""` if none."""
-    chunk = re.split(r"&|;|\band\b|\bet al\b|\by\b", str(author or ""), maxsplit=1,
-                     flags=re.I)[0].strip()
+    chunk = re.split(AUTHOR_SEP, str(author or ""), maxsplit=1, flags=re.I)[0].strip()
     if "," in chunk:
         return chunk.split(",")[0].strip()
     tokens = [t for t in chunk.split() if not t.endswith(".")] or chunk.split()
     return tokens[-1] if tokens else ""
 
 
-#: letters NFKD does not decompose, which an ASCII catalogue spells plain («Adalı» / «Adali»)
-_SIN_DESCOMPONER = str.maketrans({"ı": "i", "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d",
-                                  "æ": "ae", "Æ": "AE", "ß": "ss"})
+#: letters NFKD does not decompose, which an ASCII catalogue spells plain («Adalı» / «Adali»).
+#: Lowercase only: `fold_key` casefolds BEFORE translating, so no case can go missing (#684: `Đ`).
+#: Eth and thorn stay out: in `pdftotext` output `ð`/`Þ`/`þ` are glyph-substituted `(` `)` `+`
+#: (measured, 60 of 970 `.txt` of one instance) and folding them to letters glues the next word
+_SIN_DESCOMPONER = str.maketrans({"ı": "i", "ø": "o", "ł": "l", "đ": "d", "æ": "ae", "ß": "ss"})
 
 
 def fold_key(s) -> str:
@@ -3368,10 +3374,10 @@ def fold_key(s) -> str:
 
     Standalone modifier symbols go too: `pdftotext` renders «Hyvärinen» as `Hyv¨arinen` (a bare
     diaeresis before the vowel), measured on 6 of 7 first pages of one author. Letters NFKD does
-    not decompose (`ı ø ł ß`) are folded the way an ASCII catalogue spells them, and a digit glued
+    not decompose (`ı ø ł đ ß`, either case) are folded the way an ASCII catalogue spells them, and a digit glued
     to a word is split off (`Herrero1`: the affiliation superscript)."""
     t = "".join(ch for ch in str(s or "") if unicodedata.category(ch) != "Sk")   # `¨` suelto
-    t = unicodedata.normalize("NFKD", t.translate(_SIN_DESCOMPONER))
+    t = unicodedata.normalize("NFKD", t.casefold().translate(_SIN_DESCOMPONER))
     t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
     t = t.encode("ascii", "ignore").decode()
     t = re.sub(r"(?<=[A-Za-z])(?=\d)", " ", t)

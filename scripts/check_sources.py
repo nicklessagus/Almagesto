@@ -49,7 +49,7 @@ import lib_config as cfg
 import check_retractions as cr
 
 VEREDICTOS = ("ok", "autor", "anio", "titulo", "no-evaluable")
-_SPLIT_AUTHORS = re.compile(r",|&|;|\band\b|\bet al\b|\by\b", re.I)
+_SPLIT_AUTHORS = re.compile(r",|" + cfg.AUTHOR_SEP, re.I)     # #684: one separator
 
 
 def family_match(declared_author, found_family) -> bool:

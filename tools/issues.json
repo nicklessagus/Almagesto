@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-11",
+ "fetched": "2026-12-12",
  "issues": [
   {
    "number": 2,
@@ -3374,16 +3374,66 @@
   {
    "number": 677,
    "title": "L6: escritores de frontmatter por el escritor único (#244 en los cuatro que no la tienen)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 678,
    "title": "L8: ads.json y fetchers (sale --limit, un preludio, ausente ≠ corrupto)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 679,
    "title": "L12: catálogo del lint (claves ↔ lint.md, un ítem por nota, entradas a regla + ancla + cierre)",
+   "state": "CLOSED"
+  },
+  {
+   "number": 680,
+   "title": "La doc y los portadores nombran lo que existe: lo que dejaron los borrados de #669–#679, y un gate de símbolos",
+   "state": "OPEN"
+  },
+  {
+   "number": 681,
+   "title": "Lo mudado llega completo y lo decidido se aplica entero (#455, --anclas, INV-169 en desarrollo.md, Decisiones 5 y 7, migración)",
+   "state": "OPEN"
+  },
+  {
+   "number": 682,
+   "title": "INV-169 completo: --theme ignorado, flags con default fuera de su modo, y la ayuda dice qué modos se excluyen",
+   "state": "OPEN"
+  },
+  {
+   "number": 683,
+   "title": "ads.json: ausente ≠ roto en TODO lector (sin records, lint mudo, restamp-keywords, mensaje para temas) y su invariante",
+   "state": "OPEN"
+  },
+  {
+   "number": 684,
+   "title": "author_surname/fold_key pierden letras: «Y. Bengio» da apellido vacío y la Đ mayúscula se borra (regresión #675)",
+   "state": "OPEN"
+  },
+  {
+   "number": 685,
+   "title": "El escritor único de frontmatter borra un comentario al sacar o renombrar un ítem; enunciar lo que preserva",
+   "state": "OPEN"
+  },
+  {
+   "number": 686,
+   "title": "Verificación: la primera ronda parcial se fecha como completa; «no verificable por extracción» no reabre cuando llega el PDF",
+   "state": "OPEN"
+  },
+  {
+   "number": 687,
+   "title": "Tests que no pueden fallar tras #669 y atribución falsa de INV-171; _seccion rehúsa un título que nadie produce",
+   "state": "OPEN"
+  },
+  {
+   "number": 688,
+   "title": "headerless: --restamp-headers no cierra lo que el lint reporta (cuerpo vs texto entero) y el tier 0 no distingue con/sin aviso",
+   "state": "OPEN"
+  },
+  {
+   "number": 689,
+   "title": "Enunciar la caché de config por corrida (#667) y vigilar su precondición: no escribir config dentro del alcance",
    "state": "OPEN"
   }
  ]

@@ -12,3 +12,12 @@ Una sección por issue **abierto**, nombrando la sección de la guía de migraci
 cerrarse, sale (la medición queda en el comentario del issue y en `docs/mediciones.md`).
 
 ---
+
+## §#684 — v1.415.81 · `author_surname` con inicial `Y.` y `fold_key` con `Đ` (guía §0)
+
+Tras el merge, en la Tesis: `python scripts/lint.py` y `python scripts/check_sources.py <slug>
+--dry-run` sobre los temas con `sources:` (`ica`, `ica-ruido`, `icasso`, …). Esperado: **ningún
+cambio** — medido en `5bb3d653`, los 461 autores, 655 títulos y 970 `.txt` pliegan y cortan igual
+antes y después. Y `python -c "import sys; sys.path.insert(0,'scripts'); import lib_config as c;
+print(c.author_surname('Y. Bengio'), c.fold_key('Đorđević'))"` → `Bengio dordevic`. Devolver si
+algún veredicto `autor` aparece o cambia.

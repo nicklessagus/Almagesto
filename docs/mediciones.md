@@ -5504,3 +5504,21 @@ Lo que la fusión destapó en poblada: los papers de anomalía dedicados del gen
 no llevaban el aviso de capa LLM, y `sin_aviso_llm` no estaba en el assert de contaminación, así
 que nadie lo medía; con la categoría única, `test_conteos_exactos` lo cazó (2–11 ítems de
 contaminación). El generador estampa ahora la cabecera entera, como el bucle principal.
+
+## #684 — la inicial `Y.` no es la conjunción, y `Đ` no se pierde al plegar (v1.415.81)
+
+Reproducido en 35f77d9: `author_surname("Y. Bengio") == ""`, `author_surname("A. Y. Ng") == "A."`
+(AUD-707, regresión de #675) y `fold_key("Đorđević") == "ordevic"` (AUD-704). La «y» castellana
+corta ahora sólo en minúscula (`cfg.AUTHOR_SEP`, que `check_sources._SPLIT_AUTHORS` llevaba copiado
+con la misma «y»), y `fold_key` pasa a minúsculas **antes** de la tabla de letras que NFKD no
+descompone, que queda sólo en minúscula: no puede faltar una caja.
+**Eth y thorn quedaron afuera, medido:** el plan proponía `ð`/`Ð` → `d` y `þ`/`Þ` → `th`, y en la
+copia de la Tesis cambiaba el plegado de 60 de 970 `.txt`: en la salida de `pdftotext` esos glifos
+son `(` `)` `+` (y `Ð` la ligadura `fi`) sustituidos por la fuente (`ð4:0 2:8Þ`, `1 þ e`); pegados
+a la letra siguiente, `\bapellido\b` dejaba de encontrar el nombre en la página. Ningún nombre de
+los 461 de la instancia lleva eth o thorn.
+Copia de la Tesis en `5bb3d653` (PDFs por symlink), v1.415.80 contra v1.415.81: `author_surname`,
+el corte de `check_sources` y `fold_key` dan **lo mismo** sobre los 461 autores declarados
+(`first_author` + `sources:`), los 655 títulos y los 970 `.txt` (0 diferencias); el lint, igual
+(rc 0 → 0, `diff` vacío sobre 10 565 líneas del reporte). Los falsos que el fix saca no están en
+la instancia: viven en nombres como `Y. Bengio` o `A. Y. Ng`.

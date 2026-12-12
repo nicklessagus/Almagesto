@@ -4853,7 +4853,8 @@ portadores:
   - issue: 675
     regla: >-
       Un apellido —o un título— se compara en UNA forma, `cfg.fold_key`: acentos y letras que NFKD no
-      descompone (`ı ø ł ß`) plegados como los escribe un catálogo ASCII, la diéresis suelta de
+      descompone (`ı ø ł đ ß`, en sus dos cajas: pasa a minúsculas ANTES de la tabla, #684)
+      plegados como los escribe un catálogo ASCII, la diéresis suelta de
       `pdftotext` (`Hyv¨arinen`) fuera, minúsculas y no-alfanuméricos a un espacio. Eran tres
       normalizadores que discrepaban sobre el mismo apellido.
     funcion: lib_config.fold_key
@@ -4989,3 +4990,18 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "`stamp_header` es el REPARADOR de las dos piezas (la receta del hallazgo), no un detector: no reporta deuda."
+  - issue: 684
+    regla: >-
+      Lo que separa al primer autor del resto se escribe UNA vez (`cfg.AUTHOR_SEP`), y la «y» castellana
+      corta sólo en minúscula: `Y.`/`Y` es una INICIAL (`Y. Bengio`, `A. Y. Ng`). `check_sources`
+      llevaba su copia del corte con la misma «y»: el apellido vacío apagaba la búsqueda por autor y
+      hacía bloquear `fuente_metadata_falsa` contra un Crossref que dice `Bengio` (AUD-707).
+    funcion: lib_config.AUTHOR_SEP
+    patron: '\\by\\b'
+    consumidores:
+      - modulo: scripts/check_sources.py
+        estado: usa
+        motivo: "`_SPLIT_AUTHORS` es `,` + `AUTHOR_SEP` (antes, copia con `\\by\\b` sin caja)."
+      - modulo: scripts/lib_quotes.py
+        estado: fuera-de-alcance
+        motivo: "Su «y» separa PÁGINAS de un localizador (`pp. 3 y 5`), no autores."

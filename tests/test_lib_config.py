@@ -4604,6 +4604,57 @@ def test_675_fold_key_una_sola_forma_de_comparar_apellidos():
     assert cfg.fold_key(None) == ""
 
 
+@pytest.mark.parametrize("autor, apellido", [
+    ("Y. Bengio", "Bengio"), ("A. Y. Ng", "Ng"), ("A Y Ng", "Ng"), ("Ng, A. Y.", "Ng"),
+    ("García y López", "García"), ("Rasmussen & Williams", "Rasmussen"),
+    ("Gautam V. Pendse", "Pendse"), ("Al Moulla, Khaled", "Al Moulla"),
+])
+def test_684_author_surname_la_inicial_Y_no_es_la_conjuncion(autor, apellido):
+    """  @inv INV-159
+    #684 · AUD-707 — el corte en la conjunción «y» cortaba también la INICIAL `Y.`:
+    `author_surname("Y. Bengio") == ""` apagaba la búsqueda por autor y hacía bloquear a
+    `check_sources` contra un Crossref que dice `Bengio`. La conjunción va en minúscula."""
+    assert cfg.author_surname(autor) == apellido
+
+
+def test_684_check_sources_corta_autores_con_la_misma_regla():
+    """  @inv INV-159
+    #684 — `check_sources._SPLIT_AUTHORS` llevaba su copia del mismo corte (con la misma «y»)."""
+    import check_sources as cs
+    assert cs.family_match("Y. Bengio", "Bengio") and cs.family_match("A. Y. Ng", "Ng")
+    assert cs._SPLIT_AUTHORS.split("Y. Le Bihan", maxsplit=1)[0] == "Y. Le Bihan"
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Đorđević, M.", "Dordevic, M."), ("ĐORĐEVIĆ", "Dordevic"), ("Adalı", "Adali"),
+    ("Hyv¨arinen", "Hyvarinen"), ("ØSTERGAARD", "Ostergaard"), ("𝑅™", "RTM"),
+])
+def test_684_fold_key_no_pierde_letras(a, b):
+    """  @inv INV-159
+    #684 · AUD-704 — `Đ` mayúscula faltaba en la tabla y el `encode("ascii","ignore")` la borraba:
+    `fold_key("Đorđević") == "ordevic"`. Los compatibles (`𝑅`, `™`) siguen plegando a su letra."""
+    assert cfg.fold_key(a) == cfg.fold_key(b)
+
+
+def test_684_eth_y_thorn_de_pdftotext_siguen_separando():
+    """  @inv INV-159
+    #684 — en la salida de `pdftotext`, `ð`/`Þ`/`þ` son `(` `)` `+` sustituidos por la fuente
+    (medido: 60 de 970 `.txt` de la instancia, todos así en la muestra). Plegarlos a `d`/`th`
+    pegaba el apellido a la letra y `\bhyvarinen\b` dejaba de encontrarlo en la página."""
+    assert "hyvarinen" in cfg.fold_key("ðHyvärinen 1999Þ").split()
+    assert cfg.fold_key("ð1 þ eÞ") == "1 e"
+
+
+def test_684_cada_letra_plegada_tiene_sus_dos_cajas():
+    """  @inv INV-159
+    #684 — la regla, no el síntoma: cada letra de la tabla que NFKD no descompone pliega igual en
+    sus dos cajas (`fold_key` pasa a minúsculas ANTES de la tabla), así no puede volver a faltar
+    la mayúscula de una."""
+    for k in cfg._SIN_DESCOMPONER:
+        letra = chr(k)
+        assert cfg.fold_key(letra.upper()) == cfg.fold_key(letra) != "", letra
+
+
 def test_675_iter_extractions_un_solo_recorrido_y_expone_el_ilegible(toy_vault):
     """#675 (D4) — seis lectores llevaban su copia del recorrido de `raw/extraccion/*/*.json`. El
     JSON que no es un objeto legible sale con `data = None`: el lector que tiene que DECIRLO
