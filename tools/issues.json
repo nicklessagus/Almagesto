@@ -3389,12 +3389,12 @@
   {
    "number": 680,
    "title": "La doc y los portadores nombran lo que existe: lo que dejaron los borrados de #669–#679, y un gate de símbolos",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 681,
    "title": "Lo mudado llega completo y lo decidido se aplica entero (#455, --anclas, INV-169 en desarrollo.md, Decisiones 5 y 7, migración)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 682,
@@ -3444,6 +3444,41 @@
   {
    "number": 691,
    "title": "lint: «Verificación stale» compara bloques sin par; una línea sin cita no tiene nada que re-verificar (D-4, #445)",
+   "state": "CLOSED"
+  },
+  {
+   "number": 692,
+   "title": "carriers: una copia residual dentro de un módulo firmado `usa` no la ve el gate (#690)",
+   "state": "OPEN"
+  },
+  {
+   "number": 693,
+   "title": "Plegado de texto y recorrido de extracciones: las copias que no pasan por `fold_key` / `iter_extractions` (#675)",
+   "state": "OPEN"
+  },
+  {
+   "number": 694,
+   "title": "Motivo obligatorio: las validaciones que no pasan por `declared_motive` aceptan `<motivo>` y `true` (#545)",
+   "state": "OPEN"
+  },
+  {
+   "number": 695,
+   "title": "Sujeto por alias: las copias que comparan reclamos sin `subject_slug` / `declared_scopes` (#435)",
+   "state": "OPEN"
+  },
+  {
+   "number": 696,
+   "title": "Apellido del primer autor: las copias que no pasan por `author_surname` (#612, sigue #690)",
+   "state": "OPEN"
+  },
+  {
+   "number": 697,
+   "title": "Copias residuales del resto de las reglas (INV-154): ~25 reglas con 1–6 copias cada una (#692)",
+   "state": "OPEN"
+  },
+  {
+   "number": 698,
+   "title": "Hallazgos de paso del barrido #692: drop_core borra antes de registrar, pdf_sha numérico, is_ads_bibcode y duplicaciones sin regla",
    "state": "OPEN"
   }
  ]

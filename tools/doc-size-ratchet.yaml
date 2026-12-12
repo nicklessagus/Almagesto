@@ -63,7 +63,7 @@ medido_skills: 38
 skills:               # techo en bytes por SKILL.md (#465); se ajusta como el de CLAUDE.md
   append-knowledge: 12508
   audit-note: 18610
-  auditar: 18400
+  auditar: 18700
   find-contradictions: 21500
   ingest-star: 32266
   ingest-theme: 52456
@@ -250,6 +250,18 @@ crecimientos_skills:      # {fecha, skill, ancla, motivo, sale, techo_bytes} por
       Nada del skill: es la receta y su porqué en cuatro líneas; de CLAUDE.md salen la receta, el
       porqué y la implementación de `method_key`.
     techo_bytes: 6342
+
+  - fecha: "2026-12-12"
+    skill: auditar
+    ancla: "#692"
+    motivo: >-
+      Carril H (copia residual, INV-154): la copia de una regla escrita dentro de un módulo que ya
+      llama a la función no la ve `carriers --check` ni ninguna regex; el barrido que la buscó leyendo
+      encontró ~87. Sin carril, la auditoría no la mira y vuelve a acumularse.
+    sale: >-
+      Nada: es una fila de tabla y dos palabras («ocho», «/H»); la regla de escritura vive en
+      `docs/desarrollo.md` §10.
+    techo_bytes: 18700
 
 crecimientos:
   - fecha: "2026-08-31"

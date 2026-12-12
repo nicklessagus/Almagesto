@@ -171,6 +171,12 @@ no verde. Detalle y ratchets en `tests/README.md`; el resumen operativo:
     **Y todo issue —al reportarlo y al cerrarlo— contesta «¿quién más lleva esta regla?» (#409)**:
     `--check` en 0 **no alcanza** si nadie enumeró; firmar en `portadores.yaml` es framework.
 
+    ⛔ **Y ANTES de escribir, buscá (#692):** lógica que compara, normaliza, valida o resuelve algo
+    (un apellido, un título, un motivo, un sujeto, una ruta de nota) **se busca primero** en
+    `tools/portadores.yaml` y se **llama** a su función; si no cubre tu caso, se extiende la función,
+    nunca una copia. `--check` no ve la copia escrita dentro de un módulo que ya llama a la función:
+    medido, ~87 copias así, ~58 con otro resultado. Se cazan sólo leyendo (carril H de `auditar`).
+
 Las 2, 5, 7, 8 y 10 corren solas en tier 0; la 1 y la 9 son a pedido (cuestan minutos). El motivo de la
 regla: en la sesión que la produjo, los bugs los encontraron agentes leyendo el código, no la suite
 — y cada hallazgo era decidible, o sea que podría haber sido un assert.

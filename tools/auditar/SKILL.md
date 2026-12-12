@@ -99,12 +99,12 @@ artefacto sin pasar por la Fase 2.
 
 ## 4. Fase 2 — Fan-out por frente
 
-Siete carriles, **un subagente por carril**. Cada uno recibe el alcance de la Fase 0 y **los números
+Ocho carriles, **un subagente por carril**. Cada uno recibe el alcance de la Fase 0 y **los números
 de la Fase 1** (para que no los re-derive).
 
-⚠ **Escalonar, no lanzar los siete de una.** Medido en la corrida 2026-08-24: seis carriles en
+⚠ **Escalonar, no lanzar los ocho de una.** Medido en la corrida 2026-08-24: seis carriles en
 paralelo agotaron el límite de sesión y **dos murieron a mitad** (se recuperaron reanudándolos desde
-su transcripción, pero eso fue suerte, no diseño). Lanzar en dos tandas —primero A/B/D, después
+su transcripción, pero eso fue suerte, no diseño). Lanzar en dos tandas —primero A/B/D/H, después
 C/E/F/G— y no arrancar la segunda hasta que la primera devolvió.
 
 | Frente | Pregunta | Dónde mira |
@@ -116,6 +116,7 @@ C/E/F/G— y no arrancar la segunda hasta que la primera devolvió.
 | **E · ayuda al día** | ¿`README.md` y la ayuda de CLI reflejan los últimos cambios? | `git log <último tag>..HEAD`, `--help` de cada script |
 | **F · tests** | ¿hay tests vacíos, tautológicos, redundantes o que prueban al doble y no al real? | `tests/` + la salida del gate 3 |
 | **G · promesa sin implementación** | ¿la doc promete algo que **ningún** código hace? (el inverso de C) | `README.md`, `CLAUDE.md`, `docs/`, los `SKILL.md` → `scripts/` |
+| **H · copia residual** | ¿algún módulo **reimplementa** la regla de una función de `tools/portadores.yaml` en vez de llamarla (INV-154)? Ninguna regex la ve (#692): se lee el código con el catálogo al lado, y cada candidata se corre contra la función | `scripts/`, `tools/` contra `tools/portadores.yaml` |
 
 **El frente D es el que ningún gate cubre.** `trace_invariants` detecta marcas huérfanas
 (marca → invariante inexistente) pero **no la dirección inversa**: una función que nadie exige es
