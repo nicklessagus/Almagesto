@@ -315,7 +315,7 @@ Ausente = *no consta*, backlog; `fuente: abstract` también, y ahí el pedido es
 
 **La `fecha` es lo que dice que la lectura ocurrió.** El stub nace con la vista **sin** fecha
 (backlog). La estampa el **cosechador** (`harvest_views.py <slug> [--theme]`), que además mergea
-`methods`/`thesis_links`/`role` add-only, escribe la sección mientras siga siendo la plantilla del
+`methods`/`thesis_links`/`role` add-only, escribe la sección mientras sea la línea de estado del
 stub —prosa redactada no se pisa sin `--force`— y **trae el `.txt` al slug del sujeto** (D-18).
 
 **Las `salvedades` sobre el artefacto se chequean con un script, o se publican marcadas no

@@ -256,7 +256,131 @@ def test_todo_flag_que_nombra_la_doc_existe():
                           + "\n  ".join(sorted(set(faltan))))
 
 
-ESTADOS_VALIDOS = ("garantizado y medido", "garantizado sin medir", "garantizado",
+# ── #680 · the doc and the carrier motives name what exists ──────────────────────────────────────
+#: Short module names the docs use (`cfg.split_fm`): they resolve like the full name.
+MODULE_ALIASES = {"cfg": "lib_config", "lb": "lib_blocks", "lq": "lib_quotes",
+                  "mn": "make_notes", "hv": "harvest_views"}
+#: `` `module.symbol` `` at the start of a code span. A file name (`triage.json`, `lint.md`) is not
+#: a symbol: the extension lookahead keeps it out.
+DOTTED_SYMBOL_RE = re.compile(
+    r"`(?:scripts/|tools/)?([a-z_]\w*)\.(?!(?:py|md|json|ya?ml|txt|pdf|bib|log|csv)\b)([A-Za-z_]\w*)")
+#: A motive that narrates a removal («salió en #675», «era `_surname_key`») may name what is gone.
+PAST_NARRATION_RE = re.compile(r"\b(?:sali[óo]|salieron|eran?|perdi[óo]|retirad[oa]s?|borrad[oa]s?)\b", re.I)
+
+
+def _module_names(path: Path) -> set:
+    """Names a module defines or imports (re-exports included: `lib_config` re-exports `lib_quotes`),
+    read by AST without importing it — several scripts read the vault config on import."""
+    import ast
+    out = set()
+    for n in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(n.name)
+        elif isinstance(n, (ast.Assign, ast.AnnAssign)):
+            for tgt in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                out |= {e.id for e in ast.walk(tgt) if isinstance(e, ast.Name)}
+        elif isinstance(n, ast.alias):
+            out.add((n.asname or n.name).split(".")[0])
+    return out
+
+
+def _code_words(path: Path) -> tuple:
+    """`(identifiers, strings)` of the CODE of a module: names, attributes, arguments and the words
+    of its non-docstring strings (a frontmatter field is a string), plus those strings joined (a
+    module that prints another script's command writes its flags there). Nothing from comments or
+    docstrings: a removed function that a docstring still mentions does not exist."""
+    import ast
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    prose = {id(n.value) for n in ast.walk(tree)
+             if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    out, strings = set(), []
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(n.name)
+        elif isinstance(n, ast.Name):
+            out.add(n.id)
+        elif isinstance(n, ast.Attribute):
+            out.add(n.attr)
+        elif isinstance(n, ast.arg):
+            out.add(n.arg)
+        elif isinstance(n, ast.keyword) and n.arg:
+            out.add(n.arg)
+        elif isinstance(n, ast.alias):
+            out.add((n.asname or n.name).split(".")[-1])
+        elif isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in prose:
+            strings.append(n.value)
+    joined = "\n".join(strings)
+    return out | set(re.findall(r"\w+", joined)), joined
+
+
+def test_dotted_symbols_named_by_the_docs_exist():
+    """#680 — every `` `module.symbol` `` the docs name resolves, by AST, in `scripts/` or `tools/`.
+
+    The flag gate above checked flags and `scripts/x.py::symbol`, never the `module.symbol` form the
+    docs use most; a removal left `sweep_external.sweep_versiones` (which never existed) or
+    `harvest_views._resolve_txt_slug` named as live code with every gate green.
+
+    ⚠ DECLARED SCOPE: only the dotted form. A bare `` `symbol` `` in prose is not decidable here —
+    the contract's evidence column narrates what was removed (`RETIRED_SCHEMAS`, `_symbols_note`),
+    and that history is correct. `mediciones.md` is dated history and stays out; `trazabilidad.md`
+    is generated from the AST."""
+    mods = {p.stem: _module_names(p) for arbol in ARBOLES_CON_FLAGS
+            for p in (RAIZ / arbol).glob("*.py")}
+    docs = [d for d in _vivos() if d.name not in ("mediciones.md", "trazabilidad.md")]
+    docs += [RAIZ / "CLAUDE.md", RAIZ / "README.md", RAIZ / "tests" / "README.md",
+             RAIZ / "tools" / "portadores.yaml"]
+    docs += sorted(SKILLS.rglob("*.md"))
+    dead = []
+    for doc in docs:
+        for i, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
+            for m in DOTTED_SYMBOL_RE.finditer(line):
+                mod = MODULE_ALIASES.get(m.group(1), m.group(1))
+                if mod in mods and m.group(2) not in mods[mod]:
+                    dead.append(f"{doc.relative_to(RAIZ)}:{i}: `{mod}.{m.group(2)}`")
+    assert dead == [], "symbols the docs name that no module defines:\n  " + "\n  ".join(dead)
+
+
+def test_carrier_motives_name_what_exists():
+    """#680 — a consumer's `motivo` in `tools/portadores.yaml` says what THAT module does today.
+
+    It named flags its module no longer declares (`--umbral`/`--banda` of `reverify_subset`, `--out`
+    of `citation_index`, `--out-dir` of `extraction_prompt`) and functions nothing defines
+    (`view_stub_kind`, `_BULLET_ANOTACION`): the declaration `carriers --check` gates was describing
+    code that is gone. A flag must be declared or written by the consumer's module (a module that
+    prints another script's command writes it), or be a live flag of some script that the module
+    mentions (a docstring that names `--reanclar`), or a `scripts/x.py --flag` command, resolved
+    against `x`; a `snake_case` symbol must be used by some code. A motive that
+    narrates the removal (`PAST_NARRATION_RE`) may name what is gone — that is history.
+
+    @inv INV-154"""
+    import yaml
+    files = {p: _code_words(p) for arbol in ARBOLES_CON_FLAGS for p in (RAIZ / arbol).glob("*.py")}
+    code = set().union(*(w for w, _ in files.values())) | {p.stem for p in files}
+    universe = _universo_de_flags()
+    data = yaml.safe_load((RAIZ / "tools" / "portadores.yaml").read_text(encoding="utf-8"))
+    dead = []
+    for entry in data["portadores"]:
+        for c in entry.get("consumidores") or []:
+            motive, path = c.get("motivo") or "", RAIZ / c["modulo"]
+            if not path.exists() or PAST_NARRATION_RE.search(motive):
+                continue
+            strings = files[path.resolve()][1] if path.resolve() in files else ""
+            where = f"#{entry['issue']} {c['modulo']}"
+            for script, rest in comandos_de_la_linea(motive):
+                if script.exists():
+                    dead += [f"{where}: {script.name} {f}"
+                             for f in re.findall(r"(?<![\w-])(--[a-z][\w-]+)", rest)
+                             if f not in _flags_declarados(script)]
+            for flag in re.findall(r"`(--[a-z][\w-]*\w)(?![\w*-])", motive):
+                if not (flag in _flags_declarados(path) or flag in strings
+                        or (flag in universe and flag in path.read_text(encoding="utf-8"))):
+                    dead.append(f"{where}: `{flag}` (the module neither declares nor writes it)")
+            dead += [f"{where}: `{s}` (no code uses it)"
+                     for s in re.findall(r"`([A-Za-z_]*_\w*)`", motive) if s not in code]
+    assert dead == [], "carrier motives that name what does not exist:\n  " + "\n  ".join(dead)
+
+
+ESTADOS_VALIDOS =("garantizado y medido", "garantizado sin medir", "garantizado",
                    "parcial", "HUECO", "INCUMPLIDO", "retirado")
 
 

@@ -60,10 +60,9 @@ No modifica nada: reporta para que el agente/usuario decida.
 Exit code: 1 si alguna categoría BLOQUEANTE tiene hits (wikilinks rotos, frontmatter no parseable
 o con forma inválida,
 papers retractados, huérfanas, contradicciones
-GT↔ficha, masa inconsistente, thesis_links/disputes colgantes, y los **restos de schemas viejos**
-—`planets[].disputes[]`, `build/<slug>/triage.json`— que el lector ya no mira: el framework no lleva
-capas de compatibilidad, así que lo viejo se detecta y se migra en vez de tolerarse — las que
-CLAUDE.md exige "en 0");
+GT↔ficha, masa inconsistente, thesis_links/disputes colgantes, y la forma vieja que un camino
+vivo todavía puede escribir —`planets[].disputes[]`— en su categoría natural: el framework no lleva
+capas de compatibilidad, y la forma que ningún camino produce no tiene detector (INV-13, INV-64));
 0 si sólo hay WARN/backlog. Gateable en pre-commit/CI.
 """
 from __future__ import annotations
@@ -2731,7 +2730,7 @@ def check_registro_unreadable(slug: str) -> list:
         # queda **revertida en silencio** — los `--drop` dejan de aplicarse, los `--drop-core`
         # vuelven a ser core, `fetch_pdf` los baja de nuevo y el triage los re-propone SIN el
         # motivo. O sea el bug de #51 más el de #112, disparados por un `:` sin comillas. Es la
-        # misma familia que el `triage.json` viejo, que ya bloquea: un juicio que queda mudo.
+        # misma familia que el `triage.json` de antes de #51: un juicio que queda mudo.
         # `load_decisiones` además rehúsa operar (INV-139), así que la cadena no puede correr
         # con la curación apagada; acá se reporta para que el lint no muera y lo nombre.
         registro_ilegible.append(
@@ -7236,7 +7235,7 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
     """INV-40 — the denominators, counted over what the sweep really looked at (not re-derived
     afterwards, which is where a population comes loose from the check it claims to describe)."""
     # #442 — las notas de paper con `versions_disponible`: la marca la estampa sólo
-    # `sweep_external.sweep_versiones`; las demás se deciden por `pdf_source` y la población lo dice.
+    # `sweep_external.stamp_version_disponible` (desde `discover_versions`); las demás se deciden por `pdf_source` y la población lo dice.
     _n_registros = (len([f for f in cfg.REGISTRO.glob("*.yaml") if not f.name.startswith("_")])
                     if cfg.REGISTRO.exists() else 0)
     papers_con_version = sum(1 for _fm in paper_fms.values()

@@ -187,7 +187,7 @@ Los pasos 4–9 corren **sólo si el usuario pide archivar**:
    `entidad desconocida`); una nota de `concepts/hypotheses/` nunca entra a ese alcance, así que el
    cierre de una hipótesis es el **global**. Debe quedar en **0**
    en las **categorías bloqueantes**: cuáles son lo decide el `exit code` del lint (1 si hay), y la
-   lista canónica vive en `CLAUDE.md` — **no la copies acá**, que es cómo se desincronizó antes. La
+   lista canónica es `SEV_BLOQUEANTE` (`docs/lint.md` § Bloqueantes) — **no la copies acá**. La
    **fuga de implementación** es WARN a revisar a mano; las **citas no verificables**
    (`unverifiable`) y los "campos incompletos" son backlog. Ojo con el tag del nuevo
    `thesis_link`: tiene que matchear el nombre de la página de hipótesis (typo típico: guion vs guion_bajo).

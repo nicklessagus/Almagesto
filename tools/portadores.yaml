@@ -485,7 +485,7 @@ portadores:
     consumidores:
       - modulo: scripts/make_notes.py
         estado: usa
-        motivo: "`_header_block` (las cirugías de cabecera, INV-15) delega desde 1.259.1."
+        motivo: "`_sub_en_cabecera` (las cirugías de cabecera, INV-15) delega desde 1.259.1."
       - modulo: scripts/lint.py
         estado: usa
         motivo: "`prose_changed_since` saca el bloque de cabecera antes de comparar la prosa."
@@ -621,7 +621,7 @@ portadores:
           nombre, así que la brecha nombre↔slug no se le presenta.
       - modulo: scripts/query_ads.py
         estado: fuera-de-alcance
-        motivo: Ídem — el slug del sujeto en curso viene del CLI (`excluidos_del_sujeto`).
+        motivo: Ídem — el slug del sujeto en curso viene del CLI (`aplicar_excluidos`).
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-
@@ -2276,7 +2276,7 @@ portadores:
         motivo: "RINDE la regla al extractor recortándola por el prefijo literal `el **localizador** es `; no decide ningún veredicto. El prefijo es contrato: si cambia, el bullet publica la cadena entera (test en `test_make_notes.py::test_el_stub_y_el_prompt_no_divergen_sobre_el_localizador`)."
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
-        motivo: "La rinde en el stub de la nota (`_BULLET_ANOTACION`) desde la misma constante, por #269: la regla vive una sola vez y los dos artefactos que la publican la leen de ahí."
+        motivo: "No la rinde: desde #398 la sección de una vista sin leer es una línea de estado, sin la regla del localizador; la publica sólo el prompt (`extraction_prompt`)."
       - modulo: scripts/repaginate.py
         estado: usa
         motivo: "Cruza la `evidencia` de cada página releída con `quote_page_verdict` y desde #500 rechaza SÓLO el `mal`: la respuesta que coincide con el índice del PDF ya no contradice nada. También rinde `REGLA_LOCALIZADOR` en el prompt del relector."
@@ -2550,7 +2550,7 @@ portadores:
         motivo: "`write_view_section`, `restamp_view_locators` y `restamp_salvedades` cortan la vista con `section_span`; `_lens_span` dejó el `find` pelado y pasó a `section_start` (misma trampa con `### Lente — ruido` / `ruido-rosa`)."
       - modulo: scripts/make_notes.py
         estado: usa
-        motivo: "`view_stub_kind` lee la sección del sujeto con `section_span`."
+        motivo: "`is_view_status_line` lee la sección del sujeto con `section_span`."
       - modulo: scripts/contrast.py
         estado: fuera-de-alcance
         motivo: "#555 — `paraphrase_pairs` corta la vista con `cfg.section_span`, que delega en `section_start` (nombre exacto): no hay un corte propio que pueda divergir."
@@ -2590,7 +2590,7 @@ portadores:
         motivo: "Lo respeta en los tres modos: la cosecha corre los mismos escritores sobre una COPIA de la nota y no trae el `.txt` ni estampa la cadena (#507); `--restamp-salvedades` lo hila (#453); `--propose-pdf-leido` no escribe."
       - modulo: scripts/write_verif_sidecar.py
         estado: fuera-de-alcance
-        motivo: "Lo respeta en sus cinco modos (`--from`, `--reanclar`, `--restamp-section`, `--resolver`/`--resoluciones`, `--reclasificar`): todos escriben por `emit`, que lo recibe."
+        motivo: "Lo respeta en sus cinco modos (`--from`, `--reanclar`, `--restamp-section`, `--resolver`, `--reclasificar`): todos escriben por `emit`, que lo recibe."
       - modulo: scripts/replace_pdf.py
         estado: fuera-de-alcance
         motivo: "Lo respeta en sus dos modos (el reemplazo y `--backfill`): copia, re-extracción, firma y `_paginacion` están bajo el flag."
@@ -2951,7 +2951,7 @@ portadores:
     consumidores:
       - modulo: scripts/lint.py
         estado: usa
-        motivo: "`check_inventario_notacion` (`notacion_cruda`, backlog) sobre las filas del inventario."
+        motivo: "`check_inventory_notation` (`notacion_cruda`, backlog) sobre las filas del inventario."
       - modulo: scripts/extraction_prompt.py
         estado: fuera-de-alcance
         motivo: "Lleva la regla como TEXTO del prompt (pide `$…$` y tildes fuera de «…», #525): antes de la lectura no hay texto que detectar."
@@ -3065,7 +3065,7 @@ portadores:
         motivo: "Cruza `refuta` contra la decisión firmada del carril `sujeto` (#435)."
       - modulo: scripts/query_ads.py
         estado: usa
-        motivo: "`excluidos_del_sujeto`: el core del sujeto resta el `--drop-core`."
+        motivo: "`aplicar_excluidos`: el core del sujeto resta el `--drop-core`."
       - modulo: scripts/lint.py
         estado: fuera-de-alcance
         motivo: "Lee `stars` para saber si una vista REFUTA un reclamo vigente (#212); no agrega papers de un sujeto. Sus roll-ups los compara contra `make_notes`, que es quien lleva la regla."
@@ -3759,7 +3759,7 @@ portadores:
         motivo: "Estampa `bibtex_segunda_autoridad` (Crossref) y `--firmar --campo pages` compara con `first_page`."
       - modulo: scripts/lint.py
         estado: usa
-        motivo: "`check_bibtex` compara la primera página del `bibtex` contra la segunda autoridad."
+        motivo: "`check_paper_bibtex` compara la primera página del `bibtex` contra la segunda autoridad."
       - modulo: scripts/check_sources.py
         estado: fuera-de-alcance
         motivo: "`bib_meta` lee el `.bib` del USUARIO, que ya es otra autoridad que Crossref (#353); no cruza la exportación de la nota."
@@ -3774,7 +3774,7 @@ portadores:
     consumidores:
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
-        motivo: "`citation_surnames` (#590) busca el apellido de un TERCERO en posición de cita (segunda mano); no cruza el apellido contra el `first_author` del bibcode citado."
+        motivo: "`cited_names` (#590) busca el apellido de un TERCERO en posición de cita (segunda mano); no cruza el apellido contra el `first_author` del bibcode citado."
       - modulo: scripts/proposals.py
         estado: fuera-de-alcance
         motivo: "El patrón de #590 propone el dueño de un valor de segunda mano; no juzga la atribución a la fuente citada."
@@ -4041,7 +4041,7 @@ portadores:
         motivo: "`_second_hand_owners` indexa los dueños por el apellido de `author_surname`."
       - modulo: scripts/fetch_bibtex.py
         estado: usa
-        motivo: "`doi_candidate` pregunta a Crossref con el apellido de `author_surname` (#675: su `_family` tomaba el último token, `Rasmussen & Williams` → `Williams`)."
+        motivo: "`doi_candidate` pregunta a Crossref con el apellido de `author_surname` (#675: salió su `_family`, que tomaba el último token, `Rasmussen & Williams` → `Williams`)."
       - modulo: scripts/hal.py
         estado: usa
         motivo: "`find` arma la etapa título + autor con `author_surname` (#675: su `_family` era copia exacta de la de `fetch_bibtex`)."
@@ -4238,7 +4238,7 @@ portadores:
         motivo: "Define `carry_needs_reverify`, que decide por la FILA; qué par reescribió un fix lo sabe sólo el directorio de fixes, que entra por `classify`."
       - modulo: scripts/write_verif_sidecar.py
         estado: usa
-        motivo: "`reanchor` parte con `classify` y, con `--reanclar --fixes <dir>`, rehúsa el par que un fix reescribió (#653, AUD-665). `--from` escribe la ronda: los pares tocados vienen juzgados en su JSON si se armó con `--solo-nuevos --fixes`."
+        motivo: "`reanchor` parte con `classify` y, con `--reanclar --fixes <dir>`, rehúsa el par que un fix reescribió (#653, AUD-665). `--from` escribe la ronda: los pares tocados vienen juzgados en su JSON si se armó con `scripts/verify_fanout.py --solo-nuevos --fixes`."
 
 
   - issue: 647
@@ -4679,13 +4679,13 @@ portadores:
         motivo: "Un solo modo; `--esperados` lo lee siempre."
       - modulo: scripts/citation_index.py
         estado: fuera-de-alcance
-        motivo: "Un solo modo (`--out`)."
+        motivo: "Un solo modo, sin flags."
       - modulo: scripts/extract_fulltext.py
         estado: fuera-de-alcance
         motivo: "Un solo modo; `--force`, `--ocr` y `--bibcode` los lee siempre."
       - modulo: scripts/extraction_prompt.py
         estado: fuera-de-alcance
-        motivo: "Un solo modo; `--theme`, `--out-dir`, `--enfasis` y `--ejes` los lee siempre."
+        motivo: "Un solo modo; `--theme`, `--enfasis` y `--ejes` los lee siempre."
       - modulo: scripts/fetch_arxiv.py
         estado: fuera-de-alcance
         motivo: "Un solo modo; `--force` lo lee siempre."
@@ -4709,7 +4709,7 @@ portadores:
         motivo: "Un solo modo, sin flags."
       - modulo: scripts/reverify_subset.py
         estado: fuera-de-alcance
-        motivo: "Un solo modo; `--umbral`, `--banda`, `--json` y `--fixes` los lee siempre."
+        motivo: "Un solo modo; `--json` y `--fixes` los lee siempre."
       - modulo: scripts/search_arxiv.py
         estado: fuera-de-alcance
         motivo: "Un solo modo."
@@ -5085,7 +5085,7 @@ portadores:
         motivo: "`require_ads`, sin `ads.json`."
       - modulo: scripts/lint.py
         estado: fuera-de-alcance
-        motivo: "`--sweep` es sólo de estrellas (`slug in stars_slugs`), y el `--dry-run` de la lente desincronizada ya pone `--theme` con su propio `es_tema`."
+        motivo: "`--sweep` es sólo de estrellas (`slug in stars_slugs`), y el `--dry-run` que manda la lente desincronizada va sin `--theme`: el dry-run saca la lente del slug (#682)."
       - modulo: scripts/query_ads.py
         estado: fuera-de-alcance
         motivo: "`sweep_star`: `--sweep` es sólo de estrellas (`star_by_slug` arriba)."
@@ -5144,3 +5144,15 @@ portadores:
       - modulo: scripts/lint.py
         estado: fuera-de-alcance
         motivo: "Sólo la descripción de `reclamo_sin_vista` («Reclamado por un sujeto…»), prosa del reporte."
+  - issue: 680
+    regla: >-
+      Lo que el código estampa en una nota nombra la casa VIGENTE de lo que señala: la receta
+      determinista del frontmatter (`split_fm`) vive en el skill `query-corpus` desde #672, y el
+      roll-up de métodos de toda ficha apuntaba todavía a `CLAUDE.md`. Lo que nombran la doc y los
+      `motivo` de este archivo (funciones, flags) lo vigila `test_docs_ejecutables` (AUD-715).
+    funcion: make_notes.metodos_table
+    patron: 'query-corpus|one-liner determinista'
+    consumidores:
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Nombra `query-corpus` en un docstring como lector del `grep` sobre el corpus; no estampa ningún puntero."

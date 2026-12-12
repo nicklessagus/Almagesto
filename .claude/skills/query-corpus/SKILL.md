@@ -72,8 +72,8 @@ usar `test-hypothesis`).
 
 6. **Chequeo de salud (si se escribió en `vault/wiki/`)**: correr `python scripts/lint.py --cierre` antes de
    commitear. Debe quedar en **0** en las **categorías bloqueantes**: cuáles son lo decide el
-   `exit code` del lint (1 si hay), y la lista canónica vive en `CLAUDE.md` — **no la copies acá**,
-   que es cómo se desincronizó antes. La **fuga de implementación** es WARN a revisar a mano; las
+   `exit code` del lint (1 si hay), y la lista canónica es `SEV_BLOQUEANTE` (`docs/lint.md` §
+   Bloqueantes) — **no la copies acá**. La **fuga de implementación** es WARN a revisar a mano; las
    **citas no verificables** (`unverifiable`) y los "campos incompletos" son backlog, no bloquean. Si creaste un `thesis_link`/concepto nuevo, verificá que el tag matchee el
    nombre de la página (typo típico: `shift-vs-shape` vs `shift_vs_shape`).
 

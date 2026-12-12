@@ -266,7 +266,7 @@ python scripts/harvest_views.py <slug> [--theme] [--force]
                                     # COSECHA el fan-out: vault/raw/extraccion/<slug>/*.json → las
                                     # notas. Estampa la vista (fecha · txt · lente), mergea
                                     # methods/thesis_links/role add-only y escribe la sección
-                                    # mientras siga siendo la plantilla del stub. Es el único
+                                    # mientras sea la línea de estado del stub. Es el único
                                     # llamador de `is_extraction` (INV-103): un JSON de verify
                                     # también trae `bibcode` y también es válido — cosechar a
                                     # mano pisó 13 notas terminadas en silencio

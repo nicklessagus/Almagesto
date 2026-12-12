@@ -197,7 +197,7 @@ Progreso del ingest del tema <tema>:
    `role` (#73: `fundacional` introduce el método/mecanismo · `aplicacion` lo instancia en un caso · `arbitro` reanaliza y resuelve una tensión previa — sale de leer el paper, la regex del clasificador no puede inferirlo, y sin él contrastarlo contra otro no está definido) —especialmente agudo en temas de método, donde fundamentos y
    aplicaciones astro conviven en el mismo concepto por diseño—, `thesis_links` (ya pre-sembrado al
    concept; agregar otros si toca) y la sección
-   `## Vista — <concept>` enfocada **en el eje del tema** — el stub la trae ya ramificada por tipo
+   `## Vista — <concept>` enfocada **en el eje del tema** — el prompt la pide ya ramificada por tipo
    de sujeto (#76): *aporte al tema* (definición, mecanismo/ecuación, método, signo) y *régimen de
    validez*, no planetas ni actividad de una estrella concreta.
    **Es una vista, no «la extracción del paper» (#188)**: el mismo paper leído desde una estrella

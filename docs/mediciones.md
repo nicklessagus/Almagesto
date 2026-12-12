@@ -5637,3 +5637,18 @@ idéntico** salvo la versión (10 578 / 10 579 / 10 844 líneas; rc 0 / 1 / 0, e
 es previo). El resto de #681 es doc: #455 a `ingest-theme`, `--anclas` a `verify-citations`,
 la regla general de INV-169 a `desarrollo.md`, INV-13/INV-64 cuentan tres formas (`bearing`
 salió sin guarda, decisión 7) y §2ad de la guía de migración con los siete flags de #673/#678.
+## #680 — la doc y los `motivo` de los portadores nombran lo que existe (v1.415.91)
+
+Rojo en 5569685, dos gates nuevos de `test_docs_ejecutables`: `` `módulo.símbolo` `` de la doc sin
+definición por AST (5: `make_notes._wikilink_re`, `harvest_views._resolve_txt_slug`,
+`sweep_external.sweep_versiones`, `check_retractions._mailto`, `triage.VIA_FUENTE`) y `motivo` de
+`tools/portadores.yaml` con flags que su módulo no declara ni escribe o símbolos que ningún código
+usa (18: `--umbral`/`--banda`, `--out`, `--out-dir`, el de `write_verif_sidecar`, `view_stub_kind`,
+`_BULLET_ANOTACION`, `excluidos_del_sujeto` ×2, `_header_block`, `check_bibtex`, …). El símbolo
+pelado en prosa quedó fuera del gate: 19 hits en la doc, casi todos historia correcta en la columna
+de evidencia del contrato. Tesis (copia en `027764b1`, PDFs del checkout): lint con los `scripts/`
+de 5569685 contra los de v1.415.91, rc 0 → 0; cambia sólo *Lista de papers desactualizada* 2 → 25:
+las **23** fichas de estrella cuyo `## Métodos aplicados…` lleva el texto estampado viejo
+(«one-liner determinista de `CLAUDE.md`»). Re-estampadas con `make_notes.py <slug>` en la copia:
+cada ficha difiere en esa sola línea, la categoría queda en 0 y *Operación sin entrada en `log.md`*
+sube 21 → 34 (la `cadena` que estampa cada corrida).

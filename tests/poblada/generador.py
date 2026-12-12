@@ -24,7 +24,7 @@ hash de un `int` chico es estable, `PYTHONHASHSEED` sólo mueve str/bytes).
 `vintage="1.11.0"` emite el schema PRE-#71/#69/#73 (medido en la instancia real antes del
 deploy a 1.21.0): `planets[]` sin `mass_earth` (dispara el espejo #70: la ficha no coincide con el
 ground-truth que SÍ trae `mass_earth`), `planets[].disputes[]` en vez de `disputes` a nivel nota
-(schema pre-#71, bloqueante), `build/<slug>/triage.json` (lugar pre-#51, bloqueante), papers sin
+(schema pre-#71, bloqueante), `build/<slug>/triage.json` (lugar pre-#51; sin lector ni detector desde #669), papers sin
 `role` ni `generator`, y ninguna nota lleva la línea `GENERATOR_LINE` (pre-#69). Combinar
 `vintage="1.11.0"` con `anomalias` no está soportado (ver el `NotImplementedError` de abajo): el
 schema viejo ya dispara sus categorías bloqueantes sobre TODO el corpus, así que "inyectar

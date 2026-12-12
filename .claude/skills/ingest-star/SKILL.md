@@ -238,7 +238,7 @@ Progreso del ingest de <estrella>:
    python scripts/harvest_views.py <slug>                    # --theme si el slug es un tema
    ```
    Estampa la vista con `fecha`/`txt`/`lente`, mergea `methods`/`thesis_links`/`role` **add-only**
-   y escribe la sección **mientras siga siendo la plantilla del stub** (prosa ya redactada no se
+   y escribe la sección **mientras sea la línea de estado del stub** (prosa ya redactada no se
    pisa sin `--force`). Y es la única compuerta que corre `is_extraction` (INV-103): un JSON de
    `verify-citations` también trae `bibcode` y también es válido — cosechar a mano pisó 13 notas
    terminadas **en silencio**.
@@ -249,9 +249,9 @@ Progreso del ingest de <estrella>:
      introduce el método/mecanismo · `aplicacion` lo instancia en un caso · `arbitro` reanaliza y
      resuelve una tensión previa — sale de leer el paper, la regex del clasificador no puede
      inferirlo, y sin él contrastarlo contra otro no está definido), y la sección
-     `## Vista — <sujeto>` — sus bullets ya vienen ramificados por tipo de sujeto (#76):
+     `## Vista — <sujeto>` — el prompt trae los bullets ramificados por tipo de sujeto (#76):
      ground-truth (P/K/e por planeta), los **ejes de `relevance.facets`** del objetivo de esta
-     bóveda, métodos y aporte al objetivo. Llenar los que el stub trae, no una lista fija de memoria.
+     bóveda, métodos y aporte al objetivo. Llenar los que el prompt pide, no una lista fija de memoria.
      **El esqueleto de `ejes` del JSON lo deriva el generador de esas facetas (#254).** Era un
      literal de cinco claves —las del `objective.yaml` de ejemplo del template— y `extraction_prompt`
      no leía el objetivo en ninguna parte, así que **toda faceta que una instancia declarara de más

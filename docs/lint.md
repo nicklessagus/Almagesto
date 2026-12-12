@@ -1009,7 +1009,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   donde una discrepancia numérica es diferencia de versión. ⚠ No hay agujero de verificación
   asociado (#275/#363).
   ⚠ **La población declara a quién NO mira (#442):** `versions_disponible` la estampa sólo
-  `sweep_external.sweep_versiones`; la línea `> sobre N notas — K con la marca; las demás se deciden
+  `sweep_external.stamp_version_disponible` (desde `discover_versions`); la línea `> sobre N notas — K con la marca; las demás se deciden
   por pdf_source` distingue «se miró» de «no había marca».
   ⛔ **Salida EJECUTABLE (#436):** `python scripts/replace_pdf.py <bibcode> <ruta.pdf> --source
   publisher --reason "<motivo>"`. Copia a **todos** los slugs, re-extrae **sólo ese** `.txt`

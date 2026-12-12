@@ -82,9 +82,10 @@ Requiere `pytest` (dev-only, no está en `requirements.txt`; los scripts no lo n
    de `__file__`; la fixture `toy_vault` (en `conftest.py`) re-apunta **todas** esas constantes a
    un árbol temporal (`tmp_path`), incluidos los alias que otros módulos toman al importar
    (`extract_fulltext.FULLTEXT`). Ningún test lee ni escribe la bóveda real.
-3. **Sin capas de compatibilidad.** El framework no tolera schemas viejos en el lector: cada vez
-   que uno cambia, hay un **migrador de un solo uso** y un **detector** en el lint. Los tests fijan
-   las dos mitades — que el lector NO lea lo viejo, y que lo viejo **grite** en vez de volverse mudo.
+3. **Sin capas de compatibilidad.** El estado actual es el único posible (decisión del 2026-12-06):
+   un schema retirado no se lee ni se detecta. La guarda queda sólo para la forma vieja que un
+   camino vivo todavía puede escribir, y bloquea en su categoría natural (INV-13, INV-64). Los tests
+   fijan esas dos cosas — que el lector NO lea lo viejo, y que la forma todavía escribible **grite**.
 4. **Testear el contrato documentado.** Las expectativas salen de los docstrings, `CLAUDE.md` y
    `README.md` — no de "lo que el código hace hoy". Si un test falla, primero se triagea:
    ¿bug del script o expectativa mal leída?
@@ -136,18 +137,18 @@ Requiere `pytest` (dev-only, no está en `requirements.txt`; los scripts no lo n
 | `test_fetch_pdf.py` | resolver `esource` (formas múltiple/link-único, placeholders, DOI pelado), higiene del token (sólo hosts ADS), fallback `curl` sólo a publishers, residuo `missing_pdf` | `requests` y `curl` falsos |
 | `test_fetch_ground_truth.py` | `msini_earth` (física), `_val`, selección de masa y flags en `fetch_planets`, idempotencia de `main()` | `astroquery` falso vía `sys.modules` |
 | `test_extract_fulltext.py` | `is_legible` (umbrales), flujo pdftotext→OCR (fallback, upgrade automático, ya-OCR no reintenta), degradación limpia | `subprocess`/`shutil` falsos |
-| `test_fetch_web.py` | `clean_markdown` (determinista), `snapshot_date_of`, header del snapshot, reuso de fecha, `CITEKEY_RE` | `defuddle` mockeado |
-| `test_make_notes.py` | stubs (star/concept/paper/web), `disputes` vacío en el stub justo después de `planets` (#71), `vista_block` ramificado por tipo de sujeto (#188 lo renombró desde `extraction_block`: la sección es `## Vista — <sujeto>`; unitario + matriz de ramas), retro-linkeo add-only, `unpend_note`, `excluded_table` (escapes), puntero de búsqueda en la cabecera, `pdf_source` (eprint vs publicado), idempotencia | puro FS |
+| `test_fetch_web.py` | `clean_markdown` (determinista), `cfg.snapshot_retrieved`, header del snapshot, reuso de fecha, `CITEKEY_RE` | `defuddle` mockeado |
+| `test_make_notes.py` | stubs (star/concept/paper/web), `disputes` vacío en el stub justo después de `planets` (#71), `vista_block`: la sección `## Vista — <sujeto>` de un stub es una línea de estado, la misma para estrella y tema (#188/#398; la ramificación por tipo de #76 vive en el prompt), retro-linkeo add-only, `unpend_note`, `excluded_table` (escapes), puntero de búsqueda en la cabecera, `pdf_source` (eprint vs publicado), idempotencia | puro FS |
 | `test_triage.py` | carga y persistencia de decisiones en el registro versionado (sin mergear el `triage.json` viejo), `--drop` y `--drop-source` (motivo obligatorio, carriles que no se pisan), listado sin `ads.json`, contrato con `query_ads.load_triage` | puro FS |
 | `test_extraction_prompt.py` | INV-100: el prompt del fan-out de extracción se **genera**, no se escribe a mano. Patrones de búsqueda por tipo de sujeto (abreviatura astronómica vs sigla de tema), caveat de dos columnas y salvedad de OCR **sólo cuando aplican**, ruta de salida por bibcode, y que el prompt **no suplique exactitud** (RSOS 2025: pedirla la duplica) | fixtures sintéticos |
 | `test_multicolumn_matching.py` | invariantes de la estrategia de matcheo en `.txt` a dos columnas (#44/#46): escalera de acortamiento, canaleta, normalización que empalma columnas | fixtures sintéticos |
-| `test_lint.py` | cada categoría con su caso sembrado + exit codes; espejo ficha↔ground-truth (#70: qué planetas —no cuántos— y campo por campo), extraído pero no sintetizado (#75), vocabulario cerrado de `role` (#73), disputas con posiciones explícitas (#71), detectores de los schemas viejos que el lector ya no mira | bóvedas mínimas por escenario |
+| `test_lint.py` | cada categoría con su caso sembrado + exit codes; espejo ficha↔ground-truth (#70: qué planetas —no cuántos— y campo por campo), extraído pero no sintetizado (#75), vocabulario cerrado de `role` (#73), disputas con posiciones explícitas (#71), la forma vieja que un camino vivo todavía puede escribir bloqueando en su categoría natural (`bad_disputes`) | bóvedas mínimas por escenario |
 | `test_check_retractions.py` | parseo Crossref (`updated-by`, fechas), fallback por título, estampado idempotente de `retracted` y `corrections`, exit codes | `requests` falso |
 | `test_ingest_theme.py` | despacho por `source`, validaciones de `sources:`, flujo `pending`, aviso de fuente ya descartada, copia de PDFs, orden de la cadena ads | `run()` y `make_notes.*` grabadores |
 | `test_ingest_star.py` | orden canónico de la cadena de estrellas, aborto al primer fallo, retracción ≠ fallo, hand-off que nombra los pasos salteables | `run()` grabador |
 | `test_trace_invariants.py` | recolector de trazabilidad `@inv`: registro canónico desde `docs/contrato.md` §3, la marca sólo en comentario/docstring (adversarios: mención en prosa, `@inv` dentro de un string literal, auto-marcado del propio recolector), marca huérfana bloqueante, ratchet, contrato ilegible ⇒ rc 2 sin cero inventado | repo de juguete |
 | `test_apply_fixes.py` | el aplicador de correcciones del fan-out (#197): reemplazo exacto de una fila, localización del bloque **multilínea** por su forma normalizada, colisión de dos correctores sobre el mismo bloque detectada **antes** de tocar nada, fusión explícita `_fusionados` que gana, todo-o-nada, sangría preservada, dry-run por default | puro FS |
-| `test_harvest_views.py` | el cosechador del fan-out (#188/#191): `is_extraction` como primera compuerta (INV-103), estampado de la vista con `fecha`/`txt`/`lente`, merge add-only de `methods`/`thesis_links`/`role`, la sección sólo mientras sea la plantilla del stub | puro FS |
+| `test_harvest_views.py` | el cosechador del fan-out (#188/#191): `is_extraction` como primera compuerta (INV-103), estampado de la vista con `fecha`/`txt`/`lente`, merge add-only de `methods`/`thesis_links`/`role`, la sección sólo mientras sea la línea de estado del stub (`is_view_status_line`) | puro FS |
 | `test_bench_verify.py` | extracción de pares (excluye blockquotes/fences/bloque de verificación), siembra por rotación (sin falsos-falsos), determinismo byte a byte, puntaje | puro FS |
 
 ### `tests/poblada/` — la capa de corpus (tiers 1 y 2)
@@ -473,9 +474,9 @@ regresión; un test que él propuso, sí. (Sin decidir todavía; anotado.)
 ### Dos trampas ya pisadas, para no repetirlas
 
 - **`tools/mutar.py` trabaja sobre una COPIA del repo.** La primera versión mutaba en el lugar y
-  restauraba en un `finally`; un `pkill` a mitad de camino dejó `check_retractions._mailto` con el
-  cuerpo en `return None` en el árbol de trabajo — y la suite siguió en verde, porque esa función
-  es justo una de las que ninguna prueba mata. Un harness que puede corromper lo que audita no
+  restauraba en un `finally`; un `pkill` a mitad de camino dejó la función `_mailto` de
+  `check_retractions` (hoy `cfg.get_mailto`) con el cuerpo en `return None` en el árbol de trabajo
+  — y la suite siguió en verde, porque esa función era justo una de las que ninguna prueba mataba. Un harness que puede corromper lo que audita no
   sirve por más `finally` que tenga.
 - **Un test verde recién escrito no cuenta hasta que lo viste morir — por la RAZÓN que prueba.**
   Pasó dos veces el mismo día: el test se escribió, pasó a la primera, y sólo la mutación mostró si

@@ -786,7 +786,7 @@ def test_regimen_es_la_unidad_del_issue_y_cierra_en_huecos(toy_vault):
     assert "regímenes no cubiertos" in t.split("## Huecos")[-1]
 
 
-# ── #76 (unitario): objective_lens + la matriz de ramas de vista_block ───────────────────────
+# ── #76 (unitario): objective_lens (la ramificación por tipo de sujeto vive en el prompt) ────────
 
 def write_objective(toy_vault, **cambios):
     """objective.yaml de juguete con los campos pisados (o borrados con None)."""

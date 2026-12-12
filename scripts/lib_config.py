@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.90"
+ALMAGESTO_VERSION = "1.415.91"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -5732,14 +5732,14 @@ def flags_usados(args, ap=None) -> list:
 
     Implementación **única**: vivía copiada en siete scripts (seis idénticas y una con
     `chr(95)/chr(45)` en vez de los literales), y las siete tenían el mismo agujero — sólo miraban
-    `v is True`, así que **`--limit` no se registraba**, que es justamente el flag que más cambia lo
-    que la corrida hizo: con `--limit 1` sobre cuatro pendientes, tres papers no se intentaron
-    siquiera, y la traza decía "corrió fetch_pdf" igual que una corrida completa. Red #2: si N
+    `v is True`, así que **`--limit` (salió en #678) no se registraba**, que era justamente el flag
+    que más cambiaba lo que la corrida hizo: con `--limit 1` sobre cuatro pendientes, tres papers no
+    se intentaron siquiera, y la traza decía "corrió fetch_pdf" igual que una corrida completa. Red #2: si N
     módulos prometen la misma forma, se prueba **una vez parametrizada**, no con prosa en N
     docstrings.
 
     Con `ap` (el `ArgumentParser`) se incluyen además los flags **con valor** que difieren de su
-    default, como `--limit=1` o `--rows=5000`. Sin `ap` no se puede saber qué es default y qué lo
+    default, como `--rows=5000`. Sin `ap` no se puede saber qué es default y qué lo
     pusieron a mano, así que sólo salen los booleanos — degradar a "todos los valores" llenaría la
     traza de ruido constante y degradar a "ninguno" es el agujero que esto cierra."""
     # Los POSICIONALES no son flags: `--slug=tau-cet` salía en TODA corrida de los seis scripts

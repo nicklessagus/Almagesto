@@ -2136,8 +2136,8 @@ def planetas_table(fm: dict) -> str:
 
 def metodos_rows(name: str, slug: str, fms: dict | None = None) -> list:
     """`[(método, stem, año)]` — los métodos DE los papers de esta estrella (no todo paper de la
-    bóveda que use el método). Es el mismo recorte que documenta `CLAUDE.md` para el equivalente
-    determinista, y se parsea con `split_fm`, **no** con grep: `stars: [tau Cet]` en flow style y
+    bóveda que use el método). Es el mismo recorte que documenta el skill `query-corpus` para el
+    equivalente determinista, y se parsea con `split_fm`, **no** con grep: `stars: [tau Cet]` en flow style y
     en bloque conviven en el mismo corpus, y el matcheo textual confunde `GJ 71` con `GJ 710`.
 
     ⛔ #536 — a paper taken out of THIS subject with `--drop-core` contributes no methods: its note
@@ -2208,7 +2208,8 @@ def metodos_table(rows: list, names: set | None = None, tope: int = TOPE_METODOS
     #273 — **una fila por MÉTODO, no por par (método, paper)**, y agrupar solo no alcanza: además
     se colapsa la cola en un `<details>` cuyo `summary` **declara cuántos hay adentro**.
     ⛔ La grafía que eligió el extractor NO se reescribe: se agrupa, y las variantes se muestran.
-    El detalle par a par sigue siendo recuperable con el one-liner determinista de `CLAUDE.md`.
+    El detalle par a par sigue siendo recuperable con el one-liner determinista del skill
+    `query-corpus`.
     """
     names = note_names() if names is None else names
     idx = cfg.concept_alias_index() if idx is None else idx
@@ -2243,8 +2244,8 @@ def metodos_table(rows: list, names: set | None = None, tope: int = TOPE_METODOS
 
     orden = sorted(grupos, key=lambda k: (-len(grupos[k]["papers"]), k))
     cabeza, cola = orden[:tope], orden[tope:]
-    out += ["_(una fila por método; el detalle par a par sale del one-liner determinista de "
-            "`CLAUDE.md`.)_", "",
+    out += ["_(una fila por método; el detalle par a par sale del one-liner determinista del "
+            "skill `query-corpus`.)_", "",
             "| Método | Papers | Años |", "|---|---|---|"]
     out += [_fila(k) for k in cabeza]
     out.append("")

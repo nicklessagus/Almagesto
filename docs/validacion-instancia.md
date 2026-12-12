@@ -90,3 +90,13 @@ esperado **el mismo rc y el mismo reporte** que antes del merge, salvo versión/
 copia de `199f7ad2`). Devolver si sube *Pares de verificación vencidos* o si el cosechador dice
 «ya tiene prosa redactada» sobre una vista que sólo tenía la línea de estado: es una línea
 «No leído desde…» que la limpieza no alcanzó.
+## §#680 — el roll-up de métodos apunta al skill `query-corpus` (v1.415.91)
+
+Guía: §0 (merge). Correr `python scripts/lint.py`: esperado el mismo rc y el mismo reporte que antes
+del merge salvo *Lista de papers desactualizada*, que suma **23** fichas de estrella (medido en una
+copia de `027764b1`: 2 → 25), una por ficha cuyo `## Métodos aplicados a esta estrella` dice
+«one-liner determinista de `CLAUDE.md`». Se cierra con `python scripts/make_notes.py <slug>` por
+ficha (idempotente; el comando lo imprime el lint): en la copia, cada ficha cambió sólo esa línea,
+la categoría quedó en 0 (las 2 filas previas de dos temas se re-estamparon de paso) y *Operación
+sin entrada en `log.md`* subió 21 → 34 por la `cadena` que cada corrida estampa (se cierra con la
+entrada del `log`). Devolver si cambia otra categoría o si una ficha difiere en algo más.
