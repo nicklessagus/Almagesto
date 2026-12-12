@@ -1316,7 +1316,7 @@ def check_second_hand_lifted(anchor_bodies: dict, segunda_mano: dict,
             # por [[2013A&A...549A..48T]]» nombra a Tuomi sin escribir el apellido, y el aviso ahí
             # no es accionable. El primer autor sale del frontmatter del paper, que el barrido ya
             # leyó.
-            _atribuido = {a.split(",")[0].strip().casefold()
+            _atribuido = {cfg.author_surname(a).casefold()   # #690: one surname extraction (#612)
                           for b in lb._bibcodes(_par.block.text)
                           if (a := str((paper_fms.get(b) or {}).get("first_author") or "").strip())}
             for _q, _v, _de, _ev in lb.second_hand_lifted(_par.block.text, _filas,

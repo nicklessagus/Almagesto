@@ -76,3 +76,8 @@ copia de `df989d78`). `python scripts/query_ads.py <tema> --theme --dry-run` →
 `--theme`; la receta es `query_ads.py <tema> --dry-run` (misma salida que antes con `--theme`).
 `python scripts/triage.py <slug> --via descubrimiento` sin `--accept-source` → rc 2. Devolver si
 una receta de un skill o el comando que imprime el lint termina en rc 2.
+## §#690 — la segunda mano acreditada por `[[bibcode]]` con `first_author` «Nombre Apellido» (v1.415.89)
+
+Guía: §0 (merge). Correr `python scripts/lint.py` y comparar contra la corrida previa al merge:
+esperado **reporte idéntico** salvo la versión (medido en una copia de `df989d78`: la bóveda no tiene
+`first_author` en orden natural con nombre de pila). Devolver si cambia alguna categoría.

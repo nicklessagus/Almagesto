@@ -183,8 +183,7 @@ def bib_entries(path: Path) -> list:
 def bib_meta(entry: dict) -> dict:
     """`{family, year, title}` from a `.bib` entry: the first author's surname (`Last, First and
     …` or `First Last and …`), the four-digit year, the title without braces."""
-    primero = re.split(r"\s+and\s+", str(entry.get("author") or ""), maxsplit=1)[0].strip()
-    family = primero.split(",")[0].strip() if "," in primero else (primero.split() or [""])[-1]
+    family = cfg.author_surname(entry.get("author"))     # #690: one surname extraction (#612)
     return {"family": family, "year": _year(entry.get("year")), "title": str(entry.get("title") or "")}
 
 

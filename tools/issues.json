@@ -3409,7 +3409,7 @@
   {
    "number": 684,
    "title": "author_surname/fold_key pierden letras: «Y. Bengio» da apellido vacío y la Đ mayúscula se borra (regresión #675)",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 685,
@@ -3419,21 +3419,26 @@
   {
    "number": 686,
    "title": "Verificación: la primera ronda parcial se fecha como completa; «no verificable por extracción» no reabre cuando llega el PDF",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 687,
    "title": "Tests que no pueden fallar tras #669 y atribución falsa de INV-171; _seccion rehúsa un título que nadie produce",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 688,
    "title": "headerless: --restamp-headers no cierra lo que el lint reporta (cuerpo vs texto entero) y el tier 0 no distingue con/sin aviso",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 689,
    "title": "Enunciar la caché de config por corrida (#667) y vigilar su precondición: no escribir config dentro del alcance",
+   "state": "OPEN"
+  },
+  {
+   "number": 690,
+   "title": "lint: el primer autor de `_atribuido` sale de su propio split, no de `author_surname` (#612)",
    "state": "OPEN"
   }
  ]

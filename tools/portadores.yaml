@@ -4025,17 +4025,17 @@ portadores:
       frontmatter (#594): «Apellido, N.», «Nombre Apellido» y «Apellido et al.» dan lo mismo; lo que
       no consta se marca `?` (#392). La grafía se conserva (se pega en prosa); comparar normaliza.
     funcion: lib_config.author_surname
-    patron: 'first_author.{0,40}split\(","\)'
+    patron: 'first_author.{0,40}split\(","\)|split\(","\)\[0\]'
     consumidores:
       - modulo: scripts/check_sources.py
         estado: usa
-        motivo: "`declared_family` toma el último token de `author_surname`, normalizado."
+        motivo: "`declared_family` toma el último token de `author_surname`, normalizado; `bib_meta` saca el apellido del `.bib` con `author_surname` (#690: su split tomaba la inicial final, `Hyvarinen A.` → `A.`)."
       - modulo: scripts/contrast.py
         estado: usa
         motivo: "`autor` imprime el apellido con su grafía, y `et al.?`/`?` si falta `n_authors`/`year`."
       - modulo: scripts/lint.py
         estado: usa
-        motivo: "`check_foreign_author` compara contra el apellido de `author_surname` (AUD-608)."
+        motivo: "`check_foreign_author` compara contra el apellido de `author_surname` (AUD-608); `check_second_hand_lifted` arma `_atribuido` con él (#690: su `split(\",\")[0]` dejaba `gautam v. pendse`)."
       - modulo: scripts/proposals.py
         estado: usa
         motivo: "`_second_hand_owners` indexa los dueños por el apellido de `author_surname`."

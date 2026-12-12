@@ -11897,6 +11897,22 @@ def test_612_first_author_NOMBRE_APELLIDO_no_da_autor_ajeno_falso():
                                          0, fms)) == 1
 
 
+def test_690_segunda_mano_acreditada_por_bibcode_con_first_author_NOMBRE_APELLIDO(toy_vault):
+    """#690 — el bloque que linkea `[[bib]]` acredita a su primer autor; con `first_author:
+    Gautam V. Pendse` el conjunto `_atribuido` llevaba el nombre entero y la segunda mano atribuida
+    a Pendse salía como hallazgo. El apellido sale de `cfg.author_surname` (#612)."""
+    sm = {"2020X": [("sigma", "0.345", "Pendse 2011")]}
+    fms = {"2020X": {"bibcode": "2020X"},
+           "2011NeuIm..55..593P": {"first_author": "Gautam V. Pendse"}}
+    nota = str(cfg.STARS / "test_star.md")
+    acreditado = {nota: "El ruido es 0.345 [[2020X]], tomado de [[2011NeuIm..55..593P]].\n"}
+    hall, pares, _r, _h = lint.check_second_hand_lifted(acreditado, sm, fms, {})
+    assert pares == 1 and hall == [], hall
+    # y sin el bibcode del dueño sigue siendo hallazgo (el test no pasa por vacío)
+    pelado = {nota: "El ruido es 0.345 [[2020X]].\n"}
+    assert lint.check_second_hand_lifted(pelado, sm, fms, {})[0]
+
+
 def test_594_el_anio_que_paso_al_renglon_siguiente_sigue_siendo_segunda_mano():
     """#594 — la prosa está hard-wrapped: «según Donati et al.⏎(1997)» daba falso `autor_ajeno`
     (3 de 29 hits en la instancia). El año del renglón siguiente del MISMO bloque cuenta; el de otro
