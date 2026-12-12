@@ -4798,6 +4798,9 @@ portadores:
       - modulo: scripts/lint.py
         estado: usa
         motivo: "Los cuatro sitios (barrido por nota, vistas de paper, `autor_ajeno`, `localizador_solo_pagina`) la llaman."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`has_llm_notice` (#688): el cuerpo donde se busca el aviso de capa LLM."
   - issue: 673
     regla: >-
       El umbral de re-anclaje es uno solo, el default de `lib_blocks.match_rows_to_pairs`: quien
@@ -5045,3 +5048,17 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "`estado_line` publica el sufijo que encuentra en el encabezado; no lo decide."
+  - issue: 688
+    regla: >-
+      La receta que el lint imprime cierra el hallazgo que reporta: `headerless` y `stamp_header`
+      deciden «el paper tiene el aviso de capa LLM» con el MISMO predicado, que mira sólo el CUERPO
+      (`make_notes.has_llm_notice`; AUD-135, AUD-703). Un «Capa LLM» en el frontmatter no es el aviso.
+    funcion: make_notes.has_llm_notice
+    patron: 'AVISO_LLM_MARCA|Capa LLM'
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`check_headerless` (antes miraba `body_full` por su cuenta)."
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "Define la marca y `HEADER_MARKS` (ubica la cabecera estampada); no decide si el aviso está."

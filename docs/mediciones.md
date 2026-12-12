@@ -5551,3 +5551,15 @@ sus fuentes tiene hoy PDF o `.txt`, así que no reabre ninguna: la regla cubre e
 el PDF), medido en el fixture de AUD-696 (0 → 1 par sin verificar). B-1 sólo cambia lo que escribe
 la próxima primera ronda acotada; lo ya escrito no se re-lee. En toy (sonda de AUD-695): primera
 ronda con `--fuentes` sobre 2 pares → `(2026-03-01 · ronda parcial 2026-03-01)`, antes sin sufijo.
+## #688 — la receta de `headerless` cierra lo que reporta (v1.415.84)
+
+Reproducido en el template (C-1/AUD-703): paper con `> _Generado con Almagesto v…_`, sin aviso de
+capa LLM en el cuerpo y «Capa LLM» en un comentario YAML → `headerless` 1, `--restamp-headers` «0 de
+1», `headerless` 1. `stamp_header` salía temprano mirando el texto entero; el lint, sólo el cuerpo.
+Hoy los dos preguntan por `make_notes.has_llm_notice` (cuerpo) → «1 de 1», `headerless` 0, el
+frontmatter sigue parseando. F-7/AUD-727: `tools/mutar.py --guardas scripts/lint.py --solo check_headerless`
+→ 7 de 7 guardas mueren (antes sobrevivía `if@L5775/and[1]→True`), por el par tier 0 con/sin aviso.
+Tesis (copia en `5bb3d653`): `headerless` 0 → 0 y reporte del lint idéntico salvo la versión;
+`--restamp-headers` 0 de 692 antes y después (ninguna nota lleva «Capa LLM» en el frontmatter).
+Sembrando el caso en `1901Pearson` (aviso quitado del cuerpo + comentario YAML): con v1.415.80,
+1 → «0 de 692» → 1; con v1.415.84, 1 → «1 de 692» → 0.

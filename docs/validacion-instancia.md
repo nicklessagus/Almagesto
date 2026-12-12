@@ -39,3 +39,9 @@ verificación vencidos* contra la corrida previa al merge. Esperado (medido en u
 de la bóveda son de fuentes que siguen sin archivo. Devolver si sube sin que haya llegado un PDF o
 `.txt` de una de esas fuentes. B-1 no cambia nada escrito: se ve en la próxima ronda acotada sobre
 una nota sin hermano (`verify_fanout --fuentes` + `write_verif_sidecar --from`).
+## §#688 — `headerless` se cierra con `--restamp-headers` (v1.415.84)
+
+Guía: §0 (merge). Correr `python scripts/lint.py` y mirar «Cabecera no estampable»: esperado **0 → 0**
+(medido en una copia en `5bb3d653`; ninguna nota lleva «Capa LLM» en el frontmatter). Después
+`python scripts/make_notes.py --restamp-headers`: esperado «0 de 692 estampadas» y el `git status`
+de `vault/` limpio. Devolver si el lint reporta un paper sin aviso que el restamp no cierra.

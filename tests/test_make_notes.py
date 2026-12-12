@@ -1514,6 +1514,33 @@ def test_stamp_header_no_escribe_dentro_del_frontmatter(toy_vault):
     assert mn.stamp_header(dest) is False                          # idempotente
 
 
+def test_restamp_headers_cierra_el_headerless_con_capa_llm_en_el_frontmatter(toy_vault):
+    """AUD-703 — the recipe the lint prints closes the finding it reports. The lint looks for the
+    LLM-layer notice in the BODY (AUD-135); `stamp_header` took the note as already stamped when
+    the two words appeared ANYWHERE, frontmatter included, so a paper with the generator line, no
+    notice in the body and «Capa LLM» in a YAML comment stayed in `headerless` and
+    `--restamp-headers` answered «0 de 1». Round trip: lint reports → restamp → lint clean.
+    @inv INV-18"""
+    dest = cfg.PAPERS / "2020Test.......1A.md"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text("---\ntags: [paper]\ngenerator: Almagesto v1.415.80\n"
+                    "# comentario de curación: el aviso de Capa LLM se borró a mano\n---\n"
+                    "# 2020Test.......1A\n\n> _Generado con Almagesto v1.415.80._\n\n"
+                    "## Abstract\n\nTexto.\n", encoding="utf-8")
+
+    def headerless():
+        text = dest.read_text(encoding="utf-8")
+        return lint.check_headerless(dest.stem, str(dest), text, True)
+
+    assert headerless(), "precondición: el lint marca el paper sin aviso en el cuerpo"
+    mn.restamp_headers()
+    assert headerless() == [], "la receta del lint no cerró el hallazgo que reporta"
+    texto = dest.read_text(encoding="utf-8")
+    assert cfg.split_fm(texto).get("tags") == ["paper"], "el frontmatter dejó de parsear"
+    assert texto.count(mn.GENERATOR_LINE) == 1
+    assert mn.stamp_header(dest) is False                          # idempotente
+
+
 def test_stamp_header_usa_la_variante_de_estrella(toy_vault):
     dest = cfg.STARS / "hd40307.md"
     dest.write_text("---\nname: HD 40307\ntags:\n- star\ngenerator: Almagesto v1.2.0\n---\n"

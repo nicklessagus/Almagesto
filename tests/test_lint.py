@@ -10267,15 +10267,31 @@ def test_check_headerless_pide_cabecera_a_fichas_conceptos_y_papers(toy_vault):
     """#396 — los estampadores de cabecera se enganchan de la línea `_Generado con Almagesto v…_`,
     así que sin ella ninguno pudo actuar. La guarda acota la población a la que `--restamp-headers`
     barre: `stars/`, `concepts/` y —#631, 353 sin cabecera en una bóveda real— `papers/`; no el `log`."""
-    assert len(lint.check_headerless("2020X", str(cfg.PAPERS / "2020X.md"), "sin línea",
-                                     mn.AVISO_LLM_MARCA, True)) == 1, \
+    assert len(lint.check_headerless("2020X", str(cfg.PAPERS / "2020X.md"),
+                                     f"sin línea {mn.AVISO_LLM_MARCA}", True)) == 1, \
         "la nota de paper también lleva cabecera (#247, #631)"
-    assert lint.check_headerless("log", str(cfg.WIKI / "log.md"), "sin línea", "", False) == []
-    filas = lint.check_headerless("test_star", str(cfg.STARS / "test_star.md"), "sin línea", "",
+    assert lint.check_headerless("log", str(cfg.WIKI / "log.md"), "sin línea", False) == []
+    filas = lint.check_headerless("test_star", str(cfg.STARS / "test_star.md"), "sin línea",
                                   False)
     assert len(filas) == 1 and "--restamp-headers" in filas[0][1]
     assert lint.check_headerless("test_star", str(cfg.STARS / "test_star.md"),
-                                 f"{lint.GENERATOR_LINE}\n", "", False) == []
+                                 f"{lint.GENERATOR_LINE}\n", False) == []
+
+
+def test_check_headerless_distingue_paper_con_y_sin_aviso_de_capa_llm(toy_vault):
+    """AUD-727 — the tier-0 pair: with the generator line in place, the ONLY thing that decides is
+    the LLM-layer notice in the body. Neutralizing that clause (every paper reported) survived the
+    whole tier 0; only the populated vault caught it. And the notice in the FRONTMATTER does not
+    count (AUD-135): the stamper reads the same place.
+    @inv INV-18"""
+    paper = str(cfg.PAPERS / "2020X.md")
+    con = f"---\ntags: [paper]\n---\n# 2020X\n\n> ⚠ **{mn.AVISO_LLM_MARCA}:** x\n>\n" \
+          f"{lint.GENERATOR_LINE}1.0._\n"
+    sin = f"---\ntags: [paper]\n# {mn.AVISO_LLM_MARCA} en un comentario\n---\n# 2020X\n\n" \
+          f"{lint.GENERATOR_LINE}1.0._\n"
+    assert lint.check_headerless("2020X", paper, con, True) == []
+    filas = lint.check_headerless("2020X", paper, sin, True)
+    assert len(filas) == 1 and "capa LLM" in filas[0][1] and "Generado" not in filas[0][1]
 
 
 def test_check_inferences_without_premises_exige_al_menos_un_bibcode(toy_vault):

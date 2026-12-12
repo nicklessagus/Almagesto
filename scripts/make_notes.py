@@ -926,6 +926,17 @@ def restamp_headers() -> int:
 AVISO_LLM_MARCA = cfg.AVISO_LLM_MARCA         # #444: UNA definición, en lib_config
 
 
+def has_llm_notice(text: str) -> bool:
+    """Does the note carry the LLM-layer notice in its BODY? The lint's `headerless` and
+    `stamp_header` ask through here, so the finding and its recipe look at the same place: a
+    frontmatter naming those two words (a curation comment, a `pending_motivo`) is not the notice
+    (AUD-135), and with the stamper reading the whole text `--restamp-headers` answered «0 de 1»
+    and the finding came back (AUD-703).
+
+    @inv INV-18"""
+    return AVISO_LLM_MARCA in lb.body_and_offset(text)[0]
+
+
 def _no_vista_declarada(fm: dict, stem: str, sujetos: set) -> bool:
     """Did this note declare `no_vista` for the subject of this roll-up? (#268)
 
@@ -1678,8 +1689,8 @@ def stamp_header(dest) -> bool:
     if kind is None:
         return False
     text = dest.read_text(encoding="utf-8")
-    if GENERATOR_LINE in text and AVISO_LLM_MARCA in text:
-        return False                                  # ya tiene la línea que el lint mide: nada que hacer
+    if GENERATOR_LINE in text and has_llm_notice(text):
+        return False                                  # ya tiene lo que el lint mide: nada que hacer
     if GENERATOR_LINE in text:
         # #277 — la línea está y el AVISO no: alguien lo borró. Con el early-return de arriba pelado
         # esa nota no se reparaba nunca y la categoría del lint era incerrable — el deadlock de #69

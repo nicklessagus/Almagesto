@@ -919,7 +919,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   v…_` —ancla de todos los estampadores: sin ella las cirugías de cabecera devuelven `False` en
   silencio— o, en una nota de paper, el aviso de **capa LLM** que nombra sus tres capas. **Un ítem
   por nota**, que dice qué falta (#679). El aviso se pide sólo a los papers y se busca en el
-  **cuerpo** (un `pending_motivo` que lo mencione daría falso negativo, AUD-135). Se arregla con
+  **cuerpo** (un `pending_motivo` que lo mencione daría falso negativo, AUD-135), con el mismo
+  predicado que usa el estampador (`make_notes.has_llm_notice`, #688): si no, la receta no lo cierra. Se arregla con
   `python scripts/make_notes.py --restamp-headers` (lee la versión del `generator`, no la inventa; y
   desde #277 repara también la nota que tiene la línea y perdió el blockquote). Población: fichas,
   conceptos **y notas de paper** —las mismas que barre `--restamp-headers`— (`lint.carries_header`,

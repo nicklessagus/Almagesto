@@ -5767,21 +5767,22 @@ def carries_header(f) -> bool:
     return str(f).startswith((str(cfg.STARS), str(cfg.CONCEPTS), str(cfg.PAPERS)))
 
 
-def check_headerless(stem: str, f, text: str, body_full: str, is_paper: bool) -> list:
+def check_headerless(stem: str, f, text: str, is_paper: bool) -> list:
     """`headerless` — a note whose stamped header is incomplete (backlog): ONE item per note,
     naming what is missing (#679). Both pieces have the same recipe (`--restamp-headers`).
 
     - the `_Generado con Almagesto v…_` line (fichas, concepts, papers): the stampers key off it,
       so without it none of them can have run (#69);
     - only on a paper (#247), the LLM-layer notice: the note with the most generated content does
-      not say which of its three layers is auditable. Searched in the BODY: a `pending_motivo`
-      naming those two words would hide it (AUD-135).
+      not say which of its three layers is auditable. Searched in the BODY, by the same predicate
+      the stamper uses (`make_notes.has_llm_notice`, AUD-703): a `pending_motivo` naming those two
+      words would hide it (AUD-135), and the recipe would not close it.
     """
     falta = []
     if carries_header(f) and GENERATOR_LINE not in text:
         falta.append("la línea `_Generado con Almagesto v…_` (los estampadores de cabecera no "
                      "pueden actuar)")
-    if is_paper and mn.AVISO_LLM_MARCA not in body_full:
+    if is_paper and not mn.has_llm_notice(text):
         falta.append("el aviso de **capa LLM** (no dice cuál de sus tres capas es auditable)")
     if not falta:
         return []
@@ -7145,8 +7146,7 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
                                               WARN_EN_NOTA)):
         add(key, items)
     # #69/#247 — cabecera incompleta: la línea del generador, y en un paper el aviso de capa LLM.
-    add("headerless", check_headerless(stem, f, text, body_full,
-                                       "paper" in (fm.get("tags", []) or [])))
+    add("headerless", check_headerless(stem, f, text, "paper" in (fm.get("tags", []) or [])))
     # #267 — las citas textuales de `disputes[]` quedaban fuera de TODO (el frontmatter no es prosa).
     _d1, _d2 = check_note_disputes(stem, fm)
     add("bad_disputes", _d1)
