@@ -61,3 +61,13 @@ def test_505_por_DOI_basta_el_DOI():
     get, _ = _get([R([dict(COMON, doiId_s="10.1/X")])])
     rec, _, _ = hal.find(get, doi="10.1/x")
     assert rec and rec["via"] == "HAL por DOI"
+
+
+def test_693_titulo_y_apellido_se_comparan_con_fold_key():
+    """#693 — `_matches` comparaba con `method_key`, que no pliega `ı` ni saca la diéresis suelta de
+    pdftotext: `Adalı` contra `Adali` y `Hyv¨arinen` contra `Hyvärinen` descartaban el depósito
+    correcto. La forma de comparar es `cfg.fold_key` (#675)."""
+    doc = dict(COMON, title_s=["Hyv¨arinen and ICA"], authLastName_s=["Adalı"])
+    get, _ = _get([R([doc])])
+    rec, por_que, _ = hal.find(get, title="Hyvärinen and ICA", first_author="Adali, Tulay", year=2010)
+    assert rec and rec["halid"] == "hal-00460653", por_que

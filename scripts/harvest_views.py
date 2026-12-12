@@ -37,7 +37,6 @@ import argparse
 import datetime as _dt
 import difflib
 import re
-import json
 import shlex
 import shutil
 import subprocess
@@ -947,22 +946,19 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
     # decir nada. AVISA y no rechaza: las dos son artefactos caros (#311) y cuál gana lo decide
     # quien las produjo.
     vistos_par: dict = {}
-    archivos = sorted(src.glob("*.json"))
+    archivos = list(cfg.iter_extractions(slug))     # #693: one walk (#675)
     if paper:
-        # Por el bibcode DE ADENTRO no: el nombre del archivo es la identidad que usa el resto de
-        # la cadena (#228/#374), y un `--paper` que no matchea nada lo DICE (D-43) en vez de
-        # cosechar cero y salir 0 como si no hubiera nada.
-        archivos = [a for a in archivos if a.stem.split("__", 1)[0] == paper]
+        # #693 — by the bibcode INSIDE (#374), like `restamp_salvedades`: the file name is not the
+        # identity. A `--paper` that matches nothing SAYS so (D-43) instead of harvesting zero.
+        archivos = [(a, d) for a, d in archivos if d and cfg.extraction_identity(d) == paper]
         if not archivos:
             cfg.print_seguro(f"  (sin extracción de `{paper}` en {src}; nada que cosechar)")
             return n
     scratch = tempfile.TemporaryDirectory(prefix="harvest-dry-run-") if dry_run else None
-    for archivo in archivos:
-        try:
-            data = json.loads(archivo.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+    for archivo, data in archivos:
+        if data is None:
             n["rechazadas"] += 1
-            cfg.print_seguro(f"  ⛔ {archivo.name}: no parsea ({e.__class__.__name__})")
+            cfg.print_seguro(f"  ⛔ {archivo.name}: no parsea como objeto JSON")
             continue
         # INV-103 — la identidad es la FORMA, no el `bibcode`: la salida de `verify-citations`
         # también lo trae. Ésta es la comprobación que faltaba tener en producción.
@@ -1368,10 +1364,11 @@ def restamp_view_locators(slug: str, *, paper: str, cambios: list, dry_run: bool
     if fuera:
         return {"nota": nota, "cambiados": 0, "fuera": fuera}
     text = nota.read_text(encoding="utf-8")
-    d = cfg.EXTRACCION / slug
-    sujetos = [str(cfg.as_map(json.loads(j.read_text(encoding="utf-8")).get("vista")).get("sujeto")
-                   or "").strip()
-               for j in sorted(d.glob(f"{mn.safe_name(paper)}*.json")) if d.exists()]
+    # #693 — the paper's extractions by the bibcode INSIDE (#374), over the one walk (#675): the
+    # file-name prefix also took `<paper>B.json`, and an unreadable JSON raised
+    sujetos = [str(cfg.as_map(data.get("vista")).get("sujeto") or "").strip()
+               for _j, data in cfg.iter_extractions(slug)
+               if data and cfg.extraction_identity(data) == paper]
     nuevo, cambiados = text, 0
     for ancla, viejo, nueva_pag in cambios:
         hecho = False

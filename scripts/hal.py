@@ -44,10 +44,10 @@ def _query(get, q: str, rows: int) -> list:
 def _matches(doc: dict, titulo: str, familia: str, year) -> bool:
     """EXACT normalised title + first author's family name + year ±1 (when both years exist)."""
     titulos = doc.get("title_s") or []
-    if cfg.method_key(titulo) not in {cfg.method_key(t) for t in titulos}:
+    if cfg.fold_key(titulo) not in {cfg.fold_key(t) for t in titulos}:      # #693: was method_key
         return False
     autores = doc.get("authLastName_s") or []
-    if not autores or cfg.method_key(autores[0]) != cfg.method_key(familia):
+    if not autores or cfg.fold_key(autores[0]) != cfg.fold_key(familia):
         return False
     y = doc.get("producedDateY_i")
     return not (year and y and abs(int(y) - int(year)) > 1)

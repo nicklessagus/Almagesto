@@ -1225,3 +1225,13 @@ def test_675_doi_candidate_toma_el_PRIMER_apellido_de_dos_autores(monkeypatch):
          "title": ["Gaussian Processes for Machine Learning"], "issued": {"date-parts": [[2005]]}}]))
     assert fb.doi_candidate("Gaussian Processes for Machine Learning", "Rasmussen & Williams",
                             2006)[0] == "10.7551/mitpress/3206.001.0001"
+
+
+def test_693_doi_candidate_compara_titulo_y_apellido_con_fold_key(monkeypatch):
+    """#693 — título y apellido de Crossref se comparaban con `method_key`: `Adalı` ≠ `Adali` y
+    `Hyv¨arinen` ≠ `Hyvärinen`, así que el DOI correcto salía dudoso o no salía. `cfg.fold_key` (#675)."""
+    monkeypatch.setattr(cfg, "get_mailto", lambda: "")
+    fake_net(monkeypatch, get=lambda *a, **k: _cr([
+        {"DOI": "10.1/ok", "author": [{"family": "Adalı"}],
+         "title": ["Hyv¨arinen and ICA"], "issued": {"date-parts": [[2010]]}}]))
+    assert fb.doi_candidate("Hyvärinen and ICA", "Adali, Tulay", 2010)[0] == "10.1/ok"

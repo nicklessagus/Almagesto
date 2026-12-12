@@ -497,6 +497,20 @@ def test_494_la_EXTRACCION_POR_LENTE_tiene_su_paquete(toy_vault, tmp_path, capsy
     assert "2 extracción(es)" in out and "lente `orden`" in out, out
 
 
+def test_693_la_lista_no_adivina_la_identidad_por_el_nombre(toy_vault, capsys):
+    """  @inv INV-103
+    #693 — `print_list` tomaba `bibcode or f.stem`: sin `bibcode` imprimía un comando con el nombre
+    del archivo. La identidad es `extraction_identity` (#374), y la que falta se declara."""
+    _extraccion(bib="2099Sin")
+    p = cfg.EXTRACCION / "ica_ruido" / "2099Sin.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    del d["bibcode"]
+    p.write_text(json.dumps(d), encoding="utf-8")
+    assert rp.main(["--list"]) == 0
+    out = capsys.readouterr().out
+    assert "repaginate.py 2099Sin" not in out and "sin `bibcode`" in out, out
+
+
 def test_494_apply_vuelve_al_ARCHIVO_que_el_resultado_declara(toy_vault, tmp_path):
     """El escritor elige por `(bibcode, lente)`, no por orden de glob: con dos lecturas abiertas,
     aplicar sin decir a cuál volvería sería elegir por accidente. Y una lente que no corresponde a

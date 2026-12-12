@@ -1265,3 +1265,13 @@ def test_505_HAL_entra_a_la_cascada_del_PDF_antes_de_arXiv(monkeypatch):
     assert cands[0][2] is None and "HAL" in cands[0][1]
     monkeypatch.setattr(d.requests, "get", lambda *a, **k: _Resp({}))
     assert "HAL" in d.resolve_pdf("10.1/x")[1]
+
+
+def test_693_arxiv_por_titulo_exacto_compara_con_fold_key(monkeypatch):
+    """#693 — `_arxiv_pdf._norm` sólo pasaba a minúsculas y colapsaba espacios: `:` contra `--` o una
+    diéresis hacían «sin copia libre» → `pending: paywall`. La forma de comparar es `cfg.fold_key`."""
+    import search_arxiv
+    monkeypatch.setattr(search_arxiv, "search", lambda q, rows=100: [
+        {"title": "Independent Component Analysis -- A Tutorial", "arxiv_id": "1404.2986"}])
+    url, why = d._arxiv_pdf("Independent component analysis: a tutorial")
+    assert url == "https://arxiv.org/pdf/1404.2986", why

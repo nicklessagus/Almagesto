@@ -5680,3 +5680,20 @@ checkout): lint, `lint --cierre` y `contrast --validar` con los `scripts/` de 19
 v1.415.95, salida idéntica salvo la versión (rc 0 / 1 / 0; ningún lector del lint pasa por estas
 cuatro). `triage.py ica --accept-source 10.1109/MSP.2014.2300511` (Adalı primera autora, red real):
 `key: 2014Adal` → `key: 2014Adalı`, el resto del snippet igual.
+## #693 — plegado por `fold_key` y recorrido por `iter_extractions` en siete copias más (v1.415.96)
+
+Reproducido en el template, un test rojo por copia: `hal._matches` y `fetch_bibtex.doi_candidate`
+comparaban con `method_key` (`Adalı` ≠ `Adali`, `Hyv¨arinen` ≠ `Hyvärinen`: el depósito o el DOI
+bueno se descartaba); `discover._arxiv_pdf` sólo pasaba a minúsculas (`: a tutorial` ≠ `-- A
+Tutorial` → `pending`); `contrast.extracciones` caía con `AttributeError` ante un `[1, 2]`;
+`proposals.scope_requests` identificaba por `f.stem` (la lectura con lente quedaba fuera);
+`harvest --paper` y `restamp_view_locators` elegían por el nombre del archivo (el segundo, sin red
+ante un JSON roto), y `repaginate --list` imprimía un comando con el nombre del archivo cuando la
+extracción no trae `bibcode`. Ahora pasan por `cfg.fold_key` / `cfg.iter_extractions` +
+`extraction_identity`. Quedan firmadas `fuera-de-alcance` `make_notes._extraction_of` (busca UN
+archivo por nombre en todos los slugs) y `entity` (su `rglob` baja más hondo, donde no hay
+extracciones). Tesis (copia de `f57b906f`): lint, `lint --cierre` y `contrast --validar` idénticos a
+los de 191f684 salvo la versión (rc 0 / 1 / 0); `repaginate.py --list` idéntico; `proposals.py`
+«Ampliar el `alcance`» **133 → 146 filas, 20 → 22 extracciones**: entran las dos lecturas con lente
+(`2001HyvarinenKarhunenOja__estructura-temporal-…`, `2010ComonJutten__cap-12-…`), 6 + 7 pedidos que
+`f.stem` dejaba sin nota.

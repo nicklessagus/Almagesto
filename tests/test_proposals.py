@@ -51,6 +51,20 @@ def test_el_pedido_de_ampliar_el_alcance_sale_CON_SU_MOTIVO(toy_vault):
                                        "alcance vigente: NO DECLARADO")]
 
 
+def test_693_la_lectura_con_lente_entra_por_su_BIBCODE(toy_vault):
+    """  @inv INV-103
+    #693 — `scope_requests` tomaba la identidad de `f.stem`: `2010CJ__orden.json` no encontraba
+    nota, no era fuente larga y su pedido quedaba fuera de la población sin aviso (#374)."""
+    _nota_larga("2010CJ")
+    (cfg.EXTRACCION / "ica").mkdir(parents=True, exist_ok=True)
+    (cfg.EXTRACCION / "ica" / "2010CJ__orden.json").write_text(
+        json.dumps({"bibcode": "2010CJ", "hueco": "el cap. 6"}), encoding="utf-8")
+    (cfg.EXTRACCION / "ica" / "lista.json").write_text("[1]", encoding="utf-8")
+    filas, poblacion, _f = pr.scope_requests()
+    assert poblacion == 1 and filas == [("2010CJ", "ica", "el cap. 6",
+                                         "alcance vigente: NO DECLARADO")], filas
+
+
 def _nota_larga(bib: str, unidad: str = "pagina") -> None:
     """La nota de paper que declara una fuente LARGA (#80): es lo que define la población."""
     cfg.PAPERS.mkdir(parents=True, exist_ok=True)

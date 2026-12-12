@@ -249,8 +249,8 @@ portadores:
         estado: usa
         motivo: "El renombre mueve la extracción con la nota (#228/#374) y la matriz método×estrella se estampa desde ella (#429)."
       - modulo: scripts/proposals.py
-        estado: usa
-        motivo: "Barre los JSON juntando lo que el sistema propone y nadie firmó (#328)."
+        estado: fuera-de-alcance
+        motivo: "Barre los JSON juntando lo que el sistema propone y nadie firmó (#328). Recorre las extracciones con `cfg.iter_extractions` (#693), que lee `EXTRACCION` en `lib_config`: el aislamiento le llega sin leer la constante."
       - modulo: scripts/replace_pdf.py
         estado: fuera-de-alcance
         motivo: "Marca `_paginacion` en la extracción del PDF reemplazado (#311/#436). Recorre las extracciones con `cfg.iter_extractions` (#675), que lee `EXTRACCION` en `lib_config`: el aislamiento le llega sin leer la constante."
@@ -4841,11 +4841,17 @@ portadores:
       reemplaza) lo dice; la identidad es `extraction_identity(data)` (#374), nunca el nombre del
       archivo, y la extracción sin `bibcode` se declara.
     funcion: lib_config.iter_extractions
-    patron: 'EXTRACCION\.(r?glob)\('
+    patron: 'EXTRACCION\b[^\n]{0,30}\b(r?glob|iterdir)\(|EXTRACCION\s*/\s*\w+\)\.r?glob\('
     consumidores:
       - modulo: scripts/harvest_views.py
         estado: usa
-        motivo: "`restamp_salvedades` y `propose_pdf_leido`: dejaron de tomar la identidad de `j.stem` cuando falta `bibcode` (#374); la extracción sin `bibcode` se declara."
+        motivo: "`restamp_salvedades` y `propose_pdf_leido`: dejaron de tomar la identidad de `j.stem` cuando falta `bibcode` (#374); la extracción sin `bibcode` se declara. El bucle de `harvest` (con `--paper` por `extraction_identity`) y `restamp_view_locators` también (#693: filtraban por el nombre del archivo)."
+      - modulo: scripts/contrast.py
+        estado: usa
+        motivo: "`extracciones` declara el JSON que no es un objeto (#693: un `[1, 2]` tiraba `AttributeError` y voltea `--validar`)."
+      - modulo: scripts/proposals.py
+        estado: usa
+        motivo: "`scope_requests` identifica por `extraction_identity` (#693: con `f.stem` la lectura con lente quedaba fuera de la población)."
       - modulo: scripts/lib_quotes.py
         estado: usa
         motivo: "`_extraction_index` y `structural_by_page` saltean el ilegible: lo declara `contrast.extracciones`, que lee el JSON entero."
@@ -4854,7 +4860,7 @@ portadores:
         motivo: "`check_depaginated_extractions` saltea el ilegible: tiene su propio detector."
       - modulo: scripts/repaginate.py
         estado: usa
-        motivo: "`pending` necesita la RUTA de cada extracción con deuda abierta (#494), no el índice por bibcode."
+        motivo: "`pending` necesita la RUTA de cada extracción con deuda abierta (#494), no el índice por bibcode; `print_list` nombra la extracción por `extraction_identity` y declara la que no trae `bibcode` (#693)."
       - modulo: scripts/replace_pdf.py
         estado: usa
         motivo: "`stamp_depagination` avisa del JSON propio ilegible (`data is None`): es el lector que tiene que decirlo."
@@ -4863,7 +4869,7 @@ portadores:
         motivo: "`refute_extraction` marca `_refutado` en las extracciones cuyo `extraction_identity` es el bibcode de la fila."
       - modulo: scripts/entity.py
         estado: fuera-de-alcance
-        motivo: "Renombrar un sujeto reescribe la `vista`/`thesis_links` que llevan el slug (#570, INV-19) y `_mentions` barre el texto de cada JSON: ninguno lee la identidad ni elige una extracción: buscan el slug como dato (filtrado por texto antes de parsear)."
+        motivo: "Renombrar un sujeto reescribe la `vista`/`thesis_links` que llevan el slug (#570, INV-19) y `_mentions` barre el texto de cada JSON: ninguno lee la identidad ni elige una extracción: buscan el slug como dato (filtrado por texto antes de parsear). Su `rglob` baja más hondo que `<slug>/*.json`; ahí no hay extracciones (#693)."
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "Busca la extracción de UN stem por nombre (`_extraction_of`, #509) y la mueve con la nota al renombrar (#228): no recorre el directorio."
@@ -4875,7 +4881,7 @@ portadores:
       `pdftotext` (`Hyv¨arinen`) fuera, minúsculas y no-alfanuméricos a un espacio. Eran tres
       normalizadores que discrepaban sobre el mismo apellido.
     funcion: lib_config.fold_key
-    patron: 'normalize\("NFKD"'
+    patron: 'normalize\("NFKD"|method_key\([^)\n]*(titul|title|famil|autor|apellid|cand)'
     consumidores:
       - modulo: scripts/check_sources.py
         estado: usa
@@ -4886,6 +4892,15 @@ portadores:
       - modulo: scripts/proposals.py
         estado: usa
         motivo: "`_owner_key` (era `method_key`, que ni plegaba `ı ø` ni sacaba la diéresis suelta)."
+      - modulo: scripts/hal.py
+        estado: usa
+        motivo: "`_matches` compara título y apellido contra HAL (#693: era `method_key`)."
+      - modulo: scripts/fetch_bibtex.py
+        estado: usa
+        motivo: "`doi_candidate` compara título y apellido de Crossref (#693: era `method_key`; el DOI bueno salía dudoso)."
+      - modulo: scripts/discover.py
+        estado: usa
+        motivo: "`_arxiv_pdf` compara el título exacto (#693: su `_norm` sólo pasaba a minúsculas, `:` contra `--` daba `pending`)."
   - issue: 677
     regla: >-
       Todo escritor de una CLAVE del frontmatter pasa por el escritor único (`write_fm_blocks`,

@@ -239,6 +239,16 @@ def test_un_json_ROTO_se_declara(toy_vault, capsys):
     assert "no parsea" in capsys.readouterr().out
 
 
+def test_693_un_json_que_NO_es_un_objeto_se_declara_y_no_voltea_el_gate(toy_vault, capsys):
+    """  @inv INV-103
+    #693 — `extracciones` recorría por su cuenta y pasaba un `[1, 2]` a `extraction_identity`:
+    `AttributeError` y `contrast --validar` caído en toda la bóveda. Recorre `cfg.iter_extractions`."""
+    (cfg.EXTRACCION / "ica_ruido").mkdir(parents=True, exist_ok=True)
+    (cfg.EXTRACCION / "ica_ruido" / "lista.json").write_text("[1, 2]", encoding="utf-8")
+    assert ct.extracciones("ica_ruido") == []
+    assert "lista.json" in capsys.readouterr().out
+
+
 def test_la_atribucion_viaja_pegada_a_la_cita(toy_vault, capsys):
     """#322 — la clase medida más frecuente (6 de 12): la frase de un paper puesta bajo otro
     bibcode. Con la cita y el `[[bibcode]]` saliendo juntos del mismo JSON, elegir mal deja de ser

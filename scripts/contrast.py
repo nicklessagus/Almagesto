@@ -53,7 +53,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
-import json
 import pathlib
 import re
 import sys
@@ -105,11 +104,9 @@ def extracciones(slug: str) -> list[tuple[str, dict]]:
     in the sense an `ads.json` is). A JSON that does not parse is DECLARED, never skipped in
     silence: this is the most expensive artefact of the chain."""
     out = []
-    for f in sorted((cfg.EXTRACCION / slug).glob("*.json")):
-        try:
-            data = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            cfg.print_seguro(f"  ⛔ {f.name}: no parsea ({exc}) — NO se saltea en silencio")
+    for f, data in cfg.iter_extractions(slug):      # #693: one walk; a `[1, 2]` comes back None
+        if data is None:
+            cfg.print_seguro(f"  ⛔ {f.name}: no parsea como objeto JSON — NO se saltea en silencio")
             continue
         # #374 — la identidad es el `bibcode` DE ADENTRO, no `f.stem`: con una segunda lente
         # (`<bib>__<lente>.json`, #308) el nombre deja de ser el bibcode y este lector divergía del

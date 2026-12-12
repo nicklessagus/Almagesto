@@ -689,16 +689,14 @@ def _arxiv_pdf(title: str) -> tuple[str | None, str]:
     ⚠ And the provenance goes in the reason, because an eprint **is not the published version**:
     that decides how its numbers are cited (`pdf_source: eprint`, #57 — a discrepancy against a
     published value is a version difference and the note is NOT corrected towards the preprint)."""
-    def _norm(t: str) -> str:
-        """Title normalised for comparison: lowercase, whitespace collapsed."""
-        return " ".join(str(t or "").lower().split())
     try:
         import search_arxiv
         recs = search_arxiv.search(f'ti:"{title}"', rows=5)
     except Exception as e:                                      # noqa: BLE001 — red ajena
         cfg.print_seguro(f"  ⚠ resolve_pdf: arXiv falló para «{title[:60]}» ({e})")
         return None, ""
-    exactos = [r for r in recs if _norm(r.get("title")) == _norm(title) and r.get("arxiv_id")]
+    # #693 — titles compare in `fold_key`'s form (#675): `:` vs `--` or a diaeresis is not another work
+    exactos = [r for r in recs if cfg.fold_key(r.get("title")) == cfg.fold_key(title) and r.get("arxiv_id")]
     if len(exactos) == 1:
         return (f"https://arxiv.org/pdf/{exactos[0]['arxiv_id']}",
                 f"arXiv por título exacto ({exactos[0]['arxiv_id']}) — es el EPRINT, no la versión "

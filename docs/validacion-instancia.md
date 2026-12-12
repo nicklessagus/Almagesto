@@ -117,3 +117,11 @@ esperado **reporte idéntico** salvo la versión (medido en una copia de `f57b90
 es lo que se escribe de ahora en más: `triage.py <tema> --accept-source <doi>` arma `author:` y
 `key:` con el apellido de `author_surname` (con Adalı primera autora, `2014Adal` → `2014Adalı`).
 Las claves ya pegadas no se tocan. Devolver si cambia alguna categoría del lint.
+## §#693 — las lecturas con lente entran en «Ampliar el `alcance`» (v1.415.96)
+
+Guía: §0 (merge). Correr `python scripts/lint.py` y `python scripts/contrast.py --validar` y
+comparar contra la corrida previa al merge: esperado **idéntico** salvo la versión. Correr
+`python scripts/proposals.py`: la categoría «Ampliar el `alcance` de una fuente larga» suma las
+extracciones `<bibcode>__<lente>.json` de fuentes largas (medido en una copia de `f57b906f`: 133 → 146
+filas, 20 → 22 extracciones; las nuevas son de `2001HyvarinenKarhunenOja` y `2010ComonJutten`).
+Devolver si cambia el lint, `--validar` o alguna otra categoría de `proposals`.

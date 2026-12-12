@@ -681,14 +681,16 @@ def print_list() -> int:
     cfg.print_seguro(f"> deuda de paginación ABIERTA: {len(deuda)} extracción(es) · {total} "
                      f"localizador(es) a releer")
     for f, d in deuda:
-        bib = str(d.get("bibcode") or f.stem)
+        bib = cfg.extraction_identity(d)     # #693: never guessed from the file name (#374)
         marca = next((m for m in cfg.PAGINATION_OPEN_MARKS if cfg.as_map(d.get(m))),
                      "_repaginado sin `alcance`: sueltos sin releer (#535)")
         pend = cfg.as_list(cfg.as_map(d.get(marca)).get("pendientes"))
         lente = f" · lente `{lens_of(f)}`" if lens_of(f) else ""
         cfg.print_seguro(f"  · {f.parent.name}/{f.stem}: {len(items_for(d))} item(s) `{marca}`{lente}"
                          + (f" · {len(pend)} pendiente(s) de una ronda previa" if pend else "")
-                         + f" → python scripts/repaginate.py {shlex.quote(bib)} --out {shlex.quote(f'build/repag/{f.stem}')}")
+                         + (f" → python scripts/repaginate.py {shlex.quote(bib)} --out "
+                            f"{shlex.quote(f'build/repag/{f.stem}')}" if bib else
+                            " → sin `bibcode`: de quién es la lectura no se adivina del nombre (#374)"))
     if not deuda:
         cfg.print_seguro("  (ninguna: no hay extracción con la deuda abierta)")
     return 0

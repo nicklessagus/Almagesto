@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import argparse
 import bisect
-import json
 import re
 import sys
 
@@ -83,23 +82,19 @@ def scope_requests(slug: str | None = None) -> tuple:
     guesses wrong loses the request, and a request nobody reads is lost by definition (#328)."""
     out, poblacion = [], 0
     alcances = cfg.declared_scopes()
-    dirs = [cfg.EXTRACCION / slug] if slug else sorted(
-        d for d in (cfg.EXTRACCION.iterdir() if cfg.EXTRACCION.exists() else []) if d.is_dir())
-    for d in dirs:
-        for f in sorted(d.glob("*.json")) if d.exists() else []:
-            try:
-                data = json.loads(f.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                continue
-            if not is_long_source(f.stem):
-                continue
-            poblacion += 1
-            alc = str((alcances.get(f.stem) or (None, None, None))[0] or "").strip()
-            for texto in scope_request_texts(data):
-                # ⚠ el motivo va VERBATIM (#328) y el alcance vigente viaja en su propia columna:
-                # concatenarlo adentro rompería justo la propiedad que esta superficie promete.
-                out.append((f.stem, d.name, texto,
-                            f"alcance vigente: {alc or 'NO DECLARADO'}"))
+    # #693 — one walk (`iter_extractions`) and the identity INSIDE (#374): with `f.stem`, a reading
+    # under a lens (`<bib>__<lente>.json`) found no note and fell out of the population unannounced
+    for f, data in cfg.iter_extractions(slug):
+        bib = cfg.extraction_identity(data) if data else ""
+        if not bib or not is_long_source(bib):
+            continue
+        poblacion += 1
+        alc = str((alcances.get(bib) or (None, None, None))[0] or "").strip()
+        for texto in scope_request_texts(data):
+            # ⚠ el motivo va VERBATIM (#328) y el alcance vigente viaja en su propia columna:
+            # concatenarlo adentro rompería justo la propiedad que esta superficie promete.
+            out.append((bib, f.parent.name, texto,
+                        f"alcance vigente: {alc or 'NO DECLARADO'}"))
     return out, poblacion, []
 
 

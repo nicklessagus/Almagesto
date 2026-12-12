@@ -307,7 +307,7 @@ def _crossref_try(titulo: str, familia: str, year, extra: dict) -> tuple:
     dudosos = []
     for it in items:
         cand = ((it.get("title") or [""])[0] or "").strip()
-        if cfg.method_key(cand) != cfg.method_key(titulo):
+        if cfg.fold_key(cand) != cfg.fold_key(titulo):     # #693: was method_key (`ı`, `¨`)
             continue                           # ⛔ título EXACTO normalizado, nunca parecido
         if year:
             # ⛔ Los años que Crossref publica, print primero (`cfg.crossref_years`, #414): `issued`
@@ -318,7 +318,7 @@ def _crossref_try(titulo: str, familia: str, year, extra: dict) -> tuple:
                 continue
         autores = it.get("author") or [{}]
         cr_familia = str(autores[0].get("family") or "").strip()
-        if cfg.method_key(cr_familia) != cfg.method_key(familia):
+        if cfg.fold_key(cr_familia) != cfg.fold_key(familia):
             # ⛔ #399 — el título coincide EXACTO y el autor no: el candidato se IMPRIME como
             # dudoso en vez de callarse. Medido: el registro Crossref de `2011Naik` lleva
             # `family: "R."` —metadata rota del editor— así que el caso que motivó #397 no

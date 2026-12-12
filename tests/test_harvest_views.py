@@ -1535,6 +1535,20 @@ def test_paper_acota_la_cosecha_a_UNA_extraccion(toy_vault, capsys):
     assert "sin extracción de `9999nada`" in capsys.readouterr().out
 
 
+def test_693_paper_elige_la_extraccion_por_su_BIBCODE_no_por_el_nombre(toy_vault, capsys):
+    """  @inv INV-103
+    #693 — `harvest --paper` filtraba por `stem.split("__")[0]`: una extracción cuyo archivo no se
+    llama como su `bibcode` no se cosechaba (y `restamp_salvedades`, mismo flag, sí la tomaba). La
+    identidad es `extraction_identity` (#374); el JSON que no es un objeto se rechaza dicho."""
+    d1 = sembrar(toy_vault, extraccion())
+    (cfg.EXTRACCION / "test_star" / f"{BIB}.json").unlink()      # the file is NOT named after its bibcode
+    (cfg.EXTRACCION / "test_star" / "otro_nombre.json").write_text(json.dumps(extraccion()), encoding="utf-8")
+    (cfg.EXTRACCION / "test_star" / "lista.json").write_text("[1]", encoding="utf-8")
+    n = hv.harvest("test_star", paper=BIB)
+    assert n["cosechadas"] == 1, (n, capsys.readouterr().out)
+    assert read_fm(d1)["vistas"][0].get("fecha")
+
+
 def test_force_sin_paper_es_un_ERROR_no_un_barrido(toy_vault, monkeypatch):
     """No se prohíbe `--force`: se pide el alcance. Correrlo sobre el slug entero re-estampa las
     vistas verificadas, que es justo lo que el flag no debería poder hacer sin que nadie lo pida."""
@@ -2180,6 +2194,27 @@ def test_494_restamp_view_locators_solo_toca_el_token_del_paquete(toy_vault):
     viejo = hv.restamp_view_locators("tema", paper="2020Vista",
                                      cambios=[(f"«{cita}»", "p. 4", "p. 2011")])
     assert viejo["cambiados"] == 0 and "ya no está adyacente" in viejo["fuera"][0][1]
+
+
+def test_693_restamp_view_locators_toma_la_extraccion_por_su_BIBCODE(toy_vault):
+    """  @inv INV-103
+    #693 — elegía por el prefijo del nombre (`2020Vista*.json`) con `json.loads` sin red: un JSON
+    ilegible de ese prefijo tiraba la re-estampa, y `2020VistaB.json` (otro paper) entraba. Recorre
+    `cfg.iter_extractions` y elige por `extraction_identity` (#374)."""
+    import json as _j
+    cita = "which requires the latent signals to be whitened before the model can be identified"
+    d = cfg.EXTRACCION / "tema"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "otro_nombre.json").write_text(
+        _j.dumps({"bibcode": "2020Vista", "vista": {"sujeto": "tema", "tipo": "theme"}}), encoding="utf-8")
+    (d / "2020Vista__rota.json").write_text("{no json", encoding="utf-8")
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    nota = cfg.PAPERS / "2020Vista.md"
+    nota.write_text(f"---\nbibcode: 2020Vista\n---\n\n## Vista — tema\n\n"
+                    f"| Qué | Valor | Localizador |\n|---|---|---|\n| x | «{cita}» | p. 4 |\n",
+                    encoding="utf-8")
+    r = hv.restamp_view_locators("tema", paper="2020Vista", cambios=[(f"«{cita}»", "p. 4", "p. 2010")])
+    assert r["cambiados"] == 1 and "| p. 2010 |" in nota.read_text(encoding="utf-8")
 
 
 def test_501_restamp_view_locators_no_toma_el_prefijo_de_la_celda_por_el_token(toy_vault):
