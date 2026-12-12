@@ -1098,6 +1098,7 @@ def test_656_la_cita_COPIADA_que_el_txt_acusa_no_es_respaldo_de_la_extraccion(to
 
 
 def test_656_la_cita_RE_TIPEADA_que_el_txt_acusa_sigue_siendo_de_la_extraccion(toy_vault):
+    # @inv INV-171 — #687: the True branch of `extraction_witnessed` (AUD-726)
     """#656 — la otra mitad no se toca: en una ficha la extracción SÍ es testigo (#315), así que su
     `txt_acusa` son dos lecturas del mismo PDF y cuenta en la población de #341."""
     cita = f"{ARRANQUE_656} under mild assumptions on the sources."

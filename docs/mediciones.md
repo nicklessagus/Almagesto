@@ -5522,3 +5522,23 @@ el corte de `check_sources` y `fold_key` dan **lo mismo** sobre los 461 autores 
 (`first_author` + `sources:`), los 655 títulos y los 970 `.txt` (0 diferencias); el lint, igual
 (rc 0 → 0, `diff` vacío sobre 10 565 líneas del reporte). Los falsos que el fix saca no están en
 la instancia: viven en nombres como `Y. Bengio` o `A. Y. Ng`.
+## #687 — tests que no podían fallar y atribuciones falsas del mapa (v1.415.82)
+
+**`_seccion` (helper de `tests/test_lint.py`) exige que el título encabece una sección del
+reporte**, y `render` escribe un `## <titulo> (N)` por cada categoría de `collect()`: sobre HEAD
+murieron exactamente los dos tests de AUD-701/702 (`'PLANTILLA del stub'`, `'pre-R-5'`: 2 failed, 747 passed);
+los demás llamados pasan. Los cinco helpers de `tests/poblada/` que buscan una sección por
+título ya lo afirmaban (`categoría no encontrada en el reporte`). Borrados, porque su sujeto salió a
+propósito (decisión 2026-12-06): AUD-701/702, AUD-721 (el migrador de campos del `.txt`, #669), AUD-723
+(`build/<slug>/triage.json`: ningún lector) y AUD-724 (`busqueda:` escalar: ningún lector). AUD-725:
+borrado — `test_docs_ejecutables::test_los_flags_retirados_siguen_retirados` ya cubre `--umbral` y
+`--banda` en todo `scripts/`, y `@inv INV-169` atribuía `refuse_unhonored`, que `reverify_subset` no
+llama. AUD-722 re-apuntado al mensaje de hoy: con `planet_disputes` mutado a un ítem por carácter,
+el test muere (`(planeta b, b, b, b, b, b, b)`), igual que `test_669_planet_disputes_…`.
+`mutar --trazabilidad` completo, con INV-171 ya corregido: **298 filas, 1 atribución falsa** —INV-68
+(`lint.is_instance`), cuyos dos tests marcados pasan con la función vacía; la marca va a
+`test_is_instance_es_el_remote_upstream`—; 15 filas no evaluadas (`main` y clases de excepción).
+INV-171 (AUD-726): la rama `True` de `extraction_witnessed` la matan 4 tests sin marca; se marcan
+los dos que son del invariante (`test_656_la_cita_RE_TIPEADA_…`, `test_454_…`), y los tres de la
+rama `False` conservan la marca porque matan las otras dos filas. Después: `--solo INV-171,INV-68`
+→ 5 filas, 0 falsas.

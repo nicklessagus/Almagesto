@@ -147,19 +147,6 @@ def test_la_banda_de_revision_lista_el_re_anclaje_flojo(tmp_path, monkeypatch, c
     assert "0.75 · fila 1" in out and "2020aaa...1..1A" in out
 
 
-@pytest.mark.parametrize("flag", ["--umbral", "--banda"])
-def test_673_la_particion_reportada_es_la_que_se_aplica(tmp_path, monkeypatch, flag):
-    # @inv INV-169
-    """#673 — `--umbral` imprimía una partición que ni `write_verif_sidecar --reanclar` ni la
-    ronda acotada aplican (los dos usan el default de `match_rows_to_pairs`): el reporte no era lo
-    que se escribe. El umbral y la banda son uno solo; la perilla ya no existe y se rehúsa."""
-    nota = _en_disco(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["reverify_subset.py", str(nota), flag, "0.30"])
-    with pytest.raises(SystemExit) as e:
-        rs.main()
-    assert e.value.code == 2
-
-
 def test_la_banda_no_marca_el_re_anclaje_por_ancla_identica(tmp_path, monkeypatch, capsys):
     """La otra dirección: un par que nadie tocó tiene score 1,0 y no puede caer en la banda — si
     cayera, la banda sería ruido sobre la nota entera y se dejaría de mirar."""

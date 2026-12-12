@@ -879,6 +879,7 @@ def test_quotes_in_devuelve_las_citas_LARGAS_de_un_bloque():
 
 
 def test_454_la_cita_que_la_MAQUINA_copio_de_la_extraccion_no_se_juzga_contra_ella(toy_vault):
+    # @inv INV-171 — #687: the True branch of `extraction_witnessed` (AUD-726)
     """⛔ #454 — `quote_verdict` trata la extracción como TESTIGO («la transcripción hecha leyendo el
     PDF»), y eso es cierto de una cita que el sintetizador RE-TIPEÓ en una ficha, no de una que
     `harvest_views` copió verbatim del JSON: ahí el testigo y el juzgado son el mismo archivo, el

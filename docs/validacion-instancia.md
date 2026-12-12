@@ -21,3 +21,9 @@ cambio** — medido en `5bb3d653`, los 461 autores, 655 títulos y 970 `.txt` pl
 antes y después. Y `python -c "import sys; sys.path.insert(0,'scripts'); import lib_config as c;
 print(c.author_surname('Y. Bengio'), c.fold_key('Đorđević'))"` → `Bengio dordevic`. Devolver si
 algún veredicto `autor` aparece o cambia.
+## §#687 — tests que no podían fallar y la marca INV-171 (v1.415.82)
+
+Sólo tests y doc: ningún script cambia lo que lee, detecta o escribe. **Qué correr tras el merge:**
+`python scripts/lint.py` y `python scripts/contrast.py --validar` — se espera **el mismo rc y el
+mismo reporte** que antes del merge (salvo la fecha). `python tools/mutar.py --trazabilidad --solo
+INV-171` sobre el template: 3 filas, 0 con atribución falsa. Devolver si el lint o `contrast` cambian.

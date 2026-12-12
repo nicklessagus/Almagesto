@@ -959,13 +959,6 @@ def test_el_template_no_satisface_el_proxy_de_planeta(toy_vault, capsys):
     assert faltan == [], f"el template ya 'discute' {faltan} sin una sola línea de prosa"
 
 
-def test_triage_json_con_decisiones_escalar_no_voltea_el_lint(toy_vault, capsys):
-    """El guard `isinstance(data_lt, dict)` quedó un nivel arriba del uso: `{"decisiones": 3}` es un
-    objeto JSON válido, pero `decisiones` no es un mapa y llega igual a `len()`."""
-    d = toy_vault.ROOT / "build" / "test_star"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "triage.json").write_text('{"decisiones": 3}', encoding="utf-8")
-    assert run_lint(capsys)[0] in (0, 1)
 
 
 def test_p_rot_documentado_en_la_prosa_no_es_backlog(toy_vault, capsys):
@@ -1146,12 +1139,13 @@ def test_disputes_escalar_dentro_de_un_planeta_del_schema_viejo_se_reporta(toy_v
 
 
 def test_disputes_string_del_schema_viejo_no_cuenta_una_por_caracter(toy_vault, capsys):
-    """`len("abcdefg")` = 7 disputas inventadas, una por letra."""
+    """`len("abcdefg")` = 7 disputas inventadas, una por letra. #687: the message names the planet,
+    so the string is ONE item naming `b` once — not one per character (AUD-722)."""
     mk_note(toy_vault.STARS, "test_star",
             {"tags": ["star"], "P_rot_days": 1.0, "activity_indicators_expected": ["x"],
              "planets": [{"letter": "b", "disputes": "abcdefg"}]}, "**b** (P=1 d)\n")
-    rc, rep = run_lint_reporte(capsys)
-    assert "7 disputa(s)" not in rep, "se cuenta una disputa por carácter"
+    (item,) = lint.collect().por_clave("bad_disputes").items
+    assert item[0] == "test_star" and "(planeta b)" in item[1], item
 
 
 # ── WARN (no bloquean) ───────────────────────────────────────────────────────
@@ -1588,10 +1582,6 @@ def test_registro_no_es_un_mapa_no_voltea_el_lint(toy_vault, capsys):
     assert run_lint(capsys)[0] in (0, 1)
 
 
-def test_busqueda_del_registro_no_es_un_mapa_no_voltea_el_lint(toy_vault, capsys):
-    cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
-    cfg.registro_path("test_star").write_text("busqueda: 2026-08-22\n", encoding="utf-8")
-    assert run_lint(capsys)[0] in (0, 1)
 
 
 def test_registro_ilegible_se_reporta(toy_vault, capsys):
@@ -2545,15 +2535,6 @@ def test_notas_huerfanas_salen_en_orden_estable(toy_vault, capsys):
     assert lineas == sorted(lineas), f"orden inestable en «Notas huérfanas»: {lineas}"
 
 
-def test_facets_vigente_no_dispara_el_detector(toy_vault, capsys):
-    """Control de cordura: el campo vigente no puede caer en el detector del viejo."""
-    mk_note(cfg.PAPERS, "2020Nuevo",
-            {"tags": ["paper"], "bibcode": "2020Nuevo", "facets": ["rv"]})
-    link_from_log(toy_vault, "2020Nuevo")
-    rc, rep = run_lint_reporte(capsys)
-    # ⚠ se mira LA categoría, no el reporte entero: una nota mínima dispara otros backlogs
-    # (INV-63, campos del schema) y `not in rep` los confundiría con éste.
-    assert "2020Nuevo" not in _seccion(rep, "pre-R-5")
 
 
 def test_masa_sin_mass_msun_dice_que_NO_se_pudo_evaluar(toy_vault, capsys):
@@ -2949,7 +2930,13 @@ def _seccion(rep: str, titulo: str) -> str:
     """El cuerpo de una sección `## …<titulo>…` del reporte (para no confundirse con otras).
 
     ⚠ La línea `> sobre N …` que sigue al encabezado (INV-40) es el DENOMINADOR del chequeo, no un
-    hallazgo: se descuenta acá para que «sección vacía» siga significando «cero hallazgos»."""
+    hallazgo: se descuenta acá para que «sección vacía» siga significando «cero hallazgos».
+
+    #687 — the title must head some section of `rep`. `render` writes one `## <titulo> (N)` per
+    category `collect()` emits, so a title no header carries names a category nobody produces, and
+    the old empty return made every `not in _seccion(...)` pass forever (AUD-701/702)."""
+    assert any(l.startswith("## ") and titulo in l for l in rep.split("\n")), \
+        f"no section of the report is titled {titulo!r}: no lint category produces it"
     dentro, out = False, []
     for l in rep.split("\n"):
         if l.startswith("## "):
@@ -5006,13 +4993,6 @@ def test_vista_con_fecha_no_dispara(toy_vault, capsys):
     assert lint.collect().por_clave("vista_sin_fecha").items == ()
 
 
-def test_una_nota_sin_los_campos_viejos_no_dispara_el_detector(toy_vault, capsys):
-    """La otra mitad: el detector mira la presencia del campo, no su valor. Sin él, toda nota del
-    corpus quedaría reportada y la categoría sería ruido que se deja de mirar."""
-    mk_note(toy_vault.PAPERS, "2020newP...1..1P",
-            {"tags": ["paper"], "fulltext_source": "pdftotext", "stars": ["Estrella Test"]}, "")
-    _, out = run_lint(capsys)
-    assert "--migrate-txt-fields" not in out
 
 
 def test_via_reporte_se_reporta_como_RETIRADO_no_como_typo(toy_vault, capsys):
@@ -8302,18 +8282,6 @@ def test_669_la_nota_SIN_la_clave_vistas_tambien_pide_su_vista(toy_vault, capsys
     assert "2020aaa" in _seccion(rep, "nunca leído"), rep
 
 
-def test_la_vista_con_la_linea_de_estado_no_dispara(toy_vault, capsys):
-    """Y con el cuerpo ya migrado, la categoría calla: lo que se pide es que el cuerpo diga la
-    decisión que el frontmatter ya declaró, no que la sección desaparezca."""
-    import make_notes as mn
-    mk_note(cfg.PAPERS, "2020aaa...1..1A",
-            {"tags": ["paper"], "bibcode": "2020aaa...1..1A", "stars": ["Estrella Test"],
-             "vistas": [{"sujeto": "Estrella Test", "tipo": "star"}],
-             "no_vista": [{"sujeto": "Estrella Test", "motivo": "sólo aporta al roll-up"}]},
-            "# p\n\n" + mn.vista_block("Estrella Test", motivo="sólo aporta al roll-up"))
-    link_from_log(toy_vault, "2020aaa...1..1A")
-    _rc, rep = run_lint_reporte(capsys)
-    assert "2020aaa" not in _seccion(rep, "PLANTILLA del stub"), rep
 
 
 # ── #396 · los bloques que salieron de `collect` ─────────────────────────────────────────────────
@@ -11532,6 +11500,7 @@ def test_512_acepta_preprint_mal_formado_no_tumba_el_lint(toy_vault):
 
 
 def test_is_instance_es_el_remote_upstream(monkeypatch):
+    # @inv INV-68 — #687: the one test that exercises `is_instance` (AUD-212 sweep)
     """#517 — la instancia se reconoce por el remote `upstream`; el template (sólo `origin`) y el
     clon sin git no lo son. Una sola lectura de remotes para #390 y #517 (`git_remotes`)."""
     for remotes, esperado in [("origin\nupstream\n", True), ("origin\n", False), (None, False)]:
