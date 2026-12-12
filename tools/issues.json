@@ -3399,12 +3399,12 @@
   {
    "number": 682,
    "title": "INV-169 completo: --theme ignorado, flags con default fuera de su modo, y la ayuda dice qué modos se excluyen",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 683,
    "title": "ads.json: ausente ≠ roto en TODO lector (sin records, lint mudo, restamp-keywords, mensaje para temas) y su invariante",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 684,
@@ -3414,7 +3414,7 @@
   {
    "number": 685,
    "title": "El escritor único de frontmatter borra un comentario al sacar o renombrar un ítem; enunciar lo que preserva",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 686,
@@ -3434,11 +3434,16 @@
   {
    "number": 689,
    "title": "Enunciar la caché de config por corrida (#667) y vigilar su precondición: no escribir config dentro del alcance",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 690,
    "title": "lint: el primer autor de `_atribuido` sale de su propio split, no de `author_surname` (#612)",
+   "state": "CLOSED"
+  },
+  {
+   "number": 691,
+   "title": "lint: «Verificación stale» compara bloques sin par; una línea sin cita no tiene nada que re-verificar (D-4, #445)",
    "state": "OPEN"
   }
  ]

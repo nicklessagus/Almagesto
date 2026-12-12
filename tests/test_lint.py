@@ -2057,6 +2057,46 @@ def test_stale_verif_445_la_linea_en_blanco_entre_tabla_y_encabezado_NO_es_prosa
     assert len(filas) == 1 and "desaparecieron" in filas[0][1]
 
 
+def test_691_la_LINEA_DE_ESTADO_estampada_de_una_vista_no_es_prosa(toy_vault):
+    """⛔ #691 — la forma de #444: la línea de estado de una vista sin leer la ESTAMPA
+    `make_notes.vista_block` (un reclamo nuevo, un retro-tag), así que `prose_changed_since` la saca
+    de la prosa con el reconocedor del estampador (`make_notes.is_view_status_line`). Medido en una
+    instancia: 46 líneas re-estampadas llevaron «Verificación stale» de 23 a 36 sin un par que
+    juzgar. El párrafo SIN cita agregado sigue disparando (#605): es la red de la prosa sin cita.
+
+    @inv INV-82"""
+    import make_notes as mn
+    bib = "2020citD...1..1D"
+    cuerpo = ("Afirmación [[2020citC...1..1C]].\n\n## Vista — ica\n\nEl período es de 34 días.\n\n"
+              + CUERPO_VERIF.split("\n\n", 1)[1])
+    mk_note(toy_vault.PAPERS, "2020citC...1..1C", {"tags": ["paper"]}, "")
+    _al_hermano(mk_note(toy_vault.PAPERS, bib, {"tags": ["paper"], "bibcode": bib,
+                                                 "thesis_links": ["ica"]}, cuerpo))
+    _skip_sin_git(_git(toy_vault.ROOT, "init", "-q").returncode == 0)
+    _git(toy_vault.ROOT, "add", "-A")
+    _git(toy_vault.ROOT, "commit", "-q", "-m", "seed", fecha="2020-01-01")
+    p = toy_vault.PAPERS / f"{bib}.md"
+    f = str(p)
+
+    def stale(texto):
+        p.write_text(texto, encoding="utf-8")
+        return lint.check_stale_verif([(f, "2020-01-01")], {f: "2020-06-01"})
+
+    limpio = p.read_text(encoding="utf-8")
+    con_stub = limpio.replace("## Verificación de citas",
+                              mn.vista_block("ica-ruido") + "\n## Verificación de citas")
+    assert stale(con_stub) == [], "la línea de estado la estampó make_notes: no es prosa"
+    # control #605: un párrafo SIN cita agregado sí es prosa nueva sin verificar
+    filas = stale(con_stub.replace("## Vista — ica\n", "Un párrafo nuevo.\n\n## Vista — ica\n"))
+    assert len(filas) == 1 and "Un párrafo nuevo" in filas[0][1], filas
+    # control: la línea de estado editada a mano ya no es la estampada
+    filas = stale(con_stub.replace("sin leer desde este sujeto._", "sin leer desde este sujeto._ Ojo."))
+    assert len(filas) == 1, filas
+    # control: cambiar el bloque citado sigue siendo stale
+    filas = stale(con_stub.replace("Afirmación [[", "Afirmación cambiada [["))
+    assert len(filas) == 1 and "Afirmación cambiada" in filas[0][1], filas
+
+
 def test_499_stale_verif_compara_contra_el_ARRASTRE_declarado(toy_vault):
     """#499 — `--reanclar` (#480) lleva las filas con el ancla recalculada y CONSERVA la fecha del
     bloque (#395: nada se verificó), así que comparar la prosa contra esa fecha dejaba la categoría

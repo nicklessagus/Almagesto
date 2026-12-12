@@ -5652,3 +5652,19 @@ las **23** fichas de estrella cuyo `## Métodos aplicados…` lleva el texto est
 («one-liner determinista de `CLAUDE.md`»). Re-estampadas con `make_notes.py <slug>` en la copia:
 cada ficha difiere en esa sola línea, la categoría queda en 0 y *Operación sin entrada en `log.md`*
 sube 21 → 34 (la `cadena` que estampa cada corrida).
+
+## #691 — la línea de estado estampada de una vista no es prosa (v1.415.92)
+
+Copia de la Tesis en `3f43853b` (con la precondición de #681: 46 líneas «No leído desde»
+reemplazadas por la de `make_notes.vista_block`), PDFs del checkout: lint con los `scripts/` de
+dbd7070 contra los de v1.415.92, rc 0 los dos. **«Verificación stale» 36 → 30**; ninguna otra línea
+del reporte cambia. De las 13 notas cuyo único bloque distinto era
+`_Reclamado por \`ica\`; sin leer desde este sujeto._`, salen las 6 re-ancladas o con ronda
+parcial (la rama `certified` no mira lo que desapareció); las otras **7** (1999ISPL....6..145H,
+2002Cardoso, 2004DaviesNoisyICA, 2011PLoSO...627594P, 2020A&A...633A..76C, 2021MNRAS.505.1699C,
+2022ApJ...935...75Z) siguen, ahora con «1 bloque(s) citable(s) desaparecieron»: la versión a la
+fecha del bloque tiene la forma vieja `_No leído desde \`ica\`: …_`, que estampaba `vista_block`
+hasta #681 y que #681 sacó del reconocedor. Es la forma de #440/#444 (una marca vieja leída sobre
+una versión anterior); no se re-agregó la forma vieja (sin capa de retrocompatibilidad): esas 7 se
+cierran re-verificándolas. Medido aparte, reconocer también `_No leído desde \`` da 36 → 23. 2017Kairov,
+2022AJ....163..171Z y 2023AnRSA..10..623H vuelven a su conteo previo a la precondición (2, 2, 3).

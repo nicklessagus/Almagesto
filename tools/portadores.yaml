@@ -5156,3 +5156,18 @@ portadores:
       - modulo: scripts/lib_config.py
         estado: fuera-de-alcance
         motivo: "Nombra `query-corpus` en un docstring como lector del `grep` sobre el corpus; no estampa ningún puntero."
+  - issue: 691
+    regla: >-
+      Lo que un script estampa no es prosa (#431/#444): la sección `## Vista` que es exactamente la
+      línea de estado de `make_notes.vista_block` sale de la prosa que compara «Verificación stale»,
+      con el MISMO reconocedor con el que el cosechador decide que puede pisarla. El resto de la
+      prosa —también el párrafo sin cita (#605)— se sigue comparando.
+    funcion: make_notes.is_view_status_line
+    patron: 'is_view_status_line|vista_block\('
+    consumidores:
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`prose_changed_since` saca de `prose(...)` cada sección `## Vista` que el reconocedor da por estampada."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`write_view_section` pisa sin `--force` sólo la sección que el reconocedor da por estampada (#581)."

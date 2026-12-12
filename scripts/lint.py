@@ -6075,12 +6075,20 @@ def prose_changed_since(f: str, date: str, detail: list | None = None,
         #444 — the header blockquote (LLM-layer warning, `_Generado con…_`, `_Estado —_`) is stamped
         by `make_notes` too, and it is not a section, so `solo_prosa` kept it: the #247 backfill
         (`--restamp-headers`) fired false «stale». ONE recogniser,
-        `cfg.header_block`, shared with the header surgeries of `make_notes`."""
+        `cfg.header_block`, shared with the header surgeries of `make_notes`.
+
+        #691 — same shape for the status line of an unread view: `make_notes.vista_block` stamps
+        it, so a section that is exactly that line goes too. ONE recogniser,
+        `make_notes.is_view_status_line`, shared with the harvester that overwrites it (#581)."""
         partes = cfg.frontmatter_span(text)
         cuerpo = partes[1] if partes else text
         span = cfg.header_block(cuerpo)
         if span is not None:
             cuerpo = cuerpo[:span[0]] + cuerpo[span[1]:]
+        for sujeto in cfg.VISTA_RE.findall(cuerpo):
+            if mn.is_view_status_line(cuerpo, sujeto):
+                ini, fin = cfg.section_span(cuerpo, f"## Vista — {sujeto}")
+                cuerpo = cuerpo[:ini] + cuerpo[fin:]
         return cfg.solo_prosa(cuerpo)
 
     try:

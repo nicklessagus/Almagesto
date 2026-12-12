@@ -349,7 +349,9 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   `lint.prose_changed_since` sobre la prosa **fuera de `cfg.SECCIONES_ESTAMPADAS`** —lo committeado
   hasta la fecha del bloque contra el **working tree**—, y el hallazgo dice **qué** cambió. Sin
   commit hasta esa fecha, o con `git` caído, compara la fecha del archivo **declarándolo**. Cuesta
-  dos llamadas a `git` por nota **disparada**, no por nota.
+  dos llamadas a `git` por nota **disparada**, no por nota. Tampoco es prosa lo estampado fuera de
+  una sección: la cabecera (`cfg.header_block`, #444) y la `## Vista` que es sólo la línea de
+  estado de `make_notes.vista_block` (`make_notes.is_view_status_line`, #691).
   ⛔ **La fecha que se compara es `max(fecha del bloque, re-anclado | ronda parcial)` (#499,
   #617):** `write_verif_sidecar --reanclar` (#480) conserva la fecha del bloque (#395: re-anclar no
   es verificar) y **declara** el arrastre en el encabezado (`## Verificación de citas (2026-09-20 ·

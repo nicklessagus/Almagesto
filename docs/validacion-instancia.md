@@ -100,3 +100,11 @@ ficha (idempotente; el comando lo imprime el lint): en la copia, cada ficha camb
 la categoría quedó en 0 (las 2 filas previas de dos temas se re-estamparon de paso) y *Operación
 sin entrada en `log.md`* subió 21 → 34 por la `cadena` que cada corrida estampa (se cierra con la
 entrada del `log`). Devolver si cambia otra categoría o si una ficha difiere en algo más.
+## §#691 — la línea de estado estampada de una vista no es prosa (v1.415.92)
+
+Guía: §0 (merge). Con la precondición de #681 aplicada, correr `python scripts/lint.py` y comparar
+contra la corrida previa al merge: esperado **«Verificación stale» 36 → 30** y el resto del reporte
+idéntico salvo la versión (medido en una copia de `3f43853b`). Siguen 7 notas con «1 bloque(s)
+citable(s) desaparecieron»: la versión a la fecha de su bloque tiene la línea vieja
+`_No leído desde…_`; se cierran re-verificándolas. Devolver si sale de la categoría una nota que
+cambió un bloque con `[[bibcode]]` o agregó un párrafo sin cita.
