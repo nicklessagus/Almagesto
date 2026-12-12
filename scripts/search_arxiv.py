@@ -50,7 +50,7 @@ def _citekey(anio, autores: list) -> str | None:
     """Clave sintética `AAAA+Autor`, la convención del modo off-ADS (arXiv no da bibcodes)."""
     if not anio or not autores:
         return None
-    apellido = re.sub(r"[^A-Za-zÀ-ÿ]", "", (autores[0] or "").split()[-1] if autores[0] else "")
+    apellido = re.sub(r"[\W\d_]", "", cfg.author_surname(autores[0]))   # #696: was `split()[-1]`
     return f"{anio}{apellido}" if apellido else None
 
 

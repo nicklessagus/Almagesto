@@ -441,6 +441,20 @@ def test_accept_source_arma_la_entrada_completa(monkeypatch, capsys):
     assert "ingest_theme.py ica" in out                            # el paso siguiente, nombrado
 
 
+def test_696_accept_source_arma_el_author_con_author_surname(monkeypatch, capsys):
+    """  @inv INV-159
+    #696 — el `author:` que arma `accept_source` lo cruza `check_sources` contra Crossref, y ese
+    cruce bloquea: con `split()[-1]`, `John Smith Jr.` daba `author: Jr.`."""
+    import discover
+    w = _work()
+    w["authorships"] = [{"author": {"display_name": "John Smith Jr."}}]
+    monkeypatch.setattr(discover, "_json", lambda url: w)
+    monkeypatch.setattr(discover, "resolve_pdf", lambda doi, title=None: (None, "sin copia"))
+    triage.accept_source("ica", ["10.1/x"], "usuario", "motivo")
+    out = capsys.readouterr().out
+    assert "author: Smith" in out and "1994Smith" in out, out
+
+
 def test_accept_source_sin_copia_libre_deja_pending(monkeypatch, capsys):
     """Nunca se inventa un archivo: si no hay copia libre, queda en el carril `pending` que ya
     existe para derivar al usuario sin frenar la cadena."""

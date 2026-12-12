@@ -4025,11 +4025,11 @@ portadores:
       frontmatter (#594): «Apellido, N.», «Nombre Apellido» y «Apellido et al.» dan lo mismo; lo que
       no consta se marca `?` (#392). La grafía se conserva (se pega en prosa); comparar normaliza.
     funcion: lib_config.author_surname
-    patron: 'first_author.{0,40}split\(","\)|split\(","\)\[0\]'
+    patron: 'first_author.{0,40}split\(","\)|split\(","\)\[0\]|(autor|author|nombre|display_name|primero)[^\n]{0,25}split\(\)\[-1\]'
     consumidores:
       - modulo: scripts/check_sources.py
         estado: usa
-        motivo: "`declared_family` toma el último token de `author_surname`, normalizado; `bib_meta` saca el apellido del `.bib` con `author_surname` (#690: su split tomaba la inicial final, `Hyvarinen A.` → `A.`)."
+        motivo: "`declared_family` toma el último token de `author_surname`, normalizado; `bib_meta` saca el apellido del `.bib` con `author_surname` (#690: su split tomaba la inicial final, `Hyvarinen A.` → `A.`); `datacite_meta` también (#696: cortaba sólo en ` and ` minúscula y tomaba `Jr.`)."
       - modulo: scripts/contrast.py
         estado: usa
         motivo: "`autor` imprime el apellido con su grafía, y `et al.?`/`?` si falta `n_authors`/`year`."
@@ -4045,6 +4045,15 @@ portadores:
       - modulo: scripts/hal.py
         estado: usa
         motivo: "`find` arma la etapa título + autor con `author_surname` (#675: su `_family` era copia exacta de la de `fetch_bibtex`)."
+      - modulo: scripts/openalex.py
+        estado: usa
+        motivo: "`_apellido` (la mitad de la clave sintética) sale de `author_surname` (#696: tomaba el último token, `Jr.`, y el filtro `[^A-Za-zÀ-ÿ]` perdía la `ı`)."
+      - modulo: scripts/search_arxiv.py
+        estado: usa
+        motivo: "`_citekey` saca el apellido con `author_surname` (#696: `split()[-1]` daba `2020Jr`)."
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: "`accept_source` arma el `author:` del item de `sources:` —el que cruza `check_sources`, que bloquea— con `author_surname` (#696: `split()[-1]` daba `Jr.`)."
   - issue: 615
     regla: >-
       Qué `*.json` de un directorio de fan-out es SALIDA del juez lo decide una sola función: el

@@ -83,6 +83,15 @@ def test_clave_sintetica_cuando_no_hay_bibcode():
     assert oa.to_record(work())["bibcode"] == "1994Comon"
 
 
+@pytest.mark.parametrize("nombre, clave", [("John Smith Jr.", "1994Smith"), ("Tülay Adalı", "1994Adalı")])
+def test_696_el_apellido_de_la_clave_sale_de_author_surname(nombre, clave):
+    """#696 — `_apellido` tomaba el último token y lo filtraba a `[A-Za-zÀ-ÿ]`: `Jr.` pasaba por
+    apellido y la `ı` se perdía (`Adal`). El apellido es el de `cfg.author_surname` (#612)."""
+    w = work()
+    w["authorships"] = [{"author": {"display_name": nombre}}]
+    assert oa.to_record(w)["bibcode"] == clave
+
+
 def test_sin_doi_ni_autor_no_inventa_clave():
     w = work(doi=None, year=None)
     w["doi"] = None

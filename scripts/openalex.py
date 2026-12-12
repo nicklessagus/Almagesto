@@ -61,10 +61,9 @@ def _apellido(work: dict) -> str | None:
     if not aut:
         return None
     nombre = ((aut[0] or {}).get("author") or {}).get("display_name") or ""
-    partes = [p for p in re.split(r"\s+", nombre.strip()) if p]
-    if not partes:
-        return None
-    return re.sub(r"[^A-Za-zÀ-ÿ]", "", partes[-1]) or None
+    # #696 — the surname is `author_surname`'s (#612; `split()[-1]` took `Jr.`), and only what is
+    # not a letter goes: `[^A-Za-zÀ-ÿ]` also dropped `ı` (`Adalı` → `Adal`)
+    return re.sub(r"[\W\d_]", "", cfg.author_surname(nombre)) or None
 
 
 def citekey(work: dict) -> str | None:

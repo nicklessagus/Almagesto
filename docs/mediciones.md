@@ -5668,3 +5668,15 @@ hasta #681 y que #681 sacó del reconocedor. Es la forma de #440/#444 (una marca
 una versión anterior); no se re-agregó la forma vieja (sin capa de retrocompatibilidad): esas 7 se
 cierran re-verificándolas. Medido aparte, reconocer también `_No leído desde \`` da 36 → 23. 2017Kairov,
 2022AJ....163..171Z y 2023AnRSA..10..623H vuelven a su conteo previo a la precondición (2, 2, 3).
+## #696 — el apellido del primer autor sale de `author_surname` en cuatro copias más (v1.415.95)
+
+Reproducido en el template: `openalex._apellido` y `search_arxiv._citekey` daban `Jr` con «John
+Smith Jr.» y `Adal` con «Tülay Adalı» (el filtro `[^A-Za-zÀ-ÿ]` deja afuera la `ı`); `triage.accept_source`
+armaba `author: Jr.` (el campo que `check_sources` cruza y bloquea) y `check_sources.datacite_meta`
+cortaba sólo en ` and ` minúscula (`Aapo Hyvarinen AND Erkki Oja` → `Oja`). Las cuatro llaman ahora
+a `cfg.author_surname`; la clave sintética conserva sólo letras (`[\W\d_]` fuera). El `patron` de
+#612 se amplió a `split()[-1]` sobre un nombre de autor. Tesis (copia de `f57b906f`, PDFs del
+checkout): lint, `lint --cierre` y `contrast --validar` con los `scripts/` de 191f684 contra los de
+v1.415.95, salida idéntica salvo la versión (rc 0 / 1 / 0; ningún lector del lint pasa por estas
+cuatro). `triage.py ica --accept-source 10.1109/MSP.2014.2300511` (Adalı primera autora, red real):
+`key: 2014Adal` → `key: 2014Adalı`, el resto del snippet igual.

@@ -359,6 +359,19 @@ def test_datacite_meta_saca_el_apellido_del_primer_autor(monkeypatch):
     assert cs.datacite_meta("10.48550/x") is None
 
 
+@pytest.mark.parametrize("autores, apellido", [
+    ("Aapo Hyvarinen AND Erkki Oja", "Hyvarinen"), ("John Smith Jr. and Erkki Oja", "Smith")])
+def test_696_datacite_meta_saca_el_apellido_con_author_surname(monkeypatch, autores, apellido):
+    """  @inv INV-159
+    #696 — `datacite_meta` cortaba en ` and ` (minúscula) y tomaba el último token: `AND` dejaba
+    al segundo autor (`Oja`) y el sufijo `Jr.` pasaba por apellido. Sale de `cfg.author_surname`."""
+    import fetch_bibtex as fb
+    monkeypatch.setattr(fb, "doi_bibtex", lambda doi: (
+        f"@misc{{k,\n  author = {{{autores}}},\n  title = {{T}},\n  year = {{2014}},\n}}\n",
+        "datacite", ""))
+    assert cs.datacite_meta("10.48550/x")["family"] == apellido
+
+
 # ── #463 · la cuarta salida: el equivocado es el CATÁLOGO ───────────────────────────────────────
 
 NAIK = {"key": "2012Naik", "pdf": "x.pdf", "via": "usuario", "motivo": "m",

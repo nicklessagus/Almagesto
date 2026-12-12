@@ -110,3 +110,10 @@ citable(s) desaparecieron»: la versión a la fecha de su bloque tiene la línea
 `_No leído desde…_`; se cierran **re-anclándolas** (el cambio lo hizo un estampador: 0 pares movidos,
 la fecha se conserva). Medido en la Tesis: 30 → 23. Devolver si sale de la categoría una nota que
 cambió un bloque con `[[bibcode]]` o agregó un párrafo sin cita.
+## §#696 — el apellido del primer autor en las claves sintéticas y en `--accept-source` (v1.415.95)
+
+Guía: §0 (merge). Correr `python scripts/lint.py` y comparar contra la corrida previa al merge:
+esperado **reporte idéntico** salvo la versión (medido en una copia de `f57b906f`). Lo que cambia
+es lo que se escribe de ahora en más: `triage.py <tema> --accept-source <doi>` arma `author:` y
+`key:` con el apellido de `author_surname` (con Adalı primera autora, `2014Adal` → `2014Adalı`).
+Las claves ya pegadas no se tocan. Devolver si cambia alguna categoría del lint.

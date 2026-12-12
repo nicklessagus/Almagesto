@@ -557,7 +557,7 @@ def accept_source(slug: str, idents: list, via: str, motivo: str) -> int:
         e = {"key": oa.citekey(w) or ident, **({"url": url} if url else {"pending": "paywall"}),
              "title": (w.get("title") or "").replace(chr(10), " ")}
         if autor:
-            e["author"] = autor.split()[-1]
+            e["author"] = cfg.author_surname(autor)    # #696: `split()[-1]` took `Jr.`
         if w.get("publication_year"):
             e["year"] = w["publication_year"]
         if venue:

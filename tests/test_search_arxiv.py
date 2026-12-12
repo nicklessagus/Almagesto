@@ -175,3 +175,10 @@ def test_el_preview_no_re_clasifica_con_la_funcion_equivocada(monkeypatch, capsy
     out = capsys.readouterr().out
     assert "1 core" in out, "el veredicto del preview es el de `classify_record`, no otro"
     assert "sin tópico" not in out
+
+
+@pytest.mark.parametrize("autor, clave", [("John Smith Jr.", "2020Smith"), ("Tülay Adalı", "2020Adalı")])
+def test_696_la_clave_sintetica_toma_el_apellido_de_author_surname(autor, clave):
+    """#696 — `_citekey` tomaba `split()[-1]`: `John Smith Jr.` daba `2020Jr`, la clave que llega al
+    registro como `encontrados[].bibcode`. El apellido es el de `cfg.author_surname` (#612)."""
+    assert sx._citekey(2020, [autor, "Otro Autor"]) == clave
