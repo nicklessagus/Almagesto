@@ -1282,6 +1282,25 @@ _LARGA_516 = ("which requires the latent signals to be whitened before the model
               "and that condition is not the same as knowing the noise covariance")
 
 
+def test_698_la_firma_pegada_lleva_el_sha_como_texto(toy_vault, monkeypatch):
+    """#698 — `pdf_sha: 0123456701` pegado sin comillas lo lee YAML como entero octal, y la firma
+    (`reviewed_quote` compara contra el sha del disco) no cubría nunca.  @inv INV-167"""
+    import yaml
+    monkeypatch.setattr(lq, "quote_pdf_sha", lambda _b: "0123456701")
+    entrada = lq.reviewed_quote_entry(["2013Voss"], _LARGA_516)
+    pegado = entrada.split("frontmatter:", 1)[1].rsplit("(#516)", 1)[0]
+    firma = yaml.safe_load(pegado.replace("<pág.>", "p. 4").replace("<qué dice la hoja>", "ok"))
+    assert firma[0]["pdf_sha"] == "0123456701", firma
+
+
+def test_698_structural_index_identifica_por_extraction_identity():
+    """#698 — `structural_index` tomaba `data["bibcode"]` crudo: con un espacio de más la clave no
+    era la de los demás lectores (`extraction_identity`, #374).  @inv INV-103"""
+    idx = lq.structural_index([{"bibcode": " 2020X ", "ground_truth": [
+        {"valor": "v", "linea": "Tabla 2, p. 7"}]}])
+    assert list(idx) == ["2020X"], idx
+
+
 def test_516_la_firma_cubre_LA_cita_y_LA_fuente(toy_vault):
     # @inv INV-167
     """#516 — la firma es por cita (prefijo normalizado, como la corta el reporte) y por `ref`: otra

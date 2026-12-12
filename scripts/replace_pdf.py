@@ -292,7 +292,7 @@ def sign_note(nota: Path, *, source: str, sha_anterior: str, sha: str, paginas: 
     ONE writer for the two paths that leave the trace —the replacement itself and the backfill of
     a replacement done by hand before the command existed (#440)—: `pdf_sha`, `pdf_source`,
     `eprint_version: null` when the new copy is not an eprint, and the add-only list."""
-    cfg.set_fm_scalar(nota, "pdf_sha", sha)
+    cfg.set_fm_scalar(nota, "pdf_sha", cfg.yaml_scalar(sha))     # #698: `0123456701` is octal
     cfg.set_fm_scalar(nota, "pdf_source", source)
     if source != "eprint":
         cfg.set_fm_scalar(nota, "eprint_version", "null", crear=False)
@@ -407,7 +407,7 @@ def install_first(bibcode: str, nuevo: Path, source: str, slug: str,
         drop_from_residue(bibcode)
         if nota.exists():
             mn.stamp_pdf(nota, stem)
-            cfg.set_fm_scalar(nota, "pdf_sha", lb.sha10(nuevo.read_bytes()))
+            cfg.set_fm_scalar(nota, "pdf_sha", cfg.yaml_scalar(lb.sha10(nuevo.read_bytes())))
             cfg.set_fm_scalar(nota, "pdf_source", source)
             if source != "eprint":
                 cfg.set_fm_scalar(nota, "eprint_version", "null", crear=False)

@@ -363,9 +363,15 @@ def nea_diff(slug: str) -> list:
         # falso que ese docstring dice existir para impedir (AUD-43). El lint ya trata al
         # ground-truth ilegible como bloqueante: acá se propaga para que el barrido lo cuente.
         raise ValueError(f"ground-truth de {slug} ilegible: {exc}") from exc
-    name, _ = cfg.star_by_slug(slug)
-    tab = fetch_pscomppars(name)
-    host_nuevo = fetch_host(name, tab=tab)
+    name, meta = cfg.star_by_slug(slug)
+    # #698 — the SAME query as the ingest (`main`): `simbad`, not the canonical name. A ValueError
+    # (not `require_field`'s SystemExit) so the sweep counts the slug as failed and goes on.
+    host = cfg.as_map(meta).get("simbad")
+    if not host:
+        raise ValueError(f"'{name}' no tiene `simbad` en stars.yaml: no hay consulta del ingest "
+                         f"contra la que diffear")
+    tab = fetch_pscomppars(host)
+    host_nuevo = fetch_host(host, tab=tab)
     if (caidas := host_nuevo.get(AUTORIDAD_CAIDA)):
         # ⛔ #171: sin esto, una caída de SIMBAD devolvía `spectral_type=None` y el diff reportaba
         # `'G8V' → None` como si NEA/SIMBAD hubieran RETIRADO el valor. El slug no entraba en

@@ -351,6 +351,23 @@ def test_main_corrección_nueva_reemplaza_la_lista(toy_vault, monkeypatch):
     assert fm["title"] == "En duda" and fm["tags"] == ["paper"]   # el resto del YAML intacto
 
 
+def test_698_la_correccion_cargada_a_mano_no_se_pierde(toy_vault, monkeypatch):
+    """#698 — `stamp_corrections` reemplazaba la lista entera con lo que trae Crossref: una entrada
+    cargada a mano (Crossref no la indexa) se perdía. Se appendea lo nuevo (#604/#654).
+
+    @inv INV-53"""
+    a_mano = {"type": "erratum", "notice_doi": "10.1/a-mano", "date": "2022-01-01",
+              "source": "usuario"}
+    mk_note(toy_vault.PAPERS, "2020manM...1..1M",
+            {"bibcode": "2020manM...1..1M", "title": "A mano", "doi": "10.1/m",
+             "tags": ["paper"], "corrections": [a_mano]}, "")
+    patch_net(monkeypatch, [FakeResp(200, CORRIGENDUM_MSG)])
+    assert run_main(monkeypatch) == 0
+    fm = read_fm(toy_vault.PAPERS / "2020manM...1..1M.md")
+    assert fm["corrections"][0] == a_mano, fm["corrections"]
+    assert [c["type"] for c in fm["corrections"]] == ["erratum", "corrigendum"]
+
+
 def test_main_retractado_y_corregido_conviven(toy_vault, monkeypatch):
     """Un paper con las dos señales: `retracted` (bloqueante) y `corrections` (backlog) coexisten
     en el mismo frontmatter — el segundo estampado no pisa al primero."""

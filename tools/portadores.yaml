@@ -235,7 +235,7 @@ portadores:
         motivo: "La extracción es una de las ocho capas que borra o renombra un sujeto (INV-19)."
       - modulo: scripts/extraction_prompt.py
         estado: usa
-        motivo: "Resuelve si el par `(sujeto, enfasis)` ya tiene lectura para rehusar pedirla de nuevo (#308)."
+        motivo: "Lee la constante para nombrar la ruta donde el extractor escribe (`build_prompt`, `cfg.EXTRACCION / slug`); la negativa de #308 lee `vistas[]` de la nota con `cfg.vista_key` (#698), no la extracción."
       - modulo: scripts/harvest_views.py
         estado: usa
         motivo: "Es el cosechador: la única compuerta que corre `is_extraction` (INV-103) y la lee entera."
@@ -642,6 +642,9 @@ portadores:
       - modulo: scripts/query_ads.py
         estado: fuera-de-alcance
         motivo: Ídem — el slug del sujeto en curso viene del CLI (`aplicar_excluidos`).
+      - modulo: scripts/discover.py
+        estado: fuera-de-alcance
+        motivo: "Ídem — `_theme_anchor` lee el carril `sujeto` del slug del CLI (#698); no cruza un reclamo escrito por nombre."
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-
@@ -1029,6 +1032,8 @@ portadores:
       - modulo: scripts/triage.py
         estado: usa
         motivo: "#697 — `promote_source` decide «todavía tiene el placeholder» con ésta y reemplaza el placeholder, nunca el encabezado (#417); antes, una regex propia que no veía un sufijo en `## Abstract`."
+        estado: fuera-de-alcance
+        motivo: "`promote_source` REEMPLAZA el placeholder pegado a `## Abstract` por el abstract de ADS, sin tocar el encabezado (#417); no decide si una nota sigue pendiente (#698: el motivo viejo decía que lo escribía)."
       - modulo: scripts/lib_quotes.py
         estado: usa
         motivo: "`abstract_source` (#520) no toma como fuente un `## Abstract` que sigue siendo el placeholder."
@@ -3117,6 +3122,9 @@ portadores:
       - modulo: scripts/query_ads.py
         estado: usa
         motivo: "`aplicar_excluidos`: el core del sujeto resta el `--drop-core`."
+      - modulo: scripts/discover.py
+        estado: usa
+        motivo: "#698 — `_theme_anchor` agrega los papers del tema por `thesis_links` y resta el par descartado: el descubrimiento no se ancla en un paper que el usuario sacó."
       - modulo: scripts/lint.py
         estado: fuera-de-alcance
         motivo: "Lee `stars` para saber si una vista REFUTA un reclamo vigente (#212); no agrega papers de un sujeto. Sus roll-ups los compara contra `make_notes`, que es quien lleva la regla."
@@ -3546,8 +3554,11 @@ portadores:
         estado: usa
         motivo: "`_set_campo` y el snippet de `extra_core` escriben un escalar de BLOQUE (`clave: valor`)."
       - modulo: scripts/lib_quotes.py
-        estado: fuera-de-alcance
-        motivo: "La firma `cita_revisada: - {ref, cita, …}` emite la cita con `json.dumps`, que ya es YAML válido en flow."
+        estado: usa
+        motivo: "La firma `cita_revisada: - {ref, cita, …}` emite la cita con `json.dumps` (YAML válido en flow) y el `pdf_sha` con `yaml_scalar(flow=True)` (#698: `0123456701` es octal)."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "#698 — escribe `pdf_sha` con `yaml_scalar` de BLOQUE: un sha10 de puros dígitos octales sin comillas se lee entero."
   - issue: 572
     regla: >-
       Borrar un bloque que es el ÁMBITO de cita de otros (el caption cuyas filas heredan su
@@ -4004,6 +4015,9 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: "`rename_paper` y `_consolidar_duplicado` appendean el alias a `versions[]` con `cfg.append_entry` (#654)."
+      - modulo: scripts/check_retractions.py
+        estado: usa
+        motivo: "#698 — `stamp_corrections` appendea lo que trae Crossref a `corrections` con `append_entry`; reemplazar la lista perdía la entrada cargada a mano."
   - issue: 654
     regla: >-
       Quien REESCRIBE una lista de la nota (o del registro) conserva la entrada que no entiende,
@@ -4025,6 +4039,9 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: "Los dos caminos de `--rename-paper` conservan la entrada no-mapa de `versions[]` (un alias string lo lee `cfg.alias_bibcodes`). Los otros filtros computan: la migración de `vistas` escribe por `upsert_view`, `## Planetas` es tabla estampada y `planets[]` sale del JSON de NEA, espejo regenerable."
+      - modulo: scripts/check_retractions.py
+        estado: usa
+        motivo: "#698 — `stamp_corrections` lee `corrections` con `as_entries` y appendea con `append_entry`: la entrada a mano (y la no-mapa) queda."
       - modulo: scripts/fetch_pdf.py
         estado: fuera-de-alcance
         motivo: "Filtra los `records` del JSON de `build/` para elegir un enlace; no escribe esa lista."
@@ -4070,6 +4087,9 @@ portadores:
       - modulo: scripts/harvest_views.py
         estado: usa
         motivo: "`upsert_view` lee `vistas` con `as_entries`. `_drop_no_vista` con un escalar no encuentra mapas del sujeto y no escribe: no pierde nada."
+      - modulo: scripts/check_retractions.py
+        estado: usa
+        motivo: "#698 — `stamp_corrections` lee `corrections` con `as_entries` antes de appendear."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: "Los dos caminos de `--rename-paper` leen `versions` con `as_entries`. `merge_frontmatter_list` rehúsa un campo que no es lista."
@@ -5341,3 +5361,88 @@ portadores:
       - modulo: scripts/write_verif_sidecar.py
         estado: usa
         motivo: "`chained_condition` no borra una resolución con una ronda sin condición, y `build_rows` declara por qué la condición no quedó vigente."
+  - issue: 698
+    regla: >-
+      Si una clave tiene forma de bibcode de ADS lo decide `cfg.is_ads_bibcode` (#399/#583: 19
+      caracteres y la inicial final). `sweep_external.sweep_citas` filtraba con `not b[:1].isdigit()
+      or "." in b` y tomaba `2019arXiv190107894B` por clave sintética (la puerta 2 no la vigilaba);
+      `triage.promote_source` validaba con su regex y dejaba pasar `1999HyvarinenSurvey`.
+    funcion: lib_config.is_ads_bibcode
+    patron: 'is_ads_bibcode\(|\\d\{4\}\[A-Za-z|\[:1\]\.isdigit\(\)'
+    consumidores:
+      - modulo: scripts/sweep_external.py
+        estado: usa
+        motivo: "`sweep_citas` re-consulta en ADS sólo las claves con forma de bibcode; las sintéticas se nombran aparte (AUD-158)."
+      - modulo: scripts/triage.py
+        estado: usa
+        motivo: "`promote_source` rehúsa promover hacia algo que no es un bibcode ADS; el carril `--drop` ya la usaba."
+      - modulo: scripts/fetch_bibtex.py
+        estado: usa
+        motivo: "Manda al export de ADS sólo las claves con forma de bibcode (#399)."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "Parte los papers leídos fuera del registro del sujeto (#582) entre el carril `extra_core` (ADS) y el off-ADS (#583)."
+      - modulo: scripts/harvest_views.py
+        estado: fuera-de-alcance
+        motivo: "`_APERTURA` reconoce un `[[wikilink]]` a una nota de paper —con clave sintética incluida—, no si la clave es de ADS."
+      - modulo: scripts/query_ads.py
+        estado: fuera-de-alcance
+        motivo: "El `isdigit` de `_variant_hit` decide si una variante de alias de estrella matchea entera (no pega con dígitos vecinos), no la forma de un bibcode."
+  - issue: 698
+    regla: >-
+      La identidad de una vista es `cfg.vista_key` (`(sujeto, enfasis)` con `strip`, #239). La
+      negativa de `extraction_prompt --enfasis` (#308) la armaba a mano sin `strip`: `--enfasis
+      "orden "` pasaba sobre la lente `orden` que el cosechador sí reconoce.
+    funcion: lib_config.vista_key
+    patron: 'get\("enfasis"\)'
+    consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: usa
+        motivo: "La negativa de #308 compara `vista_key` del pedido contra las `vistas[]` de la nota."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "`upsert_view` reemplaza o agrega la vista por `vista_key`."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "La lente que falta se busca por `vista_key` (#395c). `_lentes_decl` junta los nombres de lente, no compara identidades."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "Lee `enfasis` para titular la sub-sección `### Lente — …`; no compara vistas."
+      - modulo: scripts/proposals.py
+        estado: fuera-de-alcance
+        motivo: "Usa `enfasis` como texto de respaldo del motivo de una propuesta; no compara vistas."
+  - issue: 698
+    regla: >-
+      De quién es una extracción lo dice `extraction_identity` (el `bibcode` de adentro, con
+      `strip`, #374). `lib_quotes.structural_index` y el lector de paginación del lint lo tomaban
+      crudo de `data["bibcode"]`.
+    funcion: lib_quotes.extraction_identity
+    patron: 'data\["bibcode"\]|data\.get\("bibcode"\)'
+    consumidores:
+      - modulo: scripts/contrast.py
+        estado: usa
+        motivo: "`extracciones` identifica cada JSON por el campo de adentro (#374)."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "El cosechador mapea JSON → nota por `extraction_identity` (#228)."
+      - modulo: scripts/repaginate.py
+        estado: usa
+        motivo: "Identifica la extracción que re-pagina por el campo de adentro."
+      - modulo: scripts/replace_pdf.py
+        estado: usa
+        motivo: "Marca `_paginacion` en las extracciones cuyo `extraction_identity` es el paper reemplazado."
+      - modulo: scripts/write_verif_sidecar.py
+        estado: usa
+        motivo: "`refute_extraction` marca las extracciones cuyo `extraction_identity` es el bibcode de la fila."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "#698 — la deuda de paginación abierta resuelve la nota del paper por `extraction_identity`."
+      - modulo: scripts/apply_fixes.py
+        estado: fuera-de-alcance
+        motivo: "Lee el `bibcode` de un JSON de CORRECCIONES del fan-out (`--fixes`), no de una extracción."
+      - modulo: scripts/check_verify_fanout.py
+        estado: fuera-de-alcance
+        motivo: "Lee el `bibcode` del JSON de veredictos del fan-out de verify, no de una extracción."
+      - modulo: scripts/make_notes.py
+        estado: fuera-de-alcance
+        motivo: "`rename_paper` ESCRIBE el bibcode nuevo en la extracción que mueve (#228); el campo es lo que reescribe, no la identidad con la que la busca (va por nombre de archivo)."

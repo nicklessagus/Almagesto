@@ -2259,6 +2259,19 @@ def test_in_dir_componente_no_substring():
     assert lint.in_dir("vault/wiki/stars/x.md", "queries") is False
 
 
+def test_698_in_dir_mira_la_ruta_DENTRO_de_la_wiki(monkeypatch, tmp_path):
+    """#698 — `in_dir` buscaba el componente en la ruta ABSOLUTA: con el repo clonado bajo una
+    carpeta `stars` toda nota era «de estrella». Lo que cuenta es la ruta relativa a `wiki/`.
+
+    @inv INV-40"""
+    import lint
+    wiki = tmp_path / "stars" / "Almagesto" / "vault" / "wiki"
+    monkeypatch.setattr(lint.cfg, "WIKI", wiki)
+    assert lint.in_dir(str(wiki / "papers" / "x.md"), "stars") is False
+    assert lint.in_dir(str(wiki / "stars" / "x.md"), "stars") is True
+    assert lint.in_dir(str(wiki / "concepts" / "methods" / "g.md"), "concepts")
+
+
 def test_in_dir_no_confunde_carpeta_hermana_stars_borradores(toy_vault, capsys):
     """Regresión #33 a nivel CONSUMIDOR (el predicado ya tiene su test de arriba, pero eso no
     protege al que lo LLAMA): comparar rutas como texto (`f.startswith(str(cfg.STARS))`) matchea

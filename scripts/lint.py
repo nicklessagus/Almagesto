@@ -686,8 +686,15 @@ def basename(p: str) -> str:
 def in_dir(path: str, name: str) -> bool:
     """¿`name` es un componente de directorio del path? Por `Path.parts` (separador nativo, #33):
     los literales `"/queries/" in f` no matchean nunca en Windows (glob devuelve `\\`) y los
-    chequeos de verificabilidad/cobertura desaparecían en silencio."""
-    return name in Path(path).parts
+    chequeos de verificabilidad/cobertura desaparecían en silencio.
+
+    #698: the parts INSIDE `wiki/` — a clone under a `stars`/`papers` folder made every note match."""
+    p = Path(path)
+    try:
+        p = p.relative_to(cfg.WIKI)
+    except ValueError:
+        pass                                 # a path outside the wiki is judged as given
+    return name in p.parts
 
 
 def note_files() -> list:
@@ -2076,7 +2083,7 @@ def check_depaginated_extractions() -> tuple:
             # #437 — las dos mitades del mismo evento: `replace_pdf` marca la extracción Y firma
             # `pdf_reemplazo` en la nota. Una sin la otra es un reemplazo hecho a mano, y la nota
             # —lo que viaja— no dice que ese PDF cambió ni por qué.
-            bib = str(data.get("bibcode") or "").strip()
+            bib = cfg.extraction_identity(data)                       # #698
             nota = cfg.PAPERS / f"{cfg.note_stem(bib)}.md" if bib else None
             fm_nota = cfg.split_fm(nota.read_text(encoding="utf-8")) if nota and nota.exists() else {}
             sin_firma = ("" if cfg.as_list((fm_nota or {}).get("pdf_reemplazo"))
@@ -5579,7 +5586,7 @@ def check_paper_views(stem: str, fm: dict, text: str, no_vista: dict, nv_error, 
             # #395c — la clave es el PAR `(sujeto, énfasis)`: una segunda lectura del
             # mismo sujeto (#239) contesta SUS ejes en su `### Lente — …`, y con la clave
             # por sujeto se la comparaba contra los de la primera.
-            _clave = (_v["sujeto"], str(_v.get("enfasis") or "").strip())
+            _clave = cfg.vista_key(_v)                                # #698
             _faltan = [e for e in _lente if e not in _ejes_por_sujeto.get(_clave, set())]
             if _faltan:
                 _cual = f" (lente «{_clave[1]}»)" if _clave[1] else ""

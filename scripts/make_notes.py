@@ -265,7 +265,7 @@ def _stamp_pdf_field(dest, rel: str) -> bool:
         for campo in ("pdf_source", "eprint_version"):
             if any(ln.startswith(f"{campo}:") for ln in lines):
                 _set_campo(dest, campo, "null")
-        _set_campo(dest, "pdf_sha", sha)
+        _set_campo(dest, "pdf_sha", cfg.yaml_scalar(sha))      # #698: `0123456701` is octal
         cfg.print_seguro(f"  ⚠ {dest.name}: el PDF cambió de hash respecto del que se estampó "
                          f"({guardado} → {sha}): `pdf_source` y `eprint_version` quedan en null "
                          f"(desconocido, que es la verdad). Hay que re-extraer y re-verificar lo "
@@ -282,7 +282,8 @@ def _stamp_pdf_field(dest, rel: str) -> bool:
     # `cur` que NO resuelve se repunta: una nota que apunta a un archivo que no está afirma algo
     # falso sobre el disco, que es lo que #217 corrige en la dirección contraria (al borrarlo).
     # #677 — by the single writer: the key's whole block and the #244 guard.
-    return bool(cfg.write_fm_blocks(dest, {"pdf_sha": f"pdf_sha: {sha}", "pdf": f"pdf: {rel}"}))
+    return bool(cfg.write_fm_blocks(dest, {"pdf_sha": f"pdf_sha: {cfg.yaml_scalar(sha)}",
+                                               "pdf": f"pdf: {rel}"}))
 
 
 def stamp_scope(dest, alcance: str | None, unidad_cita: str | None) -> bool:

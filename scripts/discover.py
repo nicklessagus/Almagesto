@@ -742,10 +742,13 @@ def _theme_anchor(slug: str) -> tuple[list, int]:
     «it has papers and none carries a DOI» — two different next steps."""
     fuera, del_tema = [], 0
     es_suyo = functools.cache(lambda name: cfg.subject_slug(name) == slug)
+    descartados = cfg.dropped_from_subject(slug)      # #698: the #536 rule — a dropped pair is out
     with cfg.config_read_once():
         for f in cfg.note_paths(cfg.PAPERS):
             fm = cfg.split_fm(f.read_text(encoding="utf-8"))
             if not any(es_suyo(str(x)) for x in cfg.as_list(fm.get("thesis_links"))):
+                continue
+            if (fm.get("bibcode") or f.stem) in descartados:
                 continue
             del_tema += 1
             if fm.get("doi"):

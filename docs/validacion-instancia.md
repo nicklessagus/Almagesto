@@ -160,3 +160,12 @@ y el resto idéntico salvo la versión (medido en una copia de `f57b906f`). Las 
 `pages` de `2017SPIE10400E..18W` y `2024SPIE13096E..0CA`: el parser del `bibtex` dejaba de leer la
 entrada en el primer umlaut TeX (`{\"a}`) y ahora ve el campo. Se cierran con el `--firmar` que
 imprime el lint, o corrigiendo el campo. Devolver si cambia otra categoría.
+## §#698 — hallazgos de paso del barrido #692 (v1.415.101)
+
+Guía: §0 (merge). Correr `python scripts/lint.py`, `python scripts/lint.py --cierre` y
+`python scripts/contrast.py --validar`: esperado el mismo rc y los mismos conteos que antes del
+merge; lo único que cambia es la firma `cita_revisada` lista para pegar, con el `pdf_sha`
+entrecomillado (medido en una copia de `f57b906f`: 8 líneas por reporte). Devolver si cambia el
+conteo de alguna categoría. Los arreglos de escritura (`triage --drop-core` registra antes de
+borrar, `check_retractions` conserva la `corrections` cargada a mano, `pdf_sha` escrito como texto)
+no se ejercitan sobre la Tesis sin una entrada que los dispare; no hace falta forzarla.

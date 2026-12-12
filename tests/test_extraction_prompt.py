@@ -699,6 +699,21 @@ def test_con_enfasis_el_prompt_NO_manda_pisar_la_primera_lente(toy_vault):
     assert "extraccion/ica_ruido/2002Cardoso.json" not in texto
 
 
+def test_698_la_relectura_bajo_la_misma_clave_se_rehusa_por_vista_key(toy_vault, monkeypatch,
+                                                                       capsys):
+    """#698 — la identidad de la vista se armaba a mano, sin el `strip` de `cfg.vista_key`: con
+    `--enfasis "orden "` la misma lente pasaba la negativa y el cosechador, que sí normaliza,
+    encontraba la clave ocupada.  @inv INV-134"""
+    import sys
+    from conftest import mk_note
+    mk_note(cfg.PAPERS, "2020X", {"bibcode": "2020X", "tags": ["paper"], "vistas": [
+        {"sujeto": "Estrella Test", "tipo": "star", "enfasis": "orden"}]}, "# x\n")
+    monkeypatch.setattr(sys, "argv", ["extraction_prompt.py", "test_star", "2020X",
+                                      "--enfasis", "orden "])
+    assert ep.main() == 1
+    assert "MISMA clave" in capsys.readouterr().out
+
+
 def test_sin_enfasis_el_nombre_del_archivo_no_cambia(toy_vault):
     """El recorte: la primera lectura sigue escribiendo el canónico. Un nombre distinto ahí movería
     todo el corpus existente."""

@@ -828,3 +828,14 @@ def test_683_page_count_nombra_el_ads_roto_y_sigue(toy_vault, forma):
     assert rp.ads_page_count("2020X") == (7, ["ica"])
     aviso = rp.ads_page_warning("2021Y", cfg.ROOT / "no.pdf", "publisher")
     assert "build/ica/ads.json" in aviso, aviso
+
+
+def test_698_pdf_sha_de_puros_digitos_se_lee_como_texto(toy_vault):
+    """#698 — `pdf_sha: 0123456701` sin comillas lo lee YAML como entero octal (21913025), así que
+    `signed_replacement` no reconocía la firma de #446 (~1,35e-4 de los sha10). El escritor lo
+    escribe por `cfg.yaml_scalar`, que lo entrecomilla.  @inv INV-157"""
+    sha = "0123456701"
+    nota = mk_note(toy_vault.PAPERS, "2010S", {"bibcode": "2010S", "tags": ["paper"]}, "# x\n")
+    rp.sign_note(nota, source="publisher", sha_anterior="a", sha=sha, paginas="1", reason="m")
+    fm = cfg.split_fm(nota.read_text(encoding="utf-8"))
+    assert fm["pdf_sha"] == sha, fm["pdf_sha"]    # the string `signed_replacement` compares (#446)

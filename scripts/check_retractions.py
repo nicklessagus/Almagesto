@@ -104,11 +104,22 @@ def stamp_retraction(path, retraction: dict) -> None:
     cfg.stamp_fm_fields(path, {"retracted": True, "retraction": retraction})
 
 
-def stamp_corrections(path, corrections: list) -> None:
+def stamp_corrections(path, previas, corrections: list) -> bool:
     """`corrections: [...]` (#52): el paper SIGUE siendo citable — lo que hay que revisar son las
-    afirmaciones que lo citan (un corrigendum cambia justo el valor extraído). Backlog en el lint."""
+    afirmaciones que lo citan (un corrigendum cambia justo el valor extraído). Backlog en el lint.
+
+    #698: appends what Crossref brings and is not there yet (`append_entry`, #604/#654); replacing
+    the list lost an entry loaded by hand. True when the note changed."""
     # @inv INV-34
-    cfg.stamp_fm_fields(path, {"corrections": corrections})
+    # @inv INV-53
+    out = cfg.as_entries(previas)
+    for c in corrections:
+        if c not in out:
+            out = cfg.append_entry(out, c)
+    if out == cfg.as_entries(previas):
+        return False
+    cfg.stamp_fm_fields(path, {"corrections": out})
+    return True
 
 
 def crossref_message(doi: str, headers: dict) -> tuple[dict | None, str]:
@@ -358,8 +369,7 @@ def main() -> int:
                 # que se extrajo → se persiste en la nota; antes moría en este mismo print.
                 types = ", ".join(dict.fromkeys(c["type"] for c in soft))
                 corrected.append((bib, types))
-                if (fm.get("corrections") or []) != soft:
-                    stamp_corrections(note, soft)
+                if stamp_corrections(note, fm.get("corrections"), soft):
                     annotated += 1
                     cfg.print_seguro(f"  · {bib}: corrección publicada ({types}) — anotada en `corrections`")
                 else:

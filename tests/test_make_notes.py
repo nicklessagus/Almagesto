@@ -2841,6 +2841,19 @@ def test_reemplazo_bajo_OTRO_slug_o_con_pdf_null_tambien_anula_pdf_source(toy_va
     assert mn.stamp_pdf(nota, bib) is False, "idempotente después"
 
 
+def test_698_stamp_pdf_escribe_el_sha_como_texto(toy_vault, monkeypatch):
+    """#698 — `pdf_sha: 0123456701` sin comillas se parsea como entero octal y el lector del YAML
+    (`cfg.signed_replacement`) ya no lo reconoce.  @inv INV-157"""
+    monkeypatch.setattr(mn.lb, "sha10", lambda _b: "0123456701")
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True); (cfg.PDFS / "rv").mkdir(parents=True, exist_ok=True)
+    (cfg.PDFS / "rv" / "2020X.pdf").write_bytes(b"%PDF")
+    nota = cfg.PAPERS / "2020X.md"
+    nota.write_text("---\nbibcode: 2020X\ntags: [paper]\npdf: null\n---\n# F\n", encoding="utf-8")
+    assert mn.stamp_pdf(nota, "2020X") is True
+    assert cfg.split_fm(nota.read_text(encoding="utf-8"))["pdf_sha"] == "0123456701"
+    assert mn.stamp_pdf(nota, "2020X") is False, "idempotente: el lector de texto quita las comillas"
+
+
 def test_el_mismo_PDF_no_toca_pdf_source(toy_vault):
     """El control de #230: sin cambio de archivo, `pdf_source` sobrevive intacto — y la segunda
     corrida es idempotente."""

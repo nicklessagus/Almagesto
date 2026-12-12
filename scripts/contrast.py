@@ -589,8 +589,11 @@ def _notes_of(slug: str | None) -> list:
         return todas
     # #374 — por BIBCODE, no por `f.stem`: con el stem, la nota de un paper releído bajo otra lente
     # quedaba fuera de la población del barrido acotado (medido: 13 stems sin ninguna nota).
-    stems = {b for b, _ in extracciones(slug)}
-    stems.add(slug)
+    # #698 — the note of a bibcode is `note_stem(bibcode)` (`/` → `_`), and the entity note of a
+    # theme is named after its `concept`, not its slug (`entity_note`).
+    stems = {cfg.note_stem(b) for b, _ in extracciones(slug)}
+    ent = cfg.entity_note(slug)
+    stems.add(ent.stem if ent else slug)
     return [f for f in todas if f.stem in stems]
 
 

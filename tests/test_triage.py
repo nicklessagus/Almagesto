@@ -539,6 +539,22 @@ def test_drop_core_registra_con_carril_sujeto_y_borra_artefactos(toy_vault, caps
     assert "2 artefacto(s) borrado(s)" in capsys.readouterr().out
 
 
+def test_698_drop_core_con_registro_ilegible_no_borra_nada(toy_vault):
+    """#698 — `drop_core` borraba el PDF, el `.txt` y la nota ANTES de `save_registro`, que rehúsa
+    pisar un registro ilegible: los artefactos quedaban borrados y la decisión, sin registrar. La
+    decisión se escribe primero (por `load_decisiones`, que rehúsa) y recién después se borra.
+
+    @inv INV-139"""
+    (cfg.PDFS / "ica").mkdir(parents=True, exist_ok=True)
+    pdf = cfg.PDFS / "ica" / "2009Icar..201..504M.pdf"
+    pdf.write_bytes(b"%PDF")
+    cfg.REGISTRO.mkdir(parents=True, exist_ok=True)
+    cfg.registro_path("ica").write_text("decisiones: [roto\n", encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        triage.drop_core("ica", ["2009Icar..201..504M"], "off-topic")
+    assert pdf.exists(), "borró el PDF sin poder registrar la decisión"
+
+
 def test_drop_core_exige_motivo():
     with pytest.raises(SystemExit, match="POR QUÉ"):
         triage.drop_core("ica", ["2009Icar..201..504M"], "")
@@ -1127,6 +1143,7 @@ def test_promote_source_sin_registro_ads_promueve_igual_y_avisa(toy_vault, monke
 @pytest.mark.parametrize("key,bib,motivo", [
     ("2099Nadie", "2011PLoSO...627594P", "nada que promover"),
     ("2011Yang", "no-es-bibcode", "forma de bibcode"),
+    ("2011Yang", "1999HyvarinenSurvey", "forma de bibcode"),     # #698: 19 chars, no es ADS
 ])
 def test_promote_source_rehusa_lo_que_no_puede(toy_vault, monkeypatch, key, bib, motivo):
     import query_ads

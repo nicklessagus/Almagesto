@@ -741,7 +741,8 @@ def main() -> int:
     if args.enfasis and nota.exists():
         import lib_config as _c
         _fm = _c.split_fm(nota.read_text(encoding="utf-8"))
-        if any(str(v.get("sujeto")) == str(sujeto) and str(v.get("enfasis") or "") == args.enfasis
+        clave = _c.vista_key({"sujeto": sujeto, "enfasis": args.enfasis})     # #698: ONE identity
+        if any(_c.vista_key(v) == clave
                for v in _c.as_list(_fm.get("vistas")) if isinstance(v, dict)):
             cfg.print_seguro(f"⛔ `{args.bibcode}` ya tiene una vista de «{sujeto}» bajo la lente "
                              f"«{args.enfasis}»: re-leer bajo la MISMA clave pisaría esa lectura. "

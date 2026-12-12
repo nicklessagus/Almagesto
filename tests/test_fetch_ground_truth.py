@@ -453,6 +453,18 @@ def test_nea_diff_reporta_y_no_aplica(toy_vault, monkeypatch):
     assert (gt_cfg().GROUND_TRUTH / "test_star.json").read_bytes() == antes
 
 
+def test_698_nea_diff_consulta_el_mismo_host_que_el_ingest(toy_vault, monkeypatch):
+    """#698 — el ingest consulta NEA/SIMBAD con `simbad` de `stars.yaml`; `nea_diff` lo hacía con
+    el nombre canónico, así que la pasada de red comparaba contra OTRA consulta.  @inv INV-85"""
+    _snapshot(toy_vault, planets=[])
+    pedidos = []
+    monkeypatch.setattr(gt, "fetch_pscomppars", lambda h: pedidos.append(h) or [_fila({})])
+    _simbad(monkeypatch, None)
+    monkeypatch.setattr(gt, "fetch_planets", lambda tab, m: [])
+    gt.nea_diff("test_star")
+    assert pedidos == ["tst Star"], pedidos
+
+
 def test_nea_diff_sin_cambios_es_vacio(toy_vault, monkeypatch):
     _snapshot(toy_vault, planets=[])
     _nea(monkeypatch, {"st_teff": 5344.0, "st_rotp": 34.5})

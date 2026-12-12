@@ -406,6 +406,20 @@ def test_theme_anchor_matchea_el_CONCEPT_no_solo_el_slug(toy_vault):
     assert sorted(r["doi"] for r in ancla) == ["10.1/a", "10.1/b", "10.1/c"] and n == 3
 
 
+def test_698_theme_anchor_resta_el_drop_core(toy_vault):
+    """#698 — `--drop-core` conserva la nota con extracción y su `thesis_links` sigue nombrando el
+    tema: el ancla la tomaba igual y el descubrimiento se anclaba en un paper que el usuario sacó
+    del tema (la regla de #536: todo agregador resta el par descartado).  @inv INV-127"""
+    write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "concept": "ica"}})
+    for b, doi in (("2020A", "10.1/a"), ("2020Fuera", "10.1/fuera")):
+        (cfg.PAPERS / f"{b}.md").write_text(
+            f"---\nbibcode: {b}\ndoi: {doi}\nthesis_links: [ica]\n---\n", encoding="utf-8")
+    cfg.save_registro("ica", {"slug": "ica", "decisiones": {"2020Fuera": {
+        "decision": "descartado", "origen": "sujeto", "motivo": "off-topic", "fecha": "2026-12-12"}}})
+    ancla, n = d._theme_anchor("ica")
+    assert [r["doi"] for r in ancla] == ["10.1/a"] and n == 1, (ancla, n)
+
+
 def test_theme_anchor_no_confunde_slugs_que_se_prefijan(toy_vault):
     write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "concept": "ica"}})
     (cfg.PAPERS / "x.md").write_text(

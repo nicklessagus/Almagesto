@@ -557,6 +557,28 @@ def test_la_poblacion_del_sujeto_sale_del_BIBCODE(toy_vault, capsys):
     assert cfg.PAPERS / "2013Voss.md" in ct._notes_of("ica_ruido")
 
 
+def test_698_la_poblacion_del_sujeto_usa_note_stem_y_la_nota_del_concepto(toy_vault):
+    """#698 — `_notes_of` filtraba por `f.stem in {bibcode, slug}`: un bibcode con `/` (su nota es
+    `astro-ph_9605059.md`, `cfg.note_stem`) y un concepto cuya nota no se llama como el slug
+    (`concept:` de `themes.yaml`, `cfg.entity_note`) quedaban fuera del barrido acotado.
+
+    @inv INV-103"""
+    import yaml
+    cfg.THEMES_YAML.write_text(yaml.safe_dump({"ica_ruido": {
+        "title": "ICA", "concept": "ica-con-ruido", "area": "methods"}}), encoding="utf-8")
+    (cfg.EXTRACCION / "ica_ruido").mkdir(parents=True, exist_ok=True)
+    (cfg.EXTRACCION / "ica_ruido" / "astro-ph_9605059.json").write_text(
+        json.dumps({"bibcode": "astro-ph/9605059"}), encoding="utf-8")
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    paper = cfg.PAPERS / "astro-ph_9605059.md"
+    paper.write_text("---\ntags: [paper]\n---\n\n# V\n", encoding="utf-8")
+    (cfg.CONCEPTS / "methods").mkdir(parents=True, exist_ok=True)
+    concepto = cfg.CONCEPTS / "methods" / "ica-con-ruido.md"
+    concepto.write_text("---\ntags: [methods]\n---\n\n# ICA\n", encoding="utf-8")
+    pob = ct._notes_of("ica_ruido")
+    assert paper in pob and concepto in pob, pob
+
+
 def test_PARIDAD_de_identidad_entre_los_consumidores_de_extraccion(toy_vault):
     """Regla de método nº 2 sobre dos LECTORES del mismo artefacto: o comparten la función, o
     divergen. Hoy son dos (`contrast` y `harvest_views`) y ya habían divergido; lo que se compara es

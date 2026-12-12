@@ -419,11 +419,14 @@ def drop_core(slug: str, bibcodes: list, motivo: str) -> int:
         sys.exit("sacar un paper del sujeto sin `--reason` deja el registro sin decir POR QUÉ — y "
                  "acá el motivo es lo único que distingue una curación de un borrado a ciegas.")
     hoy = dt.date.today().isoformat()
-    data = cfg.load_registro(slug)
-    dec = data.setdefault("decisiones", {}) if isinstance(data.get("decisiones"), dict) or         "decisiones" not in data else data["decisiones"]
-    borrados, colgados = 0, []
+    # #698 — the decision is written FIRST, by the strict reader (it refuses an unreadable
+    # registro): deleting before saving left the artifacts gone and the decision unrecorded.
+    dec = cfg.load_decisiones(slug)
     for b in bibcodes:
         dec[b] = {"decision": DESCARTADO, "origen": "sujeto", "motivo": motivo, "fecha": hoy}
+    cfg.save_decisiones(slug, dec)
+    borrados, colgados = 0, []
+    for b in bibcodes:
         for ruta in (cfg.PDFS / slug / f"{b}.pdf", cfg.FULLTEXT / slug / f"{b}.txt"):
             if ruta.exists():
                 ruta.unlink()
@@ -471,8 +474,6 @@ def drop_core(slug: str, bibcodes: list, motivo: str) -> int:
                 colgados.extend(_notes_citing(b))
                 nota.unlink()
                 borrados += 1
-    data["decisiones"] = dec
-    cfg.save_registro(slug, data)
     cfg.print_seguro(f"  {len(bibcodes)} paper(s) excluido(s) de `{slug}` (carril `sujeto`) · "
                      f"{borrados} artefacto(s) borrado(s) · motivo: {motivo}")
     if colgados:
@@ -634,7 +635,7 @@ def promote_source(slug: str, key: str, bibcode: str) -> int:
                  if isinstance(s_, dict) and str(s_.get("key") or "").strip() == key), None)
     if item is None:
         sys.exit(f"'{slug}': no hay un item de `sources:` con `key: {key}` — nada que promover")
-    if not re.fullmatch(r"\d{4}[A-Za-z0-9.&]{15}", bibcode):
+    if not cfg.is_ads_bibcode(bibcode):
         sys.exit(f"`{bibcode}` no tiene forma de bibcode ADS (19 caracteres, AAAA + revista + …): la "
                  f"promoción es hacia una identidad ADS real")
     old_note = cfg.PAPERS / f"{make_notes.safe_name(key)}.md"

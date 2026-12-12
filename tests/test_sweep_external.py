@@ -313,6 +313,9 @@ def test_aplicar_ground_truth_sin_cambios_no_ensucia_el_json(toy_vault, monkeypa
 
 
 # ── sweep_citas: el sexto detector (#106, INV-104) ──────────────────────────
+BIB_A = "2004ApJ...600..100A"        # #698: a real 19-char bibcode (`cfg.is_ads_bibcode`)
+
+
 def _tema_citas(monkeypatch, umbral, notas, frescos, revienta=False):
     import query_ads
     monkeypatch.setattr(cfg, "load_themes", lambda: {
@@ -330,37 +333,47 @@ def _tema_citas(monkeypatch, umbral, notas, frescos, revienta=False):
 
 def test_sweep_citas_detecta_el_cruce_hacia_arriba(monkeypatch):
     """@inv INV-104"""
-    _tema_citas(monkeypatch, 1000, [("2004A..1", 900)], {"2004A..1": 1100})
+    _tema_citas(monkeypatch, 1000, [(BIB_A, 900)], {BIB_A: 1100})
     out, fallidos = sw.sweep_citas()
-    assert out == [("ica", [("2004A..1", 900, 1100)])] and fallidos == []
+    assert out == [("ica", [(BIB_A, 900, 1100)])] and fallidos == []
 
 
 def test_sweep_citas_detecta_el_cruce_hacia_abajo(monkeypatch):
     """NEA-style: pasa si el umbral se movió entre corridas y el conteo quedó por debajo."""
-    _tema_citas(monkeypatch, 1000, [("2004A..1", 1100)], {"2004A..1": 900})
+    _tema_citas(monkeypatch, 1000, [(BIB_A, 1100)], {BIB_A: 900})
     out, _f = sw.sweep_citas()
-    assert out[0][1] == [("2004A..1", 1100, 900)]
+    assert out[0][1] == [(BIB_A, 1100, 900)]
 
 
 def test_sweep_citas_calla_si_nadie_cruzo(monkeypatch):
-    _tema_citas(monkeypatch, 1000, [("2004A..1", 1100)], {"2004A..1": 1300})
+    _tema_citas(monkeypatch, 1000, [(BIB_A, 1100)], {BIB_A: 1300})
     assert sw.sweep_citas() == ([], [])
 
 
 def test_sweep_citas_ignora_el_tema_sin_umbral_declarado(monkeypatch):
     """Puerta cerrada por no declarada (D-26): no hay umbral que cruzar, no hay nada que vigilar."""
-    _tema_citas(monkeypatch, None, [("2004A..1", 5)], {"2004A..1": 999999})
+    _tema_citas(monkeypatch, None, [(BIB_A, 5)], {BIB_A: 999999})
     assert sw.sweep_citas() == ([], [])
 
 
 def test_sweep_citas_no_afirma_un_cruce_si_falta_un_lado(monkeypatch):
-    _tema_citas(monkeypatch, 1000, [("2004A..1", None)], {"2004A..1": 5000})
+    _tema_citas(monkeypatch, 1000, [(BIB_A, None)], {BIB_A: 5000})
     assert sw.sweep_citas() == ([], [])
+
+
+def test_698_sweep_citas_consulta_el_bibcode_arxiv(monkeypatch):
+    """#698 — el filtro propio (`not b[:1].isdigit() or "." in b`) tomaba `2019arXiv190107894B`
+    por clave sintética: la puerta 2 no vigilaba esas notas. Decide `cfg.is_ads_bibcode` (#399).
+
+    @inv INV-104"""
+    _tema_citas(monkeypatch, 1000, [("2019arXiv190107894B", 900)], {"2019arXiv190107894B": 1100})
+    out, _f = sw.sweep_citas()
+    assert out == [("ica", [("2019arXiv190107894B", 900, 1100)])]
 
 
 def test_sweep_citas_con_ads_caido_es_fallido_no_limpio(monkeypatch):
     """Mismo contrato que sweep_ground_truth: sin los fallidos, el registro afirma haber mirado."""
-    _tema_citas(monkeypatch, 1000, [("2004A..1", 900)], {}, revienta=True)
+    _tema_citas(monkeypatch, 1000, [(BIB_A, 900)], {}, revienta=True)
     out, fallidos = sw.sweep_citas()
     assert out == [] and fallidos == ["ica"]
 
@@ -452,8 +465,8 @@ def test_sweep_citas_dice_las_claves_off_ADS_que_nadie_consulto(monkeypatch, cap
     cero inventado de D-43, dentro del detector que existe justamente para ver que el mundo se
     movió. No son un fallo (es una propiedad de la clave, no una caída de red), así que se nombran
     aparte de `fallidos`."""
-    _tema_citas(monkeypatch, 1000, [("2006Rasmussen", 900), ("2004A..1", 900)],
-                {"2004A..1": 1100})
+    _tema_citas(monkeypatch, 1000, [("2006Rasmussen", 900), (BIB_A, 900)],
+                {BIB_A: 1100})
     out, fallidos = sw.sweep_citas()
     assert fallidos == [], "una clave no consultable no es una caída de red"
     salida = capsys.readouterr().out

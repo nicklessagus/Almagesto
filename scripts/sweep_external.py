@@ -283,7 +283,7 @@ def sweep_citas() -> tuple[list, list]:
             import query_ads
             notas = {(fm.get("bibcode") or stem): fm
                      for stem, fm, _t in cfg.notes_of_subject(slug)}
-            bibs = [b for b in notas if not str(b)[:1].isdigit() or "." in str(b)]
+            bibs = [b for b in notas if cfg.is_ads_bibcode(b)]           # #698
             # AUD-158 — las claves sintéticas off-ADS (`2006Rasmussen`) NO son consultables en ADS y
             # se salteaban **mudas**: la pasada las contaba como miradas y el registro afirmaba
             # haber vigilado su conteo de citas. Es el cero inventado de D-43 dentro del detector

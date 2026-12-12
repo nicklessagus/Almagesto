@@ -1815,7 +1815,7 @@ def reviewed_quote_entry(refs, cita: str) -> str:
     if not sha:
         return ""
     return (f" · si la página del PDF la confirma, firmala bajo `cita_revisada:` en el frontmatter:"
-            f"  - {{ref: {refs[0]}, cita: {json.dumps(cita, ensure_ascii=False)}, pdf_sha: {sha}, "
+            f"  - {{ref: {refs[0]}, cita: {json.dumps(cita, ensure_ascii=False)}, pdf_sha: {cfg.yaml_scalar(sha, flow=True)}, "
             f"pagina: <pág.>, motivo: <qué dice la hoja>, fecha: {_dt.date.today().isoformat()}}} "
             f"(#516)")
 
@@ -1862,8 +1862,8 @@ def structural_index(datas) -> dict:
             for i in x:
                 _walk_lines(i, bib)
     for data in datas:
-        if isinstance(data, dict) and data.get("bibcode"):
-            _walk_lines(data, str(data["bibcode"]))
+        if isinstance(data, dict) and (bib := extraction_identity(data)):     # #698
+            _walk_lines(data, bib)
     return out
 
 

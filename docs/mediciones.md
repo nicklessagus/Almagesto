@@ -5766,3 +5766,21 @@ campo recuperado discrepa. Son diferencias reales a juzgar (#593), y se firman o
 `contrast --validar` y `proposals`: idénticos. `--sync-mirror` no rellena nada en la Tesis con
 ninguna de las dos versiones (0 de 23 fichas), así que el escritor nuevo no tiene diff que medir ahí.
 Los doce tests rojos (`test_697_*`) murieron por la línea que prueban antes del arreglo.
+
+## #698 — los hallazgos de paso del barrido #692 (v1.415.101)
+
+Copia de la Tesis en `f57b906f`, PDFs del checkout: lint, `lint --cierre` y `contrast --validar` con
+los `scripts/` de 191f684 contra los de v1.415.101. rc iguales (0 · 1 · 0) y **ninguna categoría
+cambia de conteo**; las únicas 8 líneas distintas por reporte son la firma `cita_revisada` para
+pegar, que ahora lleva `pdf_sha: '3610289085'` entrecomillado (`yaml_scalar`). Medido aparte sobre
+la misma copia: 331 notas con `pdf_sha`, ninguna de puros dígitos octales (2 de puros dígitos sin
+cero inicial, que YAML lee como entero pero `str()` devuelve igual); 0 notas con `corrections`; 0
+títulos con `|` en las notas de paper ni en los `ads.json` de `build/` (el ítem `escape_cell` de
+`excluded_table`/`papers_table` no se reproduce y no se tocó); los dos lectores de año del lint
+(`_year_of`, `_year`) coinciden en los 655 `year` de la copia; y `relevance` vale `high` en 653
+notas y `low` en 2, así que las dos definiciones de core de `citation_index` (`!= "low"`) y
+`lens_diff_offline` (`== "high"`) dan la misma población (653): difieren sólo en una nota sin
+`relevance` o con otro valor, que la Tesis no tiene. Lo arreglado no mueve nada en la Tesis porque
+cada defecto necesita su entrada rara (registro ilegible, sha octal, bibcode arXiv en un tema con
+puerta 2, `corrections` a mano, `simbad` ≠ nombre, bibcode con `/`, concepto ≠ slug, par
+descartado con nota conservada, clon bajo una carpeta `stars`): los tests la construyen.
