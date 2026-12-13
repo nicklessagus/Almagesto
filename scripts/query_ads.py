@@ -1148,9 +1148,9 @@ def stamp_classification(rec: dict) -> dict:
     return it. ONE copy for both (#675): they carried these lines byte for byte.
 
     Without these keys the record is not of the shared schema and consumers either crash (they index
-    with brackets) or report false cleans: an empty `core` in `ingest_theme`, and every note born
-    `relevance: low` in `make_notes` — which also drops it from `citation_index.corpus_idents`, i.e.
-    from gate 1 these backends exist to feed. `classify_record` is the ONLY lens. `puertas` is
+    with brackets) or report false cleans: an empty `core` in `ingest_theme`, and no note at all from
+    `make_notes` — which also drops it from `citation_index.corpus_idents`, i.e. from gate 1 these
+    backends exist to feed. `classify_record` is the ONLY lens. `puertas` is
     ALWAYS declared (empty list = none, #126/#179), and `sin_abstract` says the paper was judged on
     title + keywords alone (#86), same schema as `to_record`; `tests/test_backends_schema.py` pins it."""
     facets, relevant = classify_record(rec)

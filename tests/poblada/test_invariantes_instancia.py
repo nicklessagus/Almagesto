@@ -215,12 +215,11 @@ def test_todo_paper_en_papers_lleva_tag_paper(instancia_real):
 
 
 def test_vocabularios_cerrados_en_todo_el_corpus(instancia_real):
-    """Barrido directo (no vía lint) de los vocabularios cerrados del frontmatter: `relevance` y
-    `confidence` (high/medium/low), `status` de planeta (siempre `confirmed`: es lo único que
+    """Barrido directo (no vía lint) de los vocabularios cerrados del frontmatter: `confidence`
+    (high/medium/low), `status` de planeta (siempre `confirmed`: es lo único que
     `fetch_ground_truth.py` escribe) y `source` de las posiciones de una disputa. Un vocabulario
     que ya tiene definición en `scripts/` se IMPORTA, no se re-tipea (#668): la copia propia de
     `DISPUTE_SOURCES` quedó en `{ground_truth}` cuando D-2 sumó `nea`/`simbad`."""
-    RELEVANCES = {"high", "medium", "low"}
     CONFIDENCES = {"high", "medium", "low"}
     STATUSES = {"confirmed"}
     DISPUTE_SOURCES = lint.DISPUTE_SOURCES
@@ -228,9 +227,6 @@ def test_vocabularios_cerrados_en_todo_el_corpus(instancia_real):
     malos = []
     for p in cfg.note_paths(cfg.PAPERS):
         fm = cfg.split_fm(p.read_text(encoding="utf-8"))
-        rel = fm.get("relevance")
-        if rel is not None and str(rel) not in RELEVANCES:
-            malos.append((p.stem, "relevance", rel))
         conf = fm.get("confidence")
         if conf is not None and str(conf) not in CONFIDENCES:
             malos.append((p.stem, "confidence", conf))
@@ -273,7 +269,7 @@ def test_campos_obligatorios_100_por_ciento_por_tipo(instancia_real):
     afuera. Estos son la identidad mínima sin la cual la nota no es ni siquiera direccionable:
 
     - `papers/`: bibcode, title, first_author, n_authors, year, arxiv_id, doi, bibstem, stars,
-      facets, methods, relevance, citation_count, pdf, tags.
+      facets, methods, citation_count, pdf, tags.
     - `stars/`: name, slug, aliases, simbad_id, spectral_type, teff_K, dist_pc, P_rot_days,
       activity_indicators_expected, planets, data_local, methods_applied, tags.
     - `concepts/` (incluye `hypotheses/`): name, aliases, tags.
@@ -284,7 +280,7 @@ def test_campos_obligatorios_100_por_ciento_por_tipo(instancia_real):
     # `facets` NO va acá: lo aísla `test_papers_declaran_facets_no_topics`, porque en una
     # instancia pre-R-5 el campo se llama `topics` y mezclarlo taparía los otros catorce.
     PAPER_FIELDS = ("bibcode", "title", "first_author", "n_authors", "year", "arxiv_id", "doi",
-                    "bibstem", "stars", "methods", "relevance", "citation_count", "pdf",
+                    "bibstem", "stars", "methods", "citation_count", "pdf",
                     "tags")
     STAR_FIELDS = ("name", "slug", "aliases", "simbad_id", "spectral_type", "teff_K", "dist_pc",
                   "P_rot_days", "activity_indicators_expected", "planets", "data_local",

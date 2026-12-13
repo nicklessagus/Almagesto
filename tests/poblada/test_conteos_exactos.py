@@ -409,7 +409,7 @@ _RUIDO_DELIBERADO = {
                   "mano lo probaría contra sí mismo (red #3) y sus `[[bibcode]]` contarían además "
                   "como citas nuevas, moviendo `unverifiable`",
     "incomplete": "los campos incompletos son la FORMA del corpus (papers sin extraer, estrellas "
-                  "sin P_rot documentado): es lo que hace realista la distribución de relevancia",
+                  "sin P_rot documentado): es lo que hace realista el corpus",
     "dangling_methods": "el generador puebla `methods` en las notas de paper y NO crea la nota de "
                         "`concepts/methods/` correspondiente — que es exactamente lo que pasa en "
                         "una bóveda real (`methods` lo puebla la extracción de `ingest-star`, las "

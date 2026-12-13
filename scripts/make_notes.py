@@ -690,7 +690,7 @@ INDEX_DATAVIEW = {
     "## Conceptos (por área)": '```dataview\nTABLE status, confidence\nFROM "wiki/concepts"\n'
                                'SORT file.folder ASC, file.name ASC\n```',
     "## Papers": '```dataview\nTABLE WITHOUT ID file.link AS "Paper", year AS "Año", '
-                 'relevance AS "Rel."\nFROM "wiki/papers"\nSORT citation_count DESC\nLIMIT 50\n```',
+                 'citation_count AS "Citas"\nFROM "wiki/papers"\nSORT citation_count DESC\nLIMIT 50\n```',
 }
 
 
@@ -727,9 +727,8 @@ def index_tables(fms: dict | None = None) -> dict:
         concepts.append((f.parent.name, f.stem, fm.get("status"), fm.get("confidence")))
     for f in cfg.note_paths(cfg.PAPERS):
         fm = _fm(f, fms)
-        papers.append((f.stem, fm.get("year"), fm.get("relevance"),
-                       fm.get("citation_count") or 0))
-    papers.sort(key=lambda r: (-(r[3] or 0), r[0]))
+        papers.append((f.stem, fm.get("year"), fm.get("citation_count") or 0))
+    papers.sort(key=lambda r: (-(r[2] or 0), r[0]))
     return {"## Estrellas": _index_stars(stars),
             "## Conceptos (por área)": _index_concepts(concepts),
             "## Papers": _index_papers(papers)}
@@ -763,8 +762,8 @@ def _index_papers(rows: list) -> str:
         return "_(sin papers todavía)_"
     top = rows[:INDEX_PAPERS_TOP]
     out = [f"_{len(rows)} nota(s) de paper; se listan las {len(top)} más citadas._", "",
-           "| Paper | Año | Rel. | Citas |", "|---|---|---|---|"]
-    out += [f"| [[{n}]] | {_celda_idx(y)} | {_celda_idx(r)} | {c} |" for n, y, r, c in top]
+           "| Paper | Año | Citas |", "|---|---|---|"]
+    out += [f"| [[{n}]] | {_celda_idx(y)} | {c} |" for n, y, c in top]
     return "\n".join(out)
 
 
@@ -1773,9 +1772,9 @@ METODOS_HEADER = "## Métodos aplicados a esta estrella"
 INDICADORES_HEADER = "## Indicadores de actividad esperados"   # #250
 CONCEPT_ROLLUP_HEADER = "## Papers que tocan este tema (auto)"
 
-# Los nueve estados posibles de un paper del universo de un sujeto. El embudo son cuatro
-# (`fuera del filtro` → `sin extraer` → `extraído, no sintetizado` → `sintetizado`); los otros
-# cinco son escalones declarados o curación al lado de uno de ellos.
+# Los ocho estados posibles de un paper del universo de un sujeto. El embudo son tres
+# (`sin extraer` → `extraído, no sintetizado` → `sintetizado`; el no-core no deja nota, #629/#699);
+# los otros cinco son escalones declarados o curación al lado de uno de ellos.
 ESTADO_SINTETIZADO = "sintetizado"
 #: #574 · cited in the subject's prose but never READ through its lens (no dated
 #: `vistas[].sujeto` for it): the claims those blocks carry have no witness in the chain for this
@@ -1797,9 +1796,7 @@ ESTADO_NO_SINTETIZADO = "no sintetizado (declarado)"
 #: (`cola_tema`). Es deuda, pero con dueño y fecha: no se confunde con el `extraído, no sintetizado`
 #: que nadie decidió.
 ESTADO_COLA = "en cola del tema (declarado)"
-ESTADO_FUERA = "fuera del filtro"
-# #116: el paper que el USUARIO sacó del sujeto con `--drop-core`. Distinto de `fuera del filtro`
-# (que lo decidió la lente) y sobre todo de `sin extraer` (que se lee como «todavía no llegamos»,
+# #116: el paper que el USUARIO sacó del sujeto con `--drop-core`. Distinto sobre todo de `sin extraer` (que se lee como «todavía no llegamos»,
 # el estado OPUESTO al real). #112 promete que el excluido «queda VISIBLE» y esa visibilidad vivía
 # sólo en `build/` y el registro — no en la ficha, que es el artefacto que viaja.
 ESTADO_DROPEADO = "excluido a mano"
@@ -1873,8 +1870,6 @@ def _estado_paper(stem: str, fm: dict, cuerpo: str, dropeados: set, sujetos: set
     that drift, and the whole point of the column is that the reader can compare rows."""
     if stem in dropeados:
         return ESTADO_DROPEADO
-    if (fm.get("relevance") or "").lower() == "low":
-        return ESTADO_FUERA
     # #574 — the CITATION goes first: a pair hatch (`no_vista`, `no_sintetizado`) is a claim about
     # this subject's note, and the note citing the paper is the fact. With the hatch first a ficha
     # synthesising a paper in whole blocks published it as «sin vista (declarado)» and the header
@@ -1900,14 +1895,14 @@ def _estado_paper(stem: str, fm: dict, cuerpo: str, dropeados: set, sujetos: set
 
 
 def papers_universe(slug: str, kind: str, fms: dict | None = None) -> list:
-    """El universo de papers del sujeto.  @inv INV-81, por paper: `{stem, year, relevance, origen, via, estado}`.
+    """El universo de papers del sujeto.  @inv INV-81, por paper: `{stem, year, origen, via, estado}`.
 
     `estado` mide **cuán lejos llegó ese paper en el embudo**, que es la pregunta que la ficha no
-    podía responder: `fuera del filtro` (no-core) → `sin extraer` → `extraído, no sintetizado`
+    podía responder: `sin extraer` → `extraído, no sintetizado`
     (`methods` poblado pero su bibcode no aparece citado en ESTA ficha) → `sintetizado`. Al lado,
     los escalones declarados y la curación: `sintetizado sin vista del sujeto` (#574), `sin vista
     (declarado)` (#268), `no sintetizado (declarado)` (#553), `en cola del tema (declarado)` (#558)
-    y `excluido a mano` (#116) — nueve en total (`ESTADO_*`).
+    y `excluido a mano` (#116) — ocho en total (`ESTADO_*`).
 
     `origen` es `manual` si el paper está en `extra_core` (el juicio del usuario pisa a la lente,
     #68) y `lente` si no; `via` trae el valor declarado en la config (D-58)."""
@@ -1935,7 +1930,7 @@ def papers_universe(slug: str, kind: str, fms: dict | None = None) -> list:
         # extraer` te sirve hay que abrir la nota, una por una (25 en un caso real). Es la puerta de
         # entrada a los papers que están en el corpus buscable y todavía no en la síntesis.
         filas.append({"stem": stem, "title": " ".join(str(fm.get("title") or "").split()),
-                      "year": fm.get("year") or "", "relevance": fm.get("relevance") or "",
+                      "year": fm.get("year") or "",
                       "origen": "manual-drop" if stem in dropeados else ("manual" if stem in via_de else "lente"),
                       "via": via_de.get(stem, ""), "estado": estado})
     return sorted(filas, key=lambda r: r["stem"])
@@ -1994,15 +1989,15 @@ def papers_table(rows: list) -> str:
     if not rows:
         out += ["_(ninguna nota de paper declara este sujeto todavía.)_", ""]
         return "\n".join(out)
-    out += ["| Bibcode | Título | Año | Relevancia | Origen | Estado |",
-            "|---|---|---|---|---|---|"]
+    out += ["| Bibcode | Título | Año | Origen | Estado |",
+            "|---|---|---|---|---|"]
     for r in rows:
         origen = r["origen"] + (f" ({r['via']})" if r["via"] else "")
         # el título se trunca y se escapa DESPUÉS: un `|` en el título parte la fila y corre todas
         # las columnas de la derecha, que es el mismo defecto que INV-99 arregló en el bloque de
         # verificación.
         titulo = _titulo_corto(r.get("title"), 80).replace("|", "\\|")
-        out.append(f"| [[{r['stem']}]] | {titulo} | {r['year']} | {r['relevance']} | {origen} "
+        out.append(f"| [[{r['stem']}]] | {titulo} | {r['year']} | {origen} "
                    f"| {r['estado']} |")
     out.append("")
     return "\n".join(out)
@@ -3477,7 +3472,6 @@ def write_paper_notes(slug: str, force: bool, theme: bool = False) -> None:
             # add-only **sin leer nada**, así que siguen siendo RECLAMOS. Si el retro-link
             # declarara vistas, volvemos al problema que el campo vino a cerrar.
             "vistas": [{"sujeto": sujeto, "tipo": "theme" if theme else "star"}],
-            "relevance": "high" if r.get("relevant") else "low",
             "citation_count": r.get("citation_count", 0),
             "pdf": pdf_rel,
             "fulltext": txt_rel,           # el artefacto BARATO del contrato: leer/grep esto, no el PDF
@@ -3654,7 +3648,6 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
         "methods": [],                       # poblar con extracción LLM
         "thesis_links": [concept] if concept else [],   # pre-sembrado al concept
         "role": [],                          # fundacional | aplicacion | arbitro (#73) — extracción
-        "relevance": "high",
         # `null`, NO 0 (#106). Off-ADS no hay catálogo que dé el conteo, así que el valor honesto es
         # «no lo sé». Un 0 afirma «no lo cita nadie» sobre un dato que nadie miró. No es cosmético: la **puerta 2** de
         # D-26 admite core por este número y su detector (INV-104) lo compara contra el umbral, así

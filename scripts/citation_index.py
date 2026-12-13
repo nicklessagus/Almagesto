@@ -49,15 +49,12 @@ def _out_path(out: Path | None) -> Path:
 def corpus_idents() -> list[dict]:
     """Los papers **core** de la bóveda, con sus llaves de consulta.
 
-    `relevance: low` no entra: la puerta 1 pregunta cuántos papers **core** citan la obra, y un
-    no-core no vota. El paper **sin clave** tampoco entra al conteo — se reporta aparte, porque
+    Toda nota de paper es core (el no-core no deja nota, #629/#699). El paper **sin clave** tampoco entra al conteo — se reporta aparte, porque
     saltearlo en silencio bajaría el denominador de la cobertura sin que nadie lo vea."""
     out = []
     for f in cfg.note_paths(cfg.PAPERS):
         fm = cfg.split_fm(f.read_text(encoding="utf-8"))
         if not isinstance(fm, dict) or "paper" not in (fm.get("tags") or []):
-            continue
-        if (fm.get("relevance") or "").lower() == "low":
             continue
         out.append({"stem": f.stem, "bibcode": fm.get("bibcode"),
                     "doi": fm.get("doi"), "arxiv_id": fm.get("arxiv_id")})

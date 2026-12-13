@@ -2883,13 +2883,12 @@ def check_lens_desync(slug: str) -> list:
                            f"evaluar: {porque} → "
                            f"`python scripts/query_ads.py {slug} --dry-run` con build/ presente"))
             else:
-                entran, salen, sin_nota = cfg.lens_diff_offline(slug)
+                salen, sin_nota = cfg.lens_diff_offline(slug)
                 techo = (f"; {len(sin_nota)} paper(s) del universo sin nota → no evaluables "
                          f"offline" if sin_nota else "")
                 lente_desync.append(
                     (slug, f"la lente cambió desde la última corrida ({detalle}) → "
-                           f"+{len(entran)} entrarían" + (f" ({_muestra(entran)})" if entran else "")
-                           + f" / −{len(salen)} saldrían" + (f" ({_muestra(salen)})" if salen else "")
+                           f"−{len(salen)} saldrían" + (f" ({_muestra(salen)})" if salen else "")
                            + techo + "; re-corré la cadena del sujeto para re-clasificar"))
     return lente_desync
 
@@ -5296,7 +5295,7 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
     return version_publicada, pending_srcs, vocabulario_cerrado, preprint_aceptado
 
 
-def check_paper_role(stem: str, fm: dict, relevancia: str, thesis_refs: dict, method_refs: dict) -> tuple:
+def check_paper_role(stem: str, fm: dict, thesis_refs: dict, method_refs: dict) -> tuple:
     """`(vocabulario_cerrado, incomplete)` — `role`, the closed vocabulary that makes «contrast two papers»
     defined at all (#73).
 
@@ -5318,9 +5317,7 @@ def check_paper_role(stem: str, fm: dict, relevancia: str, thesis_refs: dict, me
             vocabulario_cerrado.append((stem, f"[role · papers] `role: {r}` no está en el vocabulario "
                                     f"({'/'.join(ROLES)}) → typo: el rol queda mudo para el "
                                     f"contraste cross-paper"))
-    # Mismo recorte que el de #75 tres líneas arriba: a una nota no-core (las que dejó el viejo
-    # `--all`, #629) no se le pide rol, igual que no se le pide que aterrice en una síntesis.
-    if fm.get("methods") and not roles and relevancia != "low":
+    if fm.get("methods") and not roles:
         incomplete.append((stem, "paper extraído sin `role` (fundacional/aplicacion/arbitro) "
                                  "→ sin rol, contrastarlo contra otro no está definido"))
     for tl in fm.get("thesis_links") or []:
@@ -5391,7 +5388,7 @@ def check_paper_pdf_link(stem: str, fm: dict, text: str, pdf_on_disk: dict, head
     return fm_broken, pdf_issues
 
 
-def check_paper_coverage(stem: str, fm: dict, relevancia: str, pdf_on_disk: dict, fulltext: dict, sin_extraer_por_sujeto: dict, extracted: list) -> tuple:
+def check_paper_coverage(stem: str, fm: dict, pdf_on_disk: dict, fulltext: dict, sin_extraer_por_sujeto: dict, extracted: list) -> tuple:
     """`(incomplete, no_vista, nv_error)` — cuán lejos llegó este paper en la cadena (#90/#268).
 
     Extracted from the paper sub-block of `lint.collect` by #396; the block computes and the caller
@@ -5426,7 +5423,7 @@ def check_paper_coverage(stem: str, fm: dict, relevancia: str, pdf_on_disk: dict
                    if not mn._no_vista_declarada(fm, stem, {str(sujeto)})]
     # #574 — «sin extraer» is `cfg.note_has_reading`, the roll-up's rule: a dated view with
     # `methods: []` is a reading, and the category repeated the roll-up's false «sin extraer».
-    if relevancia == "high" and not cfg.note_has_reading(fm) and (_pendientes or not no_vista):
+    if not cfg.note_has_reading(fm) and (_pendientes or not no_vista):
         # #90: dos situaciones OPUESTAS salían con el mismo mensaje — «bajado y nadie lo
         # leyó» (trabajo del agente) y «nunca se pudo bajar» (trabajo del usuario: conseguir
         # la fuente). Son colas distintas con dueños distintos, así que mezclarlas hace
@@ -5467,7 +5464,7 @@ def check_paper_coverage(stem: str, fm: dict, relevancia: str, pdf_on_disk: dict
     # que alguien gastó en él el paso más caro de la cadena; si su contenido nunca llegó a
     # una ficha ni a un concepto, la extracción se perdió. Se recolecta acá y se resuelve
     # después del barrido, cuando ya se sabe qué citó cada nota de entidad.
-    if cfg.note_has_reading(fm) and relevancia != "low":
+    if cfg.note_has_reading(fm):
         # centinela: `no_sintetizado: ""` / `null` / `false` / `0` son marca PRESENTE pero
         # sin motivo — con `.get(campo)` a secas colapsaban con "no hay marca" y el lint
         # respondía "poné `no_sintetizado`" sobre una nota que ya lo tenía puesto.
@@ -7048,13 +7045,10 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
     add("pending_srcs", _p2)
     add("vocabulario_cerrado", _p3)
     add("preprint_aceptado", _p4)                                  # #512, aparte (AUD-207)
-    # el tooling escribe siempre `high`/`low`; el `.lower()` cubre la edición a mano,
-    # donde un `Low` entraba a la población que el recorte quería dejar afuera.
-    relevancia = str(fm.get("relevance") or "").strip().lower()
     # Cuán lejos llegó el paper; `no_vista` y su error viajan al bloque de vistas, que es el que
     # reporta la forma inválida.
     _cv, _no_vista, _nv_error = check_paper_coverage(
-        stem, fm, relevancia, sweep.pdf_on_disk, sweep.fulltext, sweep.sin_extraer_por_sujeto,
+        stem, fm, sweep.pdf_on_disk, sweep.fulltext, sweep.sin_extraer_por_sujeto,
         sweep.extracted)
     add("incomplete", _cv)
     for key, items in zip(("fm_broken", "vistas_vs_cuerpo",
@@ -7067,7 +7061,7 @@ def check_paper_note(stem: str, f: str, fm: dict, text: str, body_full: str, swe
                                             sweep.theme_index, sweep.themes_by_subject)):
         add(key, items)
     # El `role` (#73); los dos `*_refs` son índices.
-    _rl1, _rl2 = check_paper_role(stem, fm, relevancia, sweep.thesis_refs, sweep.method_refs)
+    _rl1, _rl2 = check_paper_role(stem, fm, sweep.thesis_refs, sweep.method_refs)
     add("vocabulario_cerrado", _rl1)
     add("incomplete", _rl2)
     # PDF ↔ disco (higiene; WARN): el campo `pdf` debe reflejar el PDF real bajado.

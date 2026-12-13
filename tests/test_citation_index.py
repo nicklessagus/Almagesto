@@ -17,8 +17,8 @@ import lib_config as cfg
 from conftest import mk_note
 
 
-def paper(stem, doi=None, arxiv=None, relevance="high", **extra):
-    fm = {"tags": ["paper"], "bibcode": stem, "title": stem, "relevance": relevance,
+def paper(stem, doi=None, arxiv=None, **extra):
+    fm = {"tags": ["paper"], "bibcode": stem, "title": stem,
           "doi": doi, "arxiv_id": arxiv, **extra}
     mk_note(cfg.PAPERS, stem, fm)
 
@@ -60,13 +60,6 @@ def test_indice_invertido_es_exacto(toy_vault, tmp_path):
     assert ci.cited_by_corpus("no-citada-por-nadie", idx) == []
 
 
-def test_solo_los_core_entran(toy_vault, tmp_path):
-    """La puerta 1 pregunta «cuántos papers CORE lo citan». Un `relevance: low` no vota."""
-    paper("2020Core", doi="10.1/core")
-    paper("2020Low", doi="10.1/low", relevance="low")
-    ads, oa = fetchers(oa_map={"10.1/core": ["W1"], "10.1/low": ["W1"]})
-    idx = ci.load(ci.build(tmp_path / "ci.json", fetch_ads=ads, fetch_oa=oa))
-    assert ci.cited_by_corpus("W1", idx) == ["2020Core"]
 
 
 def test_las_dos_fuentes_se_unen_por_paper(toy_vault, tmp_path):
@@ -98,7 +91,7 @@ def test_paper_sin_clave_se_cuenta_aparte(toy_vault, tmp_path):
     """Medido contra la API real: `openalex.to_record` devuelve `bibcode: None` para una obra sin
     autor listado (1 de 60). No se saltea en silencio: se cuenta y se nombra."""
     paper("2020A", doi="10.1/a")
-    mk_note(cfg.PAPERS, "sin_clave", {"tags": ["paper"], "bibcode": None, "relevance": "high"})
+    mk_note(cfg.PAPERS, "sin_clave", {"tags": ["paper"], "bibcode": None})
     ads, oa = fetchers(oa_map={"10.1/a": ["W1"]})
     idx = ci.load(ci.build(tmp_path / "ci.json", fetch_ads=ads, fetch_oa=oa))
     assert idx["cobertura"]["sin_clave"] == ["sin_clave"]

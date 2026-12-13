@@ -165,11 +165,11 @@
 
 ## `methods` sin página destino: el roll-up no puede linkearlo (backlog) (5)
 > sobre 29 notas de entidad (fichas, conceptos, queries)
-- metodo-sintetico-1 → usado en 5 paper(s): 1996Alm00010A, 1997Alm00015A, 2007Alm00020A … → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
-- metodo-sintetico-2 → usado en 3 paper(s): 2002Alm00051A, 2003Alm00046A, 2019Alm00056A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
-- metodo-sintetico-3 → usado en 3 paper(s): 1996Alm00057A, 2002Alm00017A, 2009Alm00022A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
-- metodo-sintetico-4 → usado en 4 paper(s): 2019Alm00013A, 2022Alm00018A, 2023Alm00003A … → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
-- metodo-sintetico-5 → usado en 1 paper(s): 2004Alm00014A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
+- metodo-sintetico-1 → usado en 3 paper(s): 1996Alm00010A, 2016Alm00030A, 2021Alm00000A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
+- metodo-sintetico-2 → usado en 5 paper(s): 2000Alm00026A, 2003Alm00021A, 2003Alm00046A … → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
+- metodo-sintetico-3 → usado en 2 paper(s): 1996Alm00057A, 2009Alm00022A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
+- metodo-sintetico-4 → usado en 2 paper(s): 2015Alm00023A, 2022Alm00018A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
+- metodo-sintetico-5 → usado en 4 paper(s): 1998Alm00019A, 2000Alm00039A, 2004Alm00014A … → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
 
 ## 🌡 Indicador de actividad esperado sin nota de concepto: la ficha lo nombra y el lector no puede llegar (#250, backlog) (0)
 > sobre 29 notas de entidad (fichas, conceptos, queries)
@@ -345,12 +345,12 @@
 
 ## Citas no verificables en ficha/query/concepto/hipótesis (sin fulltext) (6)
 > sobre 29 notas de entidad (fichas, conceptos, queries)
-- concepto-activity-005 → cita 1997Alm00015A sin fulltext (no chequeable claim↔fuente)
-- concepto-activity-013 → cita 2002Alm00051A sin fulltext (no chequeable claim↔fuente)
+- concepto-activity-001 → cita 2013Alm00006A sin fulltext (no chequeable claim↔fuente)
+- concepto-activity-005 → cita 1998Alm00019A sin fulltext (no chequeable claim↔fuente)
 - concepto-indicators-000 → cita 2021Alm00000A sin fulltext (no chequeable claim↔fuente)
-- concepto-indicators-004 → cita 2004Alm00014A sin fulltext (no chequeable claim↔fuente)
+- concepto-indicators-012 → cita 2003Alm00046A sin fulltext (no chequeable claim↔fuente)
+- concepto-methods-002 → cita 1996Alm00010A sin fulltext (no chequeable claim↔fuente)
 - query-000 → cita 2021Alm00000A sin fulltext (no chequeable claim↔fuente)
-- query-001 → cita 2015Alm00001A sin fulltext (no chequeable claim↔fuente)
 
 ## Sin verificar: nota con citas y sin bloque verify-citations (backlog: pasada periódica; con `--cierre` bloquea) (16)
 > sobre 86 notas que deben verificación (fichas, conceptos, queries y papers)
@@ -503,23 +503,21 @@
 - 2001Alm00029A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2002Alm00012A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2002Alm00017A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
-- 2002Alm00017A → lo reclama **concepto-methods-006** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2002Alm00042A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2002Alm00051A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2002Alm00058A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2003Alm00021A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2003Alm00021A → lo reclama **concepto-methods-006** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2003Alm00031A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2003Alm00046A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2003Alm00046A → lo reclama **concepto-indicators-012** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2004Alm00014A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
-- 2004Alm00014A → lo reclama **concepto-indicators-004** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2005Alm00053A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2006Alm00005A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2006Alm00025A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2006Alm00027A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2006Alm00028A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2007Alm00020A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
-- 2007Alm00020A → lo reclama **concepto-indicators-008** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2007Alm00045A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2009Alm00022A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2009Alm00044A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
@@ -530,11 +528,13 @@
 - 2014Alm00037A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2015Alm00001A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2015Alm00023A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2015Alm00023A → lo reclama **concepto-indicators-008** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2015Alm00035A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2015Alm00038A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2015Alm00048A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2016Alm00011A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2016Alm00030A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2016Alm00030A → lo reclama **concepto-methods-010** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2016Alm00034A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2016Alm00052A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2017Alm00008A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
@@ -554,9 +554,9 @@
 - 2022Alm00004A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2022Alm00016A → lo reclama **Estrella Poblada 01** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2022Alm00018A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
+- 2022Alm00018A → lo reclama **concepto-indicators-004** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2023Alm00003A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2024Alm00033A → lo reclama **Estrella Poblada 00** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
-- 2024Alm00033A → lo reclama **concepto-methods-010** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 - 2024Alm00047A → lo reclama **Estrella Poblada 02** y nadie lo leyó desde ahí → hacer la vista, o declararla con `no_vista` y su motivo
 
 ## Vista declarada y sin `fecha`: el stub la sembró y nadie leyó desde ahí (backlog) (0)
@@ -649,39 +649,57 @@
 ## Nota sin campos del schema de su tipo (INV-63: el campo ausente no se lee igual que el vacío) (0)
 > sobre 89 notas de `vault/wiki/`
 
-## Campos incompletos (33)
+## Campos incompletos (51)
 > ⚠ población no declarada
 - 1996Alm00057A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
-- 1997Alm00015A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
+- 1997Alm00009A → paper relevante sin methods (sin extraer)
+- 1997Alm00015A → paper relevante sin methods (sin extraer)
 - 1997Alm00036A → paper relevante sin methods (sin extraer)
-- 2000Alm00026A → paper relevante sin methods (sin extraer)
-- 2000Alm00039A → paper relevante sin methods (sin extraer)
+- 2000Alm00043A → paper relevante sin methods (sin extraer)
+- 2001Alm00007A → paper relevante sin methods (sin extraer)
+- 2001Alm00029A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
 - 2002Alm00012A → paper relevante sin methods (sin extraer)
-- 2002Alm00017A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
+- 2002Alm00017A → paper relevante sin methods (sin extraer)
+- 2002Alm00042A → paper relevante sin methods (sin extraer)
+- 2002Alm00051A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
 - 2002Alm00058A → paper relevante sin methods (sin extraer)
-- 2003Alm00021A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
+- 2003Alm00021A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
+- 2003Alm00031A → paper relevante sin methods (sin extraer)
 - 2003Alm00046A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
-- 2004Alm00014A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
+- 2005Alm00053A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
+- 2006Alm00005A → paper relevante sin methods (sin extraer)
+- 2006Alm00025A → paper relevante sin methods (sin extraer)
 - 2006Alm00027A → paper relevante sin methods (sin extraer)
 - 2006Alm00028A → paper relevante sin methods (sin extraer)
+- 2007Alm00020A → paper relevante sin methods (sin extraer)
+- 2007Alm00045A → paper relevante sin methods (sin extraer)
 - 2009Alm00044A → paper relevante sin methods (sin extraer)
 - 2012Alm00040A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
-- 2013Alm00006A → paper relevante sin methods (sin extraer)
+- 2012Alm00050A → paper relevante sin methods (sin extraer)
 - 2014Alm00002A → paper relevante sin methods (sin extraer)
-- 2014Alm00037A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
-- 2015Alm00001A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
-- 2015Alm00023A → paper relevante sin methods (sin extraer)
-- 2016Alm00011A → paper relevante sin methods (sin extraer)
-- 2016Alm00030A → paper relevante sin methods (sin extraer)
+- 2014Alm00037A → paper relevante sin methods (sin extraer)
+- 2015Alm00001A → paper relevante sin methods (sin extraer)
+- 2015Alm00023A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
+- 2015Alm00035A → paper relevante sin methods (sin extraer)
+- 2015Alm00038A → paper relevante sin methods (sin extraer)
+- 2015Alm00048A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
+- 2016Alm00011A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
+- 2016Alm00034A → paper relevante sin methods (sin extraer)
 - 2016Alm00052A → paper relevante sin methods (sin extraer)
 - 2017Alm00008A → paper relevante sin methods (sin extraer)
-- 2017Alm00049A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
+- 2017Alm00032A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
+- 2017Alm00049A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
 - 2018Alm00041A → paper relevante sin methods (sin extraer)
-- 2019Alm00013A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
+- 2019Alm00013A → paper relevante sin methods (sin extraer)
+- 2019Alm00055A → paper relevante sin methods (sin extraer)
+- 2021Alm00024A → paper relevante sin methods (sin extraer)
 - 2021Alm00054A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
 - 2021Alm00059A → paper relevante sin methods (sin extraer)
-- 2022Alm00018A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
-- 2024Alm00033A → paper extraído sin `role` (fundacional/aplicacion/arbitro) → sin rol, contrastarlo contra otro no está definido
+- 2022Alm00004A → paper relevante sin methods (sin extraer)
+- 2022Alm00016A → paper relevante **sin fuente en disco** (ni `.txt` ni PDF): no es que falte leerlo, es que nunca se consiguió → conseguir el PDF, o declararlo con `pending`/`pending_motivo` para derivarlo
+- 2023Alm00003A → paper relevante sin methods (sin extraer)
+- 2024Alm00033A → paper relevante sin methods (sin extraer)
+- 2024Alm00047A → paper relevante sin methods (sin extraer)
 - star01 → sin P_rot: NEA no lo trae y el cuerpo no documenta uno citado → buscarlo en la literatura y dejarlo en la prosa con su `[[bibcode]]` (el frontmatter NO se rellena)
 - star02 → sin P_rot: NEA no lo trae y el cuerpo no documenta uno citado → buscarlo en la literatura y dejarlo en la prosa con su `[[bibcode]]` (el frontmatter NO se rellena)
 

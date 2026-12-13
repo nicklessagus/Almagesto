@@ -931,11 +931,11 @@ def test_lens_diff_offline_no_saca_del_core_un_extra_core(toy_vault, monkeypatch
     for stem in ("2020Curado", "2020Comun"):
         (cfg.PAPERS / f"{stem}.md").write_text(
             f"---\nbibcode: {stem}\ntitle: nada que ver\nstars: [Estrella Test]\n"
-            f"keywords: []\nrelevance: high\ntags: [paper]\n---\n## Abstract\nasteroseismology\n",
+            f"keywords: []\ntags: [paper]\n---\n## Abstract\nasteroseismology\n",
             encoding="utf-8")
-    entran, salen, sin_nota = cfg.lens_diff_offline("test_star")
+    salen, sin_nota = cfg.lens_diff_offline("test_star")
     assert salen == ["2020Comun"], f"el curado no sale; {salen}"
-    assert entran == [] and sin_nota == []
+    assert sin_nota == []
 
 
 def test_lens_diff_offline_declara_los_papers_sin_nota(toy_vault):
@@ -945,8 +945,8 @@ def test_lens_diff_offline_declara_los_papers_sin_nota(toy_vault):
         {"fecha": "2026-01-01", "bibcodes": ["2020ConNota", "2020SinNota"], "lente": {}}]})
     (cfg.PAPERS / "2020ConNota.md").write_text(
         "---\nbibcode: 2020ConNota\ntitle: activity\nstars: [Estrella Test]\nkeywords: []\n"
-        "relevance: high\ntags: [paper]\n---\n## Abstract\nstarspot activity\n", encoding="utf-8")
-    entran, salen, sin_nota = cfg.lens_diff_offline("test_star")
+        "tags: [paper]\n---\n## Abstract\nstarspot activity\n", encoding="utf-8")
+    salen, sin_nota = cfg.lens_diff_offline("test_star")
     assert sin_nota == ["2020SinNota"]
 
 
@@ -1678,9 +1678,9 @@ def test_lens_diff_offline_respeta_el_extra_core_de_un_TEMA(toy_vault, monkeypat
                                          "extra_core": [{"bibcode": "1994Comon", "via": "usuario",
                                                          "fecha": "2026-08-28", "motivo": "canon"}]}})
     mk_note(cfg.PAPERS, "1994Comon", {"bibcode": "1994Comon", "tags": ["paper"],
-                                      "relevance": "high", "thesis_links": ["ICA"],
+                                      "thesis_links": ["ICA"],
                                       "title": "nada que la lente matchee"}, "cuerpo\n")
-    entran, salen, _sin = cfg.lens_diff_offline("ica")
+    salen, _sin = cfg.lens_diff_offline("ica")
     assert salen == [], "el `extra_core` de un tema es core por decisión del usuario"
 
 
@@ -3442,18 +3442,16 @@ def test_lens_diff_offline_de_un_TEMA_usa_su_facet_y_su_puerta_2(toy_vault, monk
     write_yaml(cfg.THEMES_YAML, {"ica": {"slug": "ica", "concept": "ICA",
                                          "facet": "independent component",
                                          "fundacional_min_citas": 2000}})
-    def _nota(stem, titulo, citas, relevance="high"):
-        mk_note(cfg.PAPERS, stem, {"bibcode": stem, "tags": ["paper"], "relevance": relevance,
+    def _nota(stem, titulo, citas):
+        mk_note(cfg.PAPERS, stem, {"bibcode": stem, "tags": ["paper"],
                                    "thesis_links": ["ICA"], "title": titulo,
                                    "citation_count": citas}, "# t\n\n## Abstract\nx\n")
     _nota("1994Comon", "Independent component analysis, a new concept?", 30000)   # canon: puerta 2
     _nota("2020Astro", "Independent component analysis of radial velocity", 3)    # puerta 3
     _nota("2019Pocas", "Independent component analysis of EEG", 12)               # ninguna puerta
     _nota("2018Ajeno", "Radial velocity survey", 500)                              # sin la faceta
-    _nota("2021Entra", "Independent component analysis of radial velocity jitter", 1, relevance="low")
-    entran, salen, _sin = cfg.lens_diff_offline("ica")
+    salen, _sin = cfg.lens_diff_offline("ica")
     assert salen == ["2018Ajeno", "2019Pocas"], "el canon y la aplicación astro NO salen"
-    assert entran == ["2021Entra"]
 
 
 def test_curated_bibcodes_lee_el_extra_core_de_estrella_y_de_tema(toy_vault):

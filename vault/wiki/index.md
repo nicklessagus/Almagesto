@@ -28,7 +28,7 @@ SORT file.folder ASC, file.name ASC
 _(sin papers todavía)_
 
 ```dataview
-TABLE WITHOUT ID file.link AS "Paper", year AS "Año", relevance AS "Rel."
+TABLE WITHOUT ID file.link AS "Paper", year AS "Año", citation_count AS "Citas"
 FROM "wiki/papers"
 SORT citation_count DESC
 LIMIT 50

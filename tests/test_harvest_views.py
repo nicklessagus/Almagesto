@@ -47,7 +47,7 @@ def sembrar(toy_vault, data=None, *, stem=BIB, fm_extra=None, body=None):
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{stem}.json").write_text(json.dumps(data if data is not None else extraccion()),
                                     encoding="utf-8")
-    fm = {"bibcode": stem, "tags": ["paper"], "relevance": "high", "stars": ["Estrella Test"],
+    fm = {"bibcode": stem, "tags": ["paper"], "stars": ["Estrella Test"],
           "methods": [], "role": [], "thesis_links": [],
           "vistas": [{"sujeto": "Estrella Test", "tipo": "star"}]}
     fm.update(fm_extra or {})

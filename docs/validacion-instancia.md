@@ -19,3 +19,11 @@ reescribir o re-anclar (#691: 7 notas), y enterrado en la prosa se lee como medi
 El validador ejecuta la acción **después** de medir, y la nombra en el comentario de cierre.
 
 ---
+
+## #699 — la nota de paper ya no lleva `relevance` (v1.415.103)
+
+**Acción en la bóveda:** (1) `python scripts/triage.py hd_40307 --drop-core 2009yCat..34930639M --reason "catálogo VizieR: tabla de RV, no paper"` y lo mismo con `2015yCat..35850134D`; (2) borrar la línea `relevance:` del frontmatter de toda nota de paper (`sed -i '/^relevance: /d' vault/wiki/papers/*.md`, y `git diff --stat` debe tocar sólo `papers/`); (3) re-estampar roll-ups e índice (`make_notes.py <slug>` por sujeto, `--restamp-index`).
+
+**Qué entró.** Desde #629 el no-core no deja nota, así que `relevance` repetía que la nota existe (653 `high`, 2 `low`). Sale del stub, del schema, de la tabla `## Papers` (columna y estado `fuera del filtro`), del índice, del lint (`check_paper_role`/`check_paper_coverage`), de `citation_index` y de `lens_diff_offline`, que ahora devuelve `(salen, sin_nota)`.
+
+**Validar.** Antes de la acción: suite verde y `lint.py` sin categorías nuevas. Después: `grep -l '^relevance:' vault/wiki/papers/*.md` vacío; los dos catálogos quedan sin nota o, si `--drop-core` la conserva, como `excluido a mano` en `## Papers` de `hd_40307`; y ninguna ficha publica `fuera del filtro`. **Devolver** si algún roll-up queda desactualizado tras re-estampar o si «Campos incompletos» crece por algo distinto de notas que antes eran `low`.

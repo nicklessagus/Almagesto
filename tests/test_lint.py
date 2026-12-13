@@ -188,7 +188,7 @@ def test_paper_sin_tag_paper_evade_los_chequeos_de_su_tipo(toy_vault, capsys):
     """Sin `tags: [paper]` la nota queda invisible para TODOS los chequeos de su tipo —incluida la
     frontera dura de `retracted`— y ni siquiera sale como huérfana si algo la linkea: se pierde del
     todo, en silencio. Este chequeo es la única red para ese modo de falla.  @inv INV-40"""
-    mk_note(toy_vault.PAPERS, "2020notg....1N", {"relevance": "high"}, "cuerpo\n")
+    mk_note(toy_vault.PAPERS, "2020notg....1N", {}, "cuerpo\n")
     rc, out = run_lint_reporte(capsys)
     assert rc == 1
     assert "nota en `papers/` sin `tags: [paper]`" in out
@@ -230,7 +230,7 @@ def test_campo_de_lista_escrito_como_escalar_se_reporta_una_vez(toy_vault, capsy
     """`thesis_links: shift` (sin corchetes) se iteraba CARÁCTER POR CARÁCTER: cinco `thesis_links`
     colgantes inventados, uno por letra. Ahora es un hallazgo de forma, uno solo.  @inv INV-63"""
     mk_note(toy_vault.PAPERS, "2020strS...1..1S",
-            {"tags": ["paper"], "relevance": "high", "methods": ["x"], "role": ["arbitro"],
+            {"tags": ["paper"], "methods": ["x"], "role": ["arbitro"],
              "thesis_links": "shift", "bearing": "supports"}, "")
     rc, out = run_lint(capsys)
     assert rc == 1
@@ -298,12 +298,6 @@ def test_contradiccion_gt_ficha(toy_vault, capsys):
 # ── sin capas de compatibilidad: cada tolerancia sacada deja un detector ─────
 
 
-def test_paper_no_core_extraido_tampoco_pide_role(toy_vault, capsys):
-    """Simétrico con #75: a una nota escrita con `--all` (no-core) no se le pide que aterrice en una
-    síntesis, así que tampoco se le pide rol."""
-    paper_extraido(toy_vault, relevance="low")
-    rc, out = run_lint(capsys)
-    assert rc == 0 and "sin `role`" not in out
 
 
 def test_concept_areas_sin_declarar_se_reporta_una_vez(toy_vault, capsys):
@@ -550,7 +544,7 @@ def test_paper_sin_extraer_no_se_le_pide_role(toy_vault, capsys):
     """El rol sale de leer el paper: pedírselo a uno que nadie extrajo sería el mismo hallazgo que
     "paper relevante sin methods", dos veces."""
     mk_note(toy_vault.PAPERS, "2020raw....1R",
-            {"tags": ["paper"], "relevance": "high", "methods": [], "thesis_links": []}, "")
+            {"tags": ["paper"], "methods": [], "thesis_links": []}, "")
     _bajado(toy_vault, "2020raw....1R")
     rc, out = run_lint(capsys)
     assert "paper relevante sin methods" in out
@@ -561,7 +555,7 @@ def test_paper_sin_extraer_no_se_le_pide_role(toy_vault, capsys):
 
 def paper_extraido(toy_vault, stem="2020ext....1E", *, body="", **extra):
     """Nota de paper que YA pasó por la extracción cara (`methods` poblado)."""
-    fm = {"tags": ["paper"], "relevance": "high", "methods": ["periodograma"],
+    fm = {"tags": ["paper"], "methods": ["periodograma"],
           "thesis_links": [], "bearing": None}
     fm.update(extra)
     return mk_note(toy_vault.PAPERS, stem, fm, body)
@@ -638,7 +632,7 @@ def test_dos_notas_con_el_mismo_stem_no_voltean_el_lint(toy_vault, capsys):
     no se cae."""
     paper_extraido(toy_vault, role=["arbitro"])
     mk_note(toy_vault.QUERIES, "2020ext....1E",
-            {"tags": ["paper"], "relevance": "high", "methods": ["periodograma"],
+            {"tags": ["paper"], "methods": ["periodograma"],
              "no_sintetizado": [{"sujeto": "Estrella Test", "motivo": "copia de trabajo"}]}, "")
     link_from_log(toy_vault, "2020ext....1E")
     rc, out = run_lint(capsys)
@@ -651,27 +645,15 @@ def test_paper_sin_extraer_no_entra_en_esta_categoria(toy_vault, capsys):
     """La población son los YA extraídos. El core sin extraer tiene su propia categoría ("paper
     relevante sin methods"): reportarlo en las dos sería el mismo hallazgo dos veces."""
     mk_note(toy_vault.PAPERS, "2020raw....1R",
-            {"tags": ["paper"], "relevance": "high", "methods": [], "thesis_links": []}, "")
+            {"tags": ["paper"], "methods": [], "thesis_links": []}, "")
     _bajado(toy_vault, "2020raw....1R")
     rc, out = run_lint(capsys)
     assert "paper relevante sin methods" in out
     assert "Extraído pero no sintetizado: el paper se extrajo y su contenido nunca llegó a una ficha/concepto (backlog) (0)" in out
 
 
-def test_paper_no_core_no_entra(toy_vault, capsys):
-    """Una nota escrita con `--all` (no-core) no tiene por qué aterrizar en ninguna síntesis."""
-    paper_extraido(toy_vault, relevance="low")
-    rc, out = run_lint(capsys)
-    assert "Extraído pero no sintetizado: el paper se extrajo y su contenido nunca llegó a una ficha/concepto (backlog) (0)" in out
 
 
-def test_relevance_low_capitalizado_tambien_excluye_de_extraido(toy_vault, capsys):
-    """El tooling siempre escribe `low` en minúscula, pero una edición a mano puede dejar `Low`. Sin
-    el `.lower()` del lector, ese paper entra a la población de #75 de la que el recorte lo quería
-    dejar afuera (a una nota no-core no se le pide aterrizar en ninguna síntesis)."""
-    paper_extraido(toy_vault, relevance="Low")
-    rc, out = run_lint(capsys)
-    assert "Extraído pero no sintetizado: el paper se extrajo y su contenido nunca llegó a una ficha/concepto (backlog) (0)" in out
 
 
 def test_no_sintetizado_con_motivo_cierra_el_hallazgo(toy_vault, capsys):
@@ -708,7 +690,7 @@ def test_no_sintetizado_no_string_tambien_se_reporta_sin_motivo(toy_vault, capsy
 def ficha_espejo(toy_vault, front=None, body="**b** (P=365 d)\n"):
     """Ficha que ESPEJA el `gt_planet` por defecto; los tests pisan sólo el campo que prueban.
     Crea también el paper citable, para que un `[[bibcode]]` en el cuerpo no sea link roto."""
-    mk_note(toy_vault.PAPERS, "2019A....1A", {"tags": ["paper"], "relevance": "low"}, "")
+    mk_note(toy_vault.PAPERS, "2019A....1A", {"tags": ["paper"]}, "")
     # `mass_msun` espeja el default de `write_gt` (#272: la masa estelar entró al frontmatter, así
     # que la ficha que dice espejar tiene que espejarla — si no, el escenario prueba otra cosa).
     fm = {"tags": ["star"], "activity_indicators_expected": ["halpha"], "mass_msun": 1.0,
@@ -1503,7 +1485,7 @@ def test_campos_incompletos(toy_vault, capsys):
              "planets": [{"letter": "b"}, {"letter": "c"}]},
             "Sólo **b** (P=20 d) se discute; c no aparece marcada.\n")
     mk_note(toy_vault.PAPERS, "2020papA...1..1A",
-            {"tags": ["paper"], "relevance": "high", "methods": [],
+            {"tags": ["paper"], "methods": [],
              "thesis_links": ["algo"], "bearing": None}, "")
     _bajado(toy_vault, "2020papA...1..1A")
     mk_note(toy_vault.CONCEPTS / "methods", "algo", {"tags": ["methods"]}, "destino [[test_star]]\n")
@@ -2723,8 +2705,7 @@ def test_subconjunto_sin_declarar_reporta(toy_vault, capsys):
     registro no declara por qué, eso tiene MÁS señal que un campo incompleto suelto: la ficha se
     presenta como snapshot del universo y no lo es.  @inv INV-83"""
     mk_note(toy_vault.PAPERS, "2020relA...1..1A",
-            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "stars": ["Estrella Test"],
-             "relevance": "high"}, "")
+            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "stars": ["Estrella Test"]}, "")
     link_from_log(toy_vault, "2020relA...1..1A")
     _, rep = run_lint_reporte(capsys)
     assert _n_recorte(rep) == 1
@@ -2735,8 +2716,7 @@ def test_subconjunto_declarado_baja_a_backlog(toy_vault, capsys):
     """Con el criterio declarado, el pendiente sigue visible (cola de D-15 que `maintain` consume)
     pero deja de ser el hallazgo con señal: el ingest **dijo** qué leyó y por qué."""
     mk_note(toy_vault.PAPERS, "2020relA...1..1A",
-            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "stars": ["Estrella Test"],
-             "relevance": "high"}, "")
+            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "stars": ["Estrella Test"]}, "")
     link_from_log(toy_vault, "2020relA...1..1A")
     cfg.save_extraccion("test_star", subconjunto=True,
                         criterio="los 20 más citados + los 3 árbitros de la señal b")
@@ -2751,8 +2731,7 @@ def test_declarar_TODOS_con_core_sin_extraer_no_silencia(toy_vault, capsys):
     peor que ninguna, porque apaga justo el chequeo que la habría desmentido. `subconjunto: true`
     sí silencia — ésa es su función."""
     mk_note(toy_vault.PAPERS, "2020relA...1..1A",
-            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "stars": ["Estrella Test"],
-             "relevance": "high"}, "")
+            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "stars": ["Estrella Test"]}, "")
     link_from_log(toy_vault, "2020relA...1..1A")
     cfg.save_extraccion("test_star", subconjunto=False, criterio="todos los core del sujeto")
     _, rep = run_lint_reporte(capsys)
@@ -2771,8 +2750,7 @@ def test_recorte_sin_declarar_de_un_TEMA_tambien_se_reporta(toy_vault, capsys):
     write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "area": "methods", "concept": "ica",
                                          "query": "independent component analysis"}})
     mk_note(toy_vault.PAPERS, "2020relA...1..1A",
-            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "thesis_links": ["ica"],
-             "relevance": "high"}, "")
+            {"tags": ["paper"], "bibcode": "2020relA...1..1A", "thesis_links": ["ica"]}, "")
     link_from_log(toy_vault, "2020relA...1..1A")
     _, rep = run_lint_reporte(capsys)
     assert _n_recorte(rep) == 1
@@ -2798,8 +2776,7 @@ def test_el_recorte_de_lectura_no_depende_de_la_grafia_del_reclamo(toy_vault, ca
 
     def _recorte(grafia):
         mk_note(toy_vault.PAPERS, "2020relA...1..1A",
-                {"tags": ["paper"], "bibcode": "2020relA...1..1A", "thesis_links": [grafia],
-                 "relevance": "high"}, "")
+                {"tags": ["paper"], "bibcode": "2020relA...1..1A", "thesis_links": [grafia]}, "")
         link_from_log(toy_vault, "2020relA...1..1A")
         return {slug for slug, _ in lint.collect().por_clave("extraccion_no_declarada").items}
 
@@ -2817,8 +2794,7 @@ def test_sujeto_sintetizado_sin_sintesis_declarada_se_reporta(toy_vault):
     y declarada, calla — sin ellos un detector que reportara SIEMPRE pasaría igual.  @inv INV-82"""
     bib = "2020relA...1..1A"
     mk_note(toy_vault.PAPERS, bib,
-            {"tags": ["paper"], "bibcode": bib, "stars": ["Estrella Test"], "relevance": "high",
-             "methods": ["gls"]}, "")
+            {"tags": ["paper"], "bibcode": bib, "stars": ["Estrella Test"], "methods": ["gls"]}, "")
     link_from_log(toy_vault, bib)
 
     def _slugs():
@@ -3137,11 +3113,11 @@ def _registro_con_lente(slug: str, lente, bibcodes=("2020A",)):
     cfg.save_registro(slug, {"slug": slug, "busquedas": [b]})
 
 
-def _paper_de_la_estrella(stem, *, titulo, abstract, relevance="high", keywords=()):
+def _paper_de_la_estrella(stem, *, titulo, abstract, keywords=()):
     return mk_note(cfg.PAPERS, stem,
                    {"tags": ["paper"], "bibcode": stem, "title": titulo,
                     "stars": ["Estrella Test"], "keywords": list(keywords),
-                    "relevance": relevance, "methods": []},
+                    "methods": []},
                    f"# {titulo}\n\n## Abstract\n{abstract}\n")
 
 
@@ -4246,8 +4222,7 @@ def test_vistas_en_cuerpo_no_inventa_incoherencias(toy_vault, capsys):
     cuerpo = ("## Vista — Estrella Test (2026-08-27)\n\nprosa de la vista.\n\n"
               "Un ejemplo de la doc:\n\n```\n## Vista — Ejemplo\n```\n")
     mk_note(toy_vault.PAPERS, "2020visA...1..1A",
-            {"tags": ["paper"], "bibcode": "2020visA...1..1A", "relevance": "high",
-             "stars": ["Estrella Test"],
+            {"tags": ["paper"], "bibcode": "2020visA...1..1A", "stars": ["Estrella Test"],
              "vistas": [{"sujeto": "Estrella Test", "tipo": "star", "fecha": "2026-08-27",
                          "txt": "test_star", "fuente": "pdf"}]}, cuerpo)
     link_from_log(toy_vault, "2020visA...1..1A")
@@ -4508,10 +4483,10 @@ def test_core_sin_pdf_no_se_confunde_con_sin_leer(toy_vault, capsys):
     d = toy_vault.FULLTEXT / "slug"; d.mkdir(parents=True, exist_ok=True)
     (d / "2020Leido..1..1A.txt").write_text("texto legible " * 40, encoding="utf-8")
     mk_note(toy_vault.PAPERS, "2020Leido..1..1A",
-            {"tags": ["paper"], "stars": ["Estrella Test"], "relevance": "high"}, "")
+            {"tags": ["paper"], "stars": ["Estrella Test"]}, "")
     # nunca se consiguió: sin fulltext y sin PDF
     mk_note(toy_vault.PAPERS, "2020Falta..1..1A",
-            {"tags": ["paper"], "stars": ["Estrella Test"], "relevance": "high"}, "")
+            {"tags": ["paper"], "stars": ["Estrella Test"]}, "")
     mk_note(toy_vault.STARS, "test_star", {"tags": ["star"], "slug": "test_star"}, "Ficha.\n")
     link_from_log(toy_vault, "test_star", "2020Leido..1..1A", "2020Falta..1..1A")
     _, rep = run_lint_reporte(capsys)
@@ -4908,7 +4883,7 @@ def test_una_hipotesis_disputada_con_filas_desafia_no_se_marca(toy_vault, capsys
 def paper_con_vista(toy_vault, stem="2020vis....1V", *, vistas=None, body=None, **extra):
     """Nota de paper en el schema NUEVO: `vistas[]` + su sección `## Vista — <sujeto>`."""
     vistas = [{"sujeto": "Estrella Test", "tipo": "star"}] if vistas is None else vistas
-    fm = {"tags": ["paper"], "relevance": "high", "methods": ["periodograma"],
+    fm = {"tags": ["paper"], "methods": ["periodograma"],
           "stars": ["Estrella Test"], "role": ["aplicacion"], "no_sintetizado": [{"sujeto": "Estrella Test", "motivo": "tangencial"}],
           "vistas": vistas}
     fm.update(extra)
@@ -6117,7 +6092,8 @@ def test_pdf_source_SI_sobrevive_al_borrado(toy_vault, capsys):
              "pdf": None, "pdf_source": "eprint"}, "# p\n")
     link_from_log(toy_vault, "2020epri...1..1E")
     _, rep = run_lint_reporte(capsys)
-    assert "2020epri...1..1E" not in _seccion(rep, "Campos incompletos"), rep
+    assert not [l for l in _seccion(rep, "Campos incompletos").splitlines()
+                if "2020epri...1..1E" in l and "pdf_source" in l], rep
 
 
 def test_la_cita_fabricada_del_log_se_reporta(toy_vault, capsys):
@@ -6967,8 +6943,7 @@ def test_con_no_vista_no_se_manda_conseguir_el_PDF(toy_vault, capsys):
     *«conseguir el PDF»* sobre una **tabla VizieR**, que no es un paper — y ninguno de los cuatro
     valores de `pending` dice eso."""
     mk_note(cfg.PAPERS, "2009yCat..1", {"tags": ["paper"], "bibcode": "2009yCat..1",
-                                        "stars": ["Estrella Test"], "relevance": "high",
-                                        "vistas": [{"sujeto": "Estrella Test", "tipo": "star"}],
+                                        "stars": ["Estrella Test"], "vistas": [{"sujeto": "Estrella Test", "tipo": "star"}],
                                         "no_vista": [{"sujeto": "Estrella Test",
                                                       "motivo": "tabla VizieR, no es un paper"}]},
             "# p\n\n## Vista — Estrella Test\n\ntexto\n")
@@ -6981,8 +6956,7 @@ def test_el_no_vista_mal_formado_sigue_siendo_bloqueante(toy_vault, capsys):
     """⛔ El parseo temprano no puede TRAGARSE la forma inválida: si la tragara, la nota evadiría el
     chequeo de su propio campo — el bug que ese bloqueante existe para cerrar."""
     mk_note(cfg.PAPERS, "2009yCat..1", {"tags": ["paper"], "bibcode": "2009yCat..1",
-                                        "stars": ["Estrella Test"], "relevance": "high",
-                                        "vistas": [{"sujeto": "Estrella Test", "tipo": "star"}],
+                                        "stars": ["Estrella Test"], "vistas": [{"sujeto": "Estrella Test", "tipo": "star"}],
                                         "no_vista": [{"sujeto": "Estrella Test"}]},
             "# p\n\n## Vista — Estrella Test\n\ntexto\n")
     link_from_log(toy_vault, "2009yCat..1")
@@ -7114,10 +7088,10 @@ def test_thesis_links_con_otra_grafia_no_es_un_colgante_bloqueante(toy_vault, ca
     El typo REAL va en el mismo test: sin él, un detector que no reportara nunca nada pasaría."""
     mk_note(cfg.CONCEPTS / "methods", "pca", {"tags": ["concept"], "name": "pca"}, "# pca\n")
     mk_note(cfg.PAPERS, "2020aaa...1..1A",
-            {"tags": ["paper"], "bibcode": "2020aaa...1..1A", "relevance": "low",
+            {"tags": ["paper"], "bibcode": "2020aaa...1..1A",
              "thesis_links": ["PCA"]}, "# p\n")
     mk_note(cfg.PAPERS, "2020bbb...1..1B",
-            {"tags": ["paper"], "bibcode": "2020bbb...1..1B", "relevance": "low",
+            {"tags": ["paper"], "bibcode": "2020bbb...1..1B",
              "thesis_links": ["shift_vs_shape"]}, "# p\n")
     link_from_log(toy_vault, "pca", "2020aaa...1..1A", "2020bbb...1..1B")
     r = lint.collect()
@@ -9128,7 +9102,7 @@ def test_check_lens_desync_nombra_POR_QUE_el_diff_offline_no_puede(toy_vault):
     _tema()
     _reg(facets={**lente["facets"], "nueva": "algo"}, regla_tema={"facet": "ica"})
     filas = lint.check_lens_desync("ica")
-    assert len(filas) == 1 and "entrarían" in filas[0][1] and "saldrían" in filas[0][1], filas
+    assert len(filas) == 1 and "saldrían" in filas[0][1], filas
 
 
 def test_check_gate2_desync_distingue_sus_tres_poblaciones(toy_vault):
@@ -10130,19 +10104,17 @@ def test_check_paper_role_no_se_lo_pide_al_que_ya_lo_tiene(toy_vault):
     contraste sino instanciación, y tratarlo como desacuerdo FABRICA disputas. La guarda que
     sobrevivía es la obvia y la que más importa que no falle: al que YA declara rol no se le pide."""
     tr, mr = {}, {}
-    assert lint.check_paper_role("2020X", {}, "high", tr, mr) == ([], [])
-    _b, inc = lint.check_paper_role("2020X", {"methods": ["PCA"]}, "high", tr, mr)
+    assert lint.check_paper_role("2020X", {}, tr, mr) == ([], [])
+    _b, inc = lint.check_paper_role("2020X", {"methods": ["PCA"]}, tr, mr)
     assert len(inc) == 1 and "sin `role`" in inc[0][1]
     _b, inc = lint.check_paper_role("2020X", {"methods": ["PCA"], "role": ["fundacional"]},
-                                    "high", tr, mr)
+                                    tr, mr)
     assert inc == [], "con rol declarado no se pide"
-    _b, inc = lint.check_paper_role("2020X", {"methods": ["PCA"]}, "low", tr, mr)
-    assert inc == [], "a una nota no-core no se le pide rol (mismo recorte que #75)"
-    bad, _i = lint.check_paper_role("2020X", {"role": ["inventado"]}, "high", tr, mr)
+    bad, _i = lint.check_paper_role("2020X", {"role": ["inventado"]}, tr, mr)
     assert len(bad) == 1 and "no está en el vocabulario" in bad[0][1]
     # y los dos índices que la nota alimenta
     lint.check_paper_role("2020X", {"thesis_links": ["ica"], "methods": ["PCA"],
-                                    "role": ["aplicacion"]}, "high", tr, mr)
+                                    "role": ["aplicacion"]}, tr, mr)
     assert "ica" in tr and "PCA" in mr
 
 
@@ -10181,11 +10153,10 @@ def test_check_paper_coverage_separa_las_DOS_situaciones_opuestas(toy_vault):
     afuera saltea la nota ENTERA si cualquier sujeto está declarado; la de adentro saltearía sólo
     ESE sujeto y seguiría contando los demás, que es lo que `CLAUDE.md` describe cuando dice que el
     motivo es «por sujeto»."""
-    def _c(fm, ft=(), pdf=(), rel="high"):
-        return lint.check_paper_coverage("2020X", fm, rel, {s: "x" for s in pdf},
+    def _c(fm, ft=(), pdf=()):
+        return lint.check_paper_coverage("2020X", fm, {s: "x" for s in pdf},
                                          {s: "x" for s in ft}, {}, [])
     assert _c({"methods": ["PCA"]})[0] == [], "con `methods` ya se extrajo"
-    assert _c({}, rel="low")[0] == [], "a una nota no-core no se le pide extracción"
     assert _c({"no_vista": [{"sujeto": "x", "motivo": "es una tabla VizieR"}]})[0] == [], \
         "la escotilla declarada silencia las cuatro redes (#268)"
 
@@ -10202,13 +10173,13 @@ def test_check_paper_coverage_separa_las_DOS_situaciones_opuestas(toy_vault):
     # el paper sin extraer anota SU SUJETO por clave normalizada (#348), y el que declaró
     # `no_vista` no anota nada: no es deuda de extracción (#268)
     idx: dict = {}
-    lint.check_paper_coverage("2020X", {"thesis_links": ["PCA"]}, "high", {}, {"2020X": "x"},
+    lint.check_paper_coverage("2020X", {"thesis_links": ["PCA"]}, {}, {"2020X": "x"},
                               idx, [])
     assert idx == {cfg.method_key("PCA"): {"2020X"}}, idx
     idx2: dict = {}
     lint.check_paper_coverage("2020X", {"thesis_links": ["PCA"],
                                         "no_vista": [{"sujeto": "PCA", "motivo": "tabla"}]},
-                              "high", {}, {"2020X": "x"}, idx2, [])
+                              {}, {"2020X": "x"}, idx2, [])
     assert idx2 == {}, "el sujeto con `no_vista` declarado no es deuda de extracción (#268)"
 
     # y `no_vista` vuelve para el bloque de vistas, que es el dueño del campo
@@ -11716,7 +11687,7 @@ def test_check_unsynthesized_by_subject_mide_el_PAR_con_reclamo_directo(toy_vaul
     mk_note(cfg.STARS, "b", {"tags": ["star"], "name": "Estrella B"}, "no lo cita\n")
     mk_note(cfg.CONCEPTS / "methods", "gls", {"tags": ["methods"]}, "tampoco\n")
     fm = {"tags": ["paper"], "bibcode": "2020P", "stars": ["Estrella A", "Estrella B"],
-          "methods": ["gls"], "relevance": "high"}
+          "methods": ["gls"]}
     mk_note(cfg.PAPERS, "2020P", fm, "# p\n")
     fms = {"2020P": fm}
     filas, no_eval = lint.check_unsynthesized_by_subject(fms, set())
@@ -11762,8 +11733,7 @@ def test_558_par_tema_por_methods_pide_decision_y_la_cola_se_lista_con_fecha(toy
     write_yaml(cfg.STARS_YAML, {"Estrella S": {"slug": "s"}})
     write_yaml(cfg.THEMES_YAML, {"gls": {"title": "GLS", "concept": "gls", "area": "methods"}})
     mk_note(cfg.CONCEPTS / "methods", "gls", {"tags": ["methods"]}, "sin citas\n")
-    fm = {"tags": ["paper"], "bibcode": "2026P", "stars": ["Estrella S"], "methods": ["gls"],
-          "relevance": "high"}
+    fm = {"tags": ["paper"], "bibcode": "2026P", "stars": ["Estrella S"], "methods": ["gls"]}
     mk_note(cfg.PAPERS, "2026P", fm, "# p\n")
     sin, cola, ne = lint.check_theme_pairs({"2026P": fm})
     assert ne == [] and cola == [] and [s for s, _m in sin] == ["2026P"] and "`gls`" in sin[0][1]
@@ -11813,10 +11783,10 @@ def test_574_core_con_vista_fechada_y_methods_vacio_no_es_sin_extraer(toy_vault)
     es lectura aunque `methods` esté vacío; el lint repetía el falso «sin extraer»."""
     fm = {"methods": [], "vistas": [{"sujeto": "x", "tipo": "star", "fecha": "2026-01-01"}]}
     extracted: list = []
-    inc, *_x = lint.check_paper_coverage("2020X", fm, "high", {}, {"2020X": "x"}, {}, extracted)
+    inc, *_x = lint.check_paper_coverage("2020X", fm, {}, {"2020X": "x"}, {}, extracted)
     assert inc == [] and [s for s, _m in extracted] == ["2020X"], (inc, extracted)
     inc, *_x = lint.check_paper_coverage("2020X", {"vistas": [{"sujeto": "x", "tipo": "star"}]},
-                                         "high", {}, {"2020X": "x"}, {}, [])
+                                         {}, {"2020X": "x"}, {}, [])
     assert len(inc) == 1 and "sin extraer" in inc[0][1], "el stub sin fecha no es lectura"
 
 
@@ -12364,13 +12334,13 @@ def test_697_no_vista_de_UN_sujeto_no_saltea_a_los_demas(toy_vault):
     paper sigue «sin extraer» para `b`, y `b` entra al recorte del registro.  @inv INV-83"""
     fm = {"stars": ["a", "b"], "no_vista": [{"sujeto": "a", "motivo": "fuera de foco"}]}
     por_sujeto: dict = {}
-    incomplete, no_vista, _e = lint.check_paper_coverage("2020Z", fm, "high", {}, {"2020Z": "x"},
+    incomplete, no_vista, _e = lint.check_paper_coverage("2020Z", fm, {}, {"2020Z": "x"},
                                                          por_sujeto, [])
     assert no_vista == {"a": "fuera de foco"}
     assert len(incomplete) == 1 and set(por_sujeto) == {cfg.method_key("b")}, (incomplete, por_sujeto)
     fm["no_vista"].append({"sujeto": "b", "motivo": "idem"})
     por_sujeto = {}
-    assert lint.check_paper_coverage("2020Z", fm, "high", {}, {"2020Z": "x"}, por_sujeto, [])[0] == []
+    assert lint.check_paper_coverage("2020Z", fm, {}, {"2020Z": "x"}, por_sujeto, [])[0] == []
     assert por_sujeto == {}
 
 

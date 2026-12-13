@@ -236,9 +236,8 @@ extracción.
 `python scripts/make_notes.py <slug>` (idempotente, cirugía: no toca la prosa); el lint reporta como
 backlog la tabla desactualizada **nombrando los stems**. `## Métodos aplicados…` lleva **una fila
 por MÉTODO** (clave normalizada, variantes al lado) y colapsa la cola en un `<details>` que
-**declara cuántos quedan adentro** (#273). `## Papers` —`Bibcode | Año | Relevancia | Origen |
-Estado`— lleva en el encabezado **los dos números** (universo · sintetizados acá), y el **estado**
-dice cuán lejos llegó cada paper (`fuera del filtro` → `sin extraer` → `extraído, no sintetizado` →
+**declara cuántos quedan adentro** (#273). `## Papers` —`Bibcode | Año | Origen | Estado`— lleva en el encabezado **los dos números** (universo · sintetizados acá), y el **estado**
+dice cuán lejos llegó cada paper (`sin extraer` → `extraído, no sintetizado` →
 `sintetizado`, o `sintetizado sin vista del sujeto` si no hay vista fechada, #574). En un concepto
 es la **unión** de `methods` y `thesis_links`, con *Entró por* (D-24), y **las mismas dos garantías** (#300).
 
@@ -277,7 +276,7 @@ discrepancias **materiales** (mayores que el error). Reflejar la disputa tambié
 ### papers/
 
 Campos: `bibcode, title, first_author, n_authors, year, arxiv_id, doi, bibstem, stars[], facets[],
-keywords[], methods[], thesis_links[], role[], relevance, citation_count, pdf, fulltext,
+keywords[], methods[], thesis_links[], role[], citation_count, pdf, fulltext,
 fulltext_source(pdftotext|ocr|web), pdf_source(eprint|ads|publisher|web), pdf_sha, vistas[], versions[],
 bibtex, bibtex_source(ads|crossref|datacite|doi|arxiv|venue|institucional), bibtex_url, bibtex_accessed`.
 

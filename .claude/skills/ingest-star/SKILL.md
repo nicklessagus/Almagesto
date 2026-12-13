@@ -152,7 +152,7 @@ Progreso del ingest de <estrella>:
 
 3. **Extracción LLM — se leen TODOS los core (D-13).** *"Leer los papers clave"* no es un criterio:
    no dice cuántos, ni en qué orden, ni deja registro de qué se leyó. Es lo que produjo el número
-   medido en una bóveda real: **42 papers `relevance: high` que nadie abrió**, en una ficha que se
+   medido en una bóveda real: **42 papers core que nadie abrió**, en una ficha que se
    presenta como el snapshot del conocimiento de la estrella. Si la lente marca 193 como core y la
    extracción lee 40, "core" deja de ser la unidad de trabajo y el consumidor no sabe cuál de los
    dos números lo describe.

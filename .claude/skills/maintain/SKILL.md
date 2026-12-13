@@ -185,7 +185,7 @@ p. ej. volviste obligatoria la faceta del eje para frenar el ruido del chaining)
 1. Re-correr `python scripts/query_ads.py <slug>` (temas: `python scripts/query_ads.py <slug> --theme`) para cada
    estrella/tema afectado → re-clasifica con la regla nueva (regenera `build/<slug>/ads.json`).
 2. **Papers que dejaron de ser core:** decidir con el usuario a partir del dry-run del paso 0 —
-   dejar la nota marcada (`relevance: low`) o borrarla (sub-modo B). No borrar en silencio.
+   curarla con `extra_core` o sacarla (`--drop-core`, sub-modo B). No borrar en silencio.
 3. **Papers que ahora sí son core:** ingestarlos (extracción LLM) como en un refresh (sub-modo A).
 4. **Regenerar el apéndice "Excluidos por el filtro"** de las fichas (cambió el corte): re-correr
    `python scripts/make_notes.py <slug>` (temas: `--theme <slug>`) **sin `--force`** — re-estampa

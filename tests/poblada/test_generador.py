@@ -113,10 +113,6 @@ def test_censo_coincide_con_lo_sembrado_en_disco(sembrar):
     assert ft_en_disco == censo.fulltext_legible | censo.fulltext_illegible
     assert censo.fulltext_legible.isdisjoint(censo.fulltext_illegible)
 
-    # relevancia: una entrada por paper, vocabulario cerrado
-    assert set(censo.relevance) == set(censo.paper_stems)
-    assert set(censo.relevance.values()) <= {"high", "medium", "low"}
-
     # extraídos: subconjunto de papers, con `methods` REALMENTE poblado en disco
     assert censo.extracted <= set(censo.paper_stems)
     import lib_config as _c

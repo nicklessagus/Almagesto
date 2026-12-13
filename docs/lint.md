@@ -858,8 +858,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   salteable sin otro rastro (su modo de falla es omisión; `verify-citations` no lo ve: valida cada
   afirmación, no la cobertura del conjunto). Se cierra sintetizando o declarando
   `no_sintetizado: [{sujeto, motivo}]` (#553: por sujeto, como `no_vista`; el escalar bloquea en
-  `fm_broken`). Dos recortes de población: la cita debe estar en nota de **entidad**
-  (una `queries/` es respuesta puntual) y la nota no-core (`relevance: low`) no entra. **Y por
+  `fm_broken`). Recorte de población: la cita debe estar en nota de **entidad**
+  (una `queries/` es respuesta puntual). **Y por
   par (#559):** el paper que otro sujeto sí cita pero que un sujeto que lo reclama **directamente**
   (`stars`, `thesis_links`) no cita ni declara: el mismo universo que `## Papers` publica como
   «extraído, no sintetizado». La pertenencia a un tema sólo por `methods` queda afuera (es #558).
@@ -1095,7 +1095,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   corrigiendo la faceta (skill `setup`).
 - `lente_desync` — **Lente desincronizada** (D-49): la `lente` del registro ya no es la vigente de `objective.yaml`.
   El diff corre sólo cuando difieren y es **offline** (título + abstract + `keywords`); nombra los
-  stems que entrarían y saldrían. Alcance declarado: evalúa la mitad textual; un cambio que sólo
+  stems que saldrían (lo que entraría no tiene nota: va al techo, *sin nota*, #699). Alcance declarado: evalúa la mitad textual; un cambio que sólo
   mueve `noise_doctypes` se declara *no evaluable*; sin `lente` en el registro: *no evaluado*, nunca
   cero. ⛔ **Sobre un TEMA con `facet:` aplica la regla del tema (#447)** —`facet` propia ∧ (puerta 2
   con el `citation_count` de la nota contra el umbral guardado ∨ lente global), `cfg.theme_core`—

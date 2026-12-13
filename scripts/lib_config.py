@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.102"
+ALMAGESTO_VERSION = "1.415.103"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -359,7 +359,7 @@ SCHEMA_NOTA = {
              "methods_applied", "tags"),
     "paper": ("bibcode", "title", "first_author", "n_authors", "year", "arxiv_id", "doi",
               "bibstem", "stars", "facets", "keywords", "methods", "thesis_links", "role",
-              "relevance", "citation_count", "pdf", "fulltext", "fulltext_source", "pdf_source",
+              "citation_count", "pdf", "fulltext", "fulltext_source", "pdf_source",
               "tags"),
     "concept": ("name", "aliases", "disputes", "tags"),
     "hypothesis": ("name", "status", "tags"),
@@ -6194,21 +6194,16 @@ def curated_bibcodes(slug: str) -> set:
     return extra
 
 
-def lens_diff_offline(slug: str) -> tuple[list[str], list[str], list[str]]:
-    """Delta de re-clasificación **sin `build/`**: `(entran, salen, sin_nota)`.
+def lens_diff_offline(slug: str) -> tuple[list[str], list[str]]:
+    """Delta de re-clasificación **sin `build/`**: `(salen, sin_nota)`.
 
-    - `entran`: notas hoy `relevance: low` que la lente vigente haría core.
-    - `salen`:  notas hoy `relevance: high` que la lente vigente dejaría fuera — menos las de
+    - `salen`:  notas del sujeto (toda nota es core: el no-core no la deja, #629/#699) que la lente
+      vigente dejaría fuera — menos las de
       `extra_core`, que son core por decisión del usuario y la regla no las toca (igual que el
       `via: manual` de `classify_record`).
     - `sin_nota`: bibcodes del universo acumulado del sujeto (`busquedas[].bibcodes`) que no tienen
-      nota en disco. Es el **techo declarado** del chequeo, no un descarte: el no-core (sin `--all` desde #629)
-      no deja nota, así que `entran` sólo puede hablar de lo que alguien escribió. Publicarlo evita
-      leer un `entran: 0` como 'no entra nada'.
-
-    Se compara nota contra nota (`relevance` persistido vs lente vigente), no lente vieja contra
-    lente nueva: el `relevance` del frontmatter ES lo que la bóveda afirma hoy, y es lo que el
-    consumidor lee."""
+      nota en disco. Es el **techo declarado** del chequeo, no un descarte: lo que la lente nueva
+      haría entrar vive ahí, y offline no se puede evaluar."""
     # @inv INV-58
     # AUD-144 — sólo miraba `star_by_slug`, así que en un TEMA el `extra_core` no se excluía y el
     # diff volvía a proponer «saldrían» para siempre lo que el usuario ya decidió meter a mano. Y
@@ -6221,7 +6216,7 @@ def lens_diff_offline(slug: str) -> tuple[list[str], list[str], list[str]]:
     # cada cambio de lente — la decisión ya se tomó, con motivo y fecha. Sin esto, el diff repite
     # para siempre lo que el usuario ya sacó, y la categoría se vuelve ruido que se deja de mirar.
     excluidos = set(dropped_from_subject(slug))
-    entran, salen = [], []
+    salen = []
     con_nota = set()
     for stem, fm, text in notes_of_subject(slug):
         con_nota.add((fm.get("bibcode") or stem))
@@ -6231,15 +6226,12 @@ def lens_diff_offline(slug: str) -> tuple[list[str], list[str], list[str]]:
         core_ahora = lens_core_text(lens, note_lens_text(fm, text),
                                     citas if isinstance(citas, (int, float)) and not
                                     isinstance(citas, bool) else None)
-        era_core = (fm.get("relevance") == "high")
-        if core_ahora and not era_core:
-            entran.append(stem)
-        elif era_core and not core_ahora and (fm.get("bibcode") or stem) not in extra:
+        if not core_ahora and (fm.get("bibcode") or stem) not in extra:
             salen.append(stem)
     universo: set = set()
     for b in load_busquedas(slug):
         universo.update(as_list(b.get("bibcodes")))
-    return sorted(entran), sorted(salen), sorted(universo - con_nota)
+    return sorted(salen), sorted(universo - con_nota)
 
 
 def save_paso(slug: str, paso: str, flags=()) -> None:

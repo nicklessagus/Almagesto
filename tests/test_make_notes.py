@@ -536,7 +536,7 @@ def test_paper_notes_estrella(toy_vault):
     assert not (toy_vault.PAPERS / "2020nonC....1..1C.md").exists()
     fm_a = read_fm(toy_vault.PAPERS / "2020conA...1..1A.md")
     assert fm_a["stars"] == ["Estrella Test"]
-    assert fm_a["relevance"] == "high" and fm_a["thesis_links"] == []
+    assert "relevance" not in fm_a and fm_a["thesis_links"] == []
     # `role` (#73) lo llena la extracción, pero el campo tiene que EXISTIR en el stub: sin él, el
     # bullet del cuerpo pide un rol que no tiene dónde ir y el contraste cross-paper queda mudo.
     assert fm_a["role"] == []
@@ -2005,10 +2005,10 @@ def test_corte_publicando_no_deja_la_nota_a_medias(toy_vault, monkeypatch):
 # de la query, no sus resultados, y el plugin ni siquiera está versionado. El contrato dice que la
 # ficha sirve a una audiencia-modelo; una promesa que depende de un plugin no la cumple (D-11).
 
-def _paper(stem, *, stars=("Estrella Test",), methods=None, relevance="high", year="2020",
+def _paper(stem, *, stars=("Estrella Test",), methods=None, year="2020",
            vistas=None):
     mk_note(cfg.PAPERS, stem, {"tags": ["paper"], "bibcode": stem, "year": year,
-                               "stars": list(stars), "relevance": relevance,
+                               "stars": list(stars),
                                **({"methods": methods} if methods else {}),
                                **({"vistas": vistas} if vistas else {})}, "")
 
@@ -2016,14 +2016,13 @@ def _paper(stem, *, stars=("Estrella Test",), methods=None, relevance="high", ye
 _VISTA_TEST = [{"sujeto": "Estrella Test", "tipo": "star", "fecha": "2026-01-01"}]
 
 
-def test_tabla_refleja_los_cuatro_estados(toy_vault):
+def test_tabla_refleja_los_estados_del_embudo(toy_vault):
     """Patrón Censo: se comparan STEMS, no conteos — dos listas del mismo largo pueden no ser los
     mismos papers (la lección de #70)."""
     _paper("2020sinA...1..1A")                                   # sin extraer
     _paper("2020extB...1..1B", methods=["gp"])                   # extraído, no sintetizado
     _paper("2020sinC...1..1C", methods=["gp"], vistas=_VISTA_TEST)  # leído y sintetizado
     _paper("2020citE...1..1E", methods=["gp"])                   # citado sin vista del sujeto (#574)
-    _paper("2020lowD...1..1D", relevance="low")                  # fuera del filtro
     mn.write_star_note("test_star", force=True)
     dest = cfg.STARS / "test_star.md"
     dest.write_text(dest.read_text(encoding="utf-8").replace(
@@ -2033,8 +2032,7 @@ def test_tabla_refleja_los_cuatro_estados(toy_vault):
     assert filas == {"2020sinA...1..1A": "sin extraer",
                      "2020extB...1..1B": "extraído, no sintetizado",
                      "2020sinC...1..1C": "sintetizado",
-                     "2020citE...1..1E": "sintetizado sin vista del sujeto",
-                     "2020lowD...1..1D": "fuera del filtro"}
+                     "2020citE...1..1E": "sintetizado sin vista del sujeto"}
 
 
 def test_conteo_del_encabezado_es_el_de_la_tabla(toy_vault):
@@ -3102,9 +3100,9 @@ def test_el_drop_core_se_ve_en_la_tabla_de_papers(toy_vault, monkeypatch):
         "2020chaining": {"decision": "descartado", "motivo": "ruido del grafo"},   # sin `origen`
     })
     monkeypatch.setattr(mn, "_papers_del_sujeto", lambda *a, **k: [
-        ("2020dropeado", {"relevance": "high", "methods": []}),
-        ("2020chaining", {"relevance": "high", "methods": []}),
-        ("2020normal",   {"relevance": "high", "methods": []}),
+        ("2020dropeado", {"methods": []}),
+        ("2020chaining", {"methods": []}),
+        ("2020normal",   {"methods": []}),
     ])
     monkeypatch.setattr(mn.cfg, "theme_by_slug", lambda s: (s, {"area": "methods", "concept": s}))
     monkeypatch.setattr(mn.cfg, "load_extra_core", lambda *a, **k: [])
@@ -3128,8 +3126,7 @@ def test_la_tabla_de_papers_lleva_el_titulo(toy_vault):
 
     @inv INV-115"""
     mk_note(toy_vault.PAPERS, "2020tit....1..1A",
-            {"tags": ["paper"], "stars": ["Estrella Test"], "year": 2020, "relevance": "high",
-             "title": "Blind separation of telluric lines"}, "")
+            {"tags": ["paper"], "stars": ["Estrella Test"], "year": 2020, "title": "Blind separation of telluric lines"}, "")
     filas = mn.papers_universe("test_star", "star")
     assert filas and filas[0].get("title") == "Blind separation of telluric lines"
     tabla = mn.papers_table(filas)
@@ -3940,8 +3937,7 @@ def test_no_vista_no_es_sin_extraer_en_el_rollup(toy_vault):
     leer para ese sujeto: la declaración no valía nada donde el consumidor la mira."""
     write_yaml(cfg.STARS_YAML, {"Estrella S": {"slug": "s"}})
     mk_note(cfg.PAPERS, "2009yCat..1", {"tags": ["paper"], "bibcode": "2009yCat..1",
-                                        "stars": ["Estrella S"], "relevance": "high",
-                                        "no_vista": [{"sujeto": "Estrella S",
+                                        "stars": ["Estrella S"], "no_vista": [{"sujeto": "Estrella S",
                                                       "motivo": "tabla VizieR, no es un paper"}]},
             "# p\n")
     filas = mn.papers_universe("s", "star")
@@ -3957,7 +3953,7 @@ def test_no_vista_gana_aunque_methods_lo_haya_poblado_OTRO_sujeto(toy_vault):
     write_yaml(cfg.STARS_YAML, {"Estrella S": {"slug": "s"}})
     mk_note(cfg.PAPERS, "1994SigPr..36..287C",
             {"tags": ["paper"], "bibcode": "1994SigPr..36..287C", "stars": ["Estrella S"],
-             "relevance": "high", "methods": ["ica", "CoM2 algorithm"],
+             "methods": ["ica", "CoM2 algorithm"],
              "no_vista": [{"sujeto": "Estrella S", "motivo": "leído para el hub; acá sólo roll-up"}]},
             "# p\n")
     filas = mn.papers_universe("s", "star")
@@ -3973,8 +3969,7 @@ def test_un_no_vista_roto_no_tumba_el_rollup(toy_vault):
     vieja y el lint reporta la forma por su cuenta."""
     write_yaml(cfg.STARS_YAML, {"Estrella S": {"slug": "s"}})
     mk_note(cfg.PAPERS, "2009yCat..1", {"tags": ["paper"], "bibcode": "2009yCat..1",
-                                        "stars": ["Estrella S"], "relevance": "high",
-                                        "no_vista": "un escalar"}, "# p\n")
+                                        "stars": ["Estrella S"], "no_vista": "un escalar"}, "# p\n")
     filas = mn.papers_universe("s", "star")
     assert [f["estado"] for f in filas] == [mn.ESTADO_SIN_EXTRAER], filas
 
@@ -4205,7 +4200,7 @@ def test_el_rollup_de_concepto_publica_los_dos_numeros_y_el_estado(toy_vault):
                         ("2004Davies", {"methods": ["ica"]})):
         campos = "\n".join(f"{k}: {v}" for k, v in extra.items())
         (cfg.PAPERS / f"{stem}.md").write_text(
-            f"---\nbibcode: {stem}\ntitle: T\nyear: 2000\nrelevance: high\n{campos}\n---\n\n"
+            f"---\nbibcode: {stem}\ntitle: T\nyear: 2000\n{campos}\n---\n\n"
             f"## Abstract\n\nx\n", encoding="utf-8")
     filas = mn.concept_rollup_rows("ica")
     por_stem = {r["stem"]: r for r in filas}
@@ -5506,7 +5501,7 @@ def test_558_cola_tema_es_estado_propio_y_la_estrella_re_estampa_sus_temas(toy_v
     mk_note(cfg.CONCEPTS / "methods", "otro", {"tags": ["methods"]},
             f"# otro\n\n{mn.CONCEPT_ROLLUP_HEADER}\n\nvieja\n")
     mk_note(cfg.PAPERS, "2026P", {"tags": ["paper"], "bibcode": "2026P", "stars": ["Estrella S"],
-                                  "methods": ["GLS", "lomb"], "relevance": "high"}, "# p\n")
+                                  "methods": ["GLS", "lomb"]}, "# p\n")
     assert mn.stamp_touched_theme_rollups("s") == ["gls"], "`lomb` no tiene nota: no se inventa"
     assert "[[2026P]]" in (cfg.CONCEPTS / "methods" / "gls.md").read_text(encoding="utf-8")
     assert mn.stamp_touched_theme_rollups("s") == [], "idempotente"
@@ -5552,11 +5547,10 @@ def test_574_la_cita_decide_antes_que_la_escotilla_y_la_lectura_es_el_segundo_ej
     assert e({"methods": [], "vistas": otra}, "") == mn.ESTADO_EXTRAIDO
     assert e({"methods": [], "vistas": stub}, "") == mn.ESTADO_SIN_EXTRAER
     assert e({"methods": [], "no_vista": nv}, "") == mn.ESTADO_SIN_VISTA
-    # curación y lente siguen antes que la cita
+    # la curación sigue antes que la cita
     assert e({"methods": ["gls"], "vistas": leida}, drop={"2011P"}) == mn.ESTADO_DROPEADO
-    assert e({"methods": ["gls"], "vistas": leida, "relevance": "low"}) == mn.ESTADO_FUERA
     # el encabezado cuenta los dos estados citados
-    filas = [{"stem": s, "title": "", "year": "", "relevance": "", "origen": "lente", "via": "",
+    filas = [{"stem": s, "title": "", "year": "", "origen": "lente", "via": "",
               "estado": est} for s, est in (("A", mn.ESTADO_SINTETIZADO),
                                             ("B", mn.ESTADO_SINTETIZADO_SIN_VISTA),
                                             ("C", mn.ESTADO_EXTRAIDO))]
@@ -5572,8 +5566,7 @@ def test_574_el_rollup_de_TEMA_reconoce_la_vista_por_el_nombre_del_concepto(toy_
     (cfg.CONCEPTS / "methods").mkdir(parents=True, exist_ok=True)
     (cfg.CONCEPTS / "methods" / "ica.md").write_text("---\ntags: [concept]\n---\n\nver [[2000H]]\n",
                                                      encoding="utf-8")
-    mk_note(cfg.PAPERS, "2000H", {"tags": ["paper"], "bibcode": "2000H", "relevance": "high",
-                                  "thesis_links": ["ica"], "methods": ["ica"],
+    mk_note(cfg.PAPERS, "2000H", {"tags": ["paper"], "bibcode": "2000H", "thesis_links": ["ica"], "methods": ["ica"],
                                   "vistas": [{"sujeto": "ica", "tipo": "theme",
                                               "fecha": "2026-01-01"}]}, "")
     assert [r["estado"] for r in mn.papers_universe("ica-x", "theme")] == [mn.ESTADO_SINTETIZADO]

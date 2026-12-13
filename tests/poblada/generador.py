@@ -9,7 +9,7 @@ vacío toda categoría da `(0)` y el test no distingue "pasa" de "ni miró" — 
 `sembrar_corpus(paths, ...)` puebla un árbol repo/vault (la MISMA forma de `paths` que
 `tests/conftest.py::toy_vault` expone: `paths.STARS`, `paths.PAPERS`, etc. — un `SimpleNamespace`
 o cualquier objeto con esos atributos `Path`) con una distribución MEDIDA sobre el corpus real de
-una instancia real (relevancia 60/2/38 high/medium/low, ~24% de papers extraídos, ~74% con fulltext
+una instancia real (~24% de papers extraídos, ~74% con fulltext
 legible, ground-truth consistente por construcción, fichas espejo exacto del ground-truth) y
 devuelve un `Censo` — no un conteo suelto: los STEMS exactos de cada anomalía inyectada, para que
 un test pueda afirmar "el lint reporta EXACTAMENTE estos 30 huérfanos" en vez de "≥1".
@@ -133,7 +133,6 @@ class Censo:
     query_stems: list
     matrix_stems: list
     paper_stems: list          # [stem, ...] (== bibcode == nombre de archivo)
-    relevance: dict            # stem(paper) -> "high"|"medium"|"low"
     extracted: set             # stems(paper) con `methods` poblado
     fulltext_legible: set      # stems(paper) con .txt legible en disco
     fulltext_illegible: set    # stems(paper) con .txt ILEGIBLE en disco (anomalía)
@@ -297,8 +296,8 @@ def sembrar_corpus(paths, n_papers: int = 900, n_stars: int = 4, n_concepts: int
     K_header = anomalias.get("cabecera_no_estampable", 0)
     K_illeg = anomalias.get("fulltext_ilegible", 0)
     # 10.3 — las diez nuevas. Se siembran en una PASADA APARTE, con stems reservados propios, en vez
-    # de hilarse por el bucle principal: el corpus de 900 notas está calibrado (relevancia,
-    # extracción, densidad de citas) y meterles una variante a esas notas movería conteos vecinos
+    # de hilarse por el bucle principal: el corpus de 900 notas está calibrado (extracción,
+    # densidad de citas) y meterles una variante a esas notas movería conteos vecinos
     # sin querer. Notas dedicadas = la anomalía es exactamente lo sembrado, ni una más.
     K_ident = anomalias.get("identidad_duplicada", 0)
     K_rol = anomalias.get("role_invalido", 0)
@@ -358,19 +357,8 @@ def sembrar_corpus(paths, n_papers: int = 900, n_stars: int = 4, n_concepts: int
         star_planets[slug] = gt["planets"]
 
     # ── papers: metadata + reservas de anomalías (cola de índices, ver docstring del módulo) ────
-    REL_LABELS, REL_WEIGHTS = ("high", "medium", "low"), (0.60, 0.02, 0.38)
-
-    def _pick_relevance():
-        r, c = rng.random(), 0.0
-        for lab, w in zip(REL_LABELS, REL_WEIGHTS):
-            c += w
-            if r < c:
-                return lab
-        return REL_LABELS[-1]
-
     paper_years = [rng.randint(1995, 2025) for _ in range(n_papers)]
     paper_stems = [f"{paper_years[i]}Alm{i:05d}A" for i in range(n_papers)]
-    paper_relevance = {paper_stems[i]: _pick_relevance() for i in range(n_papers)}
 
     tail = n_papers
 
@@ -383,10 +371,7 @@ def sembrar_corpus(paths, n_papers: int = 900, n_stars: int = 4, n_concepts: int
     nosint_idx = set(_take_p(K_nosint))
     thesis_idx = set(_take_p(K_thesis))
     normal_range = range(0, tail)
-    for i in nosint_idx:
-        paper_relevance[paper_stems[i]] = "high"   # asegura elegibilidad (relevancia != low)
-
-    extract_pool = [i for i in normal_range if paper_relevance[paper_stems[i]] in ("high", "medium")]
+    extract_pool = list(normal_range)       # toda nota de paper es core (#629/#699)
     rng.shuffle(extract_pool)
     n_extract_target = round(0.24 * n_papers)
     extracted_idx = set(extract_pool[:min(n_extract_target, len(extract_pool))])
@@ -566,7 +551,6 @@ _(ninguno relevante — corpus sintético)_
     fulltext_legible, fulltext_illegible = set(), set()
     for i in range(n_papers):
         stem, year, home = paper_stems[i], paper_years[i], home_slugs[i]
-        relev = paper_relevance[stem]
         is_extracted = i in extracted_idx
         methods = [f"metodo-sintetico-{(i % 5) + 1}"] if is_extracted else []
         roles = paper_roles.get(i, [])
@@ -583,7 +567,7 @@ _(ninguno relevante — corpus sintético)_
             "year": year, "arxiv_id": None, "doi": None, "bibstem": "Synt",
             "stars": [star_names[i % n_stars]], "facets": [], "keywords": [], "methods": methods,
             "thesis_links": thesis_links,
-            "relevance": relev, "citation_count": rng.randint(0, 200),
+            "citation_count": rng.randint(0, 200),
             "pdf": None, "fulltext": ft_rel, "fulltext_source": ft_src, "pdf_source": None,
             "confidence": "medium", "tags": ["paper"],
         }
@@ -707,7 +691,7 @@ _(ninguno relevante — corpus sintético)_
     # que ninguna anomalía sembrada se distingue.
     if not vintage_old:
         for i, slug in enumerate(star_slugs):
-            n_core = sum(1 for st in paper_stems if paper_relevance[st] == "high")
+            n_core = n_papers
             write_yaml(paths.REGISTRO / f"{slug}.yaml", {
                 "slug": slug,
                 "busquedas": [{
@@ -765,7 +749,7 @@ _(ninguno relevante — corpus sintético)_
         front = {"bibcode": stem, "title": f"Paper anómalo {stem}", "first_author": "Anom",
                  "n_authors": 1, "year": 2020, "arxiv_id": None, "doi": None, "bibstem": "Synt",
                  "stars": [star_names[0]], "facets": [], "methods": [], "thesis_links": [],
-                 "role": [], "relevance": "low", "citation_count": 0, "pdf": None,
+                 "role": [], "citation_count": 0, "pdf": None,
                  "fulltext": None, "fulltext_source": None, "pdf_source": None,
                  "confidence": "medium", "tags": ["paper"],
                  "generator": f"Almagesto v{ALMAGESTO_VERSION}"}
@@ -913,7 +897,7 @@ _(ninguno relevante — corpus sintético)_
         paths=paths, star_slugs=list(star_slugs),
         concept_stems=[s for s, _ in all_concepts], query_stems=list(query_stems),
         matrix_stems=[matrix_stem], paper_stems=list(paper_stems),
-        relevance=dict(paper_relevance), extracted={paper_stems[i] for i in extracted_idx},
+        extracted={paper_stems[i] for i in extracted_idx},
         fulltext_legible=fulltext_legible, fulltext_illegible=fulltext_illegible,
         star_gt=star_gt, anomalias=anomalias_censo,
     )
