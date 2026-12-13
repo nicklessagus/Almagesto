@@ -1,14 +1,9 @@
 # Usar la bóveda desde otro repo — contrato para quien consume
 
-Un agente de otro repo no carga el `CLAUDE.md` de la bóveda (#701). **No copies este archivo: importalo**
-con una línea en el `CLAUDE.md` de tu repo, con la ruta a la bóveda que leés:
-
-```
-@/ruta/a/la/boveda/docs/consumidores.md
-```
-
-Así hay una sola versión, y la que viaja por merge con la bóveda es la que rige. Lo propio de tu repo
-(p. ej. qué unidad de localizador usa tu informe) va aparte en tu `CLAUDE.md`, sin contradecir esto.
+Un agente de otro repo no carga el `CLAUDE.md` de la bóveda (#701): **copiá este archivo tal cual** en
+el `CLAUDE.md` de tu repo. Si cambia, actualizar las copias es tarea de quien lo cambia (el template
+avisa a cada repo consumidor). Lo propio de tu repo (p. ej. qué unidad de localizador usa tu informe)
+va aparte en tu `CLAUDE.md`, sin contradecir esto.
 
 - **Sólo lectura.** Se saca un valor, una ecuación o un mecanismo; nada de tu lado entra a la bóveda.
 - **Todo viaja con su `[[bibcode]]`**: en un comentario junto al código que lo usa, o como cita en el informe.
@@ -19,7 +14,12 @@ Así hay una sola versión, y la que viaja por merge con la bóveda es la que ri
   y figuras sin avisar; un `grep` vacío no prueba que la fuente no lo diga. (Excepción: fuente web,
   donde el `.txt` es la captura.)
 - **Con `pdf_source: eprint`** el PDF es el preprint: una discrepancia numérica puede ser de versión.
-- **Si la fuente difiere de la nota**, usá lo que dice la fuente, con su página, y avisá con: fecha,
-  nota, `[[bibcode]]`, afirmación, localizador declarado, lo visto con su localizador, y el caso
-  (`difiere | localizador | la fuente calla | no decidible`). No lo corrijas de tu lado en silencio.
+- **Si lo visto en el PDF no coincide con la nota**, la conducta depende del caso (#599):
+  - `difiere` → usá lo que dice la fuente, con su localizador, **marcando en tu salida** que difiere
+    de la nota;
+  - `localizador` → está, pero en otro lugar: usá el localizador visto;
+  - `la fuente calla` → **no lo uses**;
+  - `no decidible` (preprint contra publicado, lectura de figura) → **declaralo sin elegir**.
+- **En los cuatro casos avisá**, sin corregir nada de tu lado en silencio, con: fecha, nota,
+  `[[bibcode]]`, afirmación, localizador declarado, lo visto con su localizador, y el caso.
 

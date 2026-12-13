@@ -100,7 +100,7 @@ describe, parametriza ni se acomoda a quien la consume.**
 > bibliográfica en documentación de tu implementación. El detector de fuga del lint (`downstream: []`
 > en `objective.yaml`) marca esa prosa; la marca es una red, no un permiso.
 
-**Contrato con quien consume la bóveda** (el agente de otro repo no carga este archivo: importa
+**Contrato con quien consume la bóveda** (el agente de otro repo no carga este archivo: copia
 `docs/consumidores.md`, #701): lo que sacás de acá viaja con su `[[bibcode]]`.
 En **código**, la cita va en un comentario junto al valor o decisión que tomaste de ella; en un
 **informe o paper**, se cita la fuente. Nunca propagar un número o una afirmación de la bóveda sin
@@ -146,10 +146,10 @@ contrato máquina-legible.
 
 ## Arquitectura (analogía de compilador)
 
-- **`vault/raw/`** = lo que se leyó: `pdfs/<slug>/` (git-lfs) y `fulltext/<slug>/*.txt` (índice de
-  búsqueda), **inmutables una vez escritos**; `extraccion/<slug>/*.json` (#311: las vistas del fan-out,
-  **versionadas** — no se regeneran sin volver a leer el PDF), que reescriben **sólo sus escritores
-  declarados** (INV-160, #702); y `ground_truth/<slug>.json`.
+- **`vault/raw/`** = lo que se leyó: `pdfs/` (git-lfs) y `fulltext/*.txt` (índice de búsqueda),
+  **inmutables**; `extraccion/*.json` (#311: vistas del fan-out, **versionadas**, no se regeneran sin
+  releer el PDF), corregible **sólo contra el PDF**: por sus escritores (INV-160) o a mano en `maintain`
+  con entrada en el `log` (#702; a la mano no la vigila nada); y `ground_truth/<slug>.json`.
 - **el LLM** = compilador.
 - **`vault/wiki/`** = ejecutable. `.md` que escribís vos: `stars/` (entidades), `papers/` (resúmenes de
   fuente), `concepts/{methods,hypotheses}/` (áreas abiertas, #246), `queries/`, `matrices/`,

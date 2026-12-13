@@ -234,8 +234,8 @@ comparten fuentes se enlazan entre sí: así se ve de un vistazo qué está bien
 ## Usar la bóveda desde otro repo
 
 El contrato para quien consume la bóveda (sólo lectura, `[[bibcode]]`, confirmar en el PDF, el `.txt`
-ubica y no cita) vive en [`docs/consumidores.md`](docs/consumidores.md). **Se importa, no se copia**: una
-línea `@/ruta/a/la/boveda/docs/consumidores.md` en el `CLAUDE.md` de tu repo (#701).
+ubica y no cita) vive en [`docs/consumidores.md`](docs/consumidores.md): se copia tal cual en el
+`CLAUDE.md` de tu repo (#701).
 
 ## Skills del agente (`.claude/skills/`)
 

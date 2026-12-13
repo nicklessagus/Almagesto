@@ -20,10 +20,10 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #701, #702 — el contrato para quien consume, y qué parte de `raw/` es inmutable (v1.415.105, v1.415.106)
+## #701, #702 — el contrato para quien consume, y qué parte de `raw/` es inmutable (v1.415.105–107)
 
-**Acción en la bóveda:** ninguna. Fuera de la bóveda: los repos consumidores (`downstream` de `objective.yaml`) importan `docs/consumidores.md` con una línea `@<ruta>/docs/consumidores.md` en su `CLAUDE.md` (no lo copian).
+**Acción en la bóveda:** ninguna. Fuera de la bóveda: los repos consumidores (`downstream` de `objective.yaml`) copian `docs/consumidores.md` tal cual en su `CLAUDE.md`; cuando cambia, el template les avisa.
 
-**Qué entró.** Sólo doc. #701: el contrato para el agente de otro repo, en `docs/consumidores.md` para importar (v1.415.106; en v1.415.105 era una sección del `README` para copiar) (sólo lectura, `[[bibcode]]`, confirmar en el PDF y citar el localizador visto —sección, ecuación, figura, tabla o página, v1.415.106—, el `.txt` ubica y no cita, `eprint`, cómo avisar una discrepancia); `CLAUDE.md` apunta ahí. #702: `CLAUDE.md` § Arquitectura ya no dice que toda `raw/` es inmutable: `pdfs/` y `fulltext/` sí; `extraccion/` la reescriben sólo sus escritores declarados (INV-160).
+**Qué entró.** Sólo doc. #701: el contrato para el agente de otro repo, en `docs/consumidores.md` para copiar tal cual (v1.415.106–107; en v1.415.105 era una sección del `README`) (sólo lectura, `[[bibcode]]`, confirmar en el PDF y citar el localizador visto —sección, ecuación, figura, tabla o página, v1.415.106—, el `.txt` ubica y no cita, `eprint`, cómo avisar una discrepancia); `CLAUDE.md` apunta ahí. #702: `CLAUDE.md` § Arquitectura ya no dice que toda `raw/` es inmutable: `pdfs/` y `fulltext/` sí; `extraccion/` se corrige sólo contra el PDF, por sus escritores declarados (INV-160) o a mano en `maintain` con su entrada en el `log` (v1.415.107, tras la devolución: la corrección manual de salvedades ya ocurría). v1.415.107 además separa en `docs/consumidores.md` los cuatro casos de discrepancia, cada uno con su conducta.
 
 **Validar.** Suite verde; `lint.py` con el mismo reporte que antes del merge. **Devolver** si `docs/consumidores.md` contradice lo que la bóveda le exige hoy a quien consume.
