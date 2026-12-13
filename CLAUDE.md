@@ -100,11 +100,11 @@ describe, parametriza ni se acomoda a quien la consume.**
 > bibliográfica en documentación de tu implementación. El detector de fuga del lint (`downstream: []`
 > en `objective.yaml`) marca esa prosa; la marca es una red, no un permiso.
 
-**Contrato con quien consume la bóveda (instrucción para vos y para cualquier agente/humano externo
-que lea esto):** lo que sacás de acá viaja con su `[[bibcode]]`. Si usás la bóveda para **escribir
-código**, dejá la cita de la fuente en un comentario junto al valor o decisión que tomaste de ella; si
-la usás para un **informe o paper**, citá la fuente correspondiente. Nunca propagar un número o una
-afirmación de la bóveda sin arrastrar su respaldo bibliográfico — ese es el punto de que esto exista.
+**Contrato con quien consume la bóveda** (el agente de otro repo no carga este archivo: lo copia de
+`README.md` § *Usar la bóveda desde otro repo*, #701): lo que sacás de acá viaja con su `[[bibcode]]`.
+En **código**, la cita va en un comentario junto al valor o decisión que tomaste de ella; en un
+**informe o paper**, se cita la fuente. Nunca propagar un número o una afirmación de la bóveda sin
+arrastrar su respaldo bibliográfico — ese es el punto de que esto exista.
 
 ⛔ **Y antes de usar una afirmación, VALIDALA CONTRA LA FUENTE. No sintetices desde la ficha sola.**
 Al sacar un valor, una ecuación o un mecanismo de una nota para llevarlo a código, a un informe o a
@@ -146,9 +146,10 @@ contrato máquina-legible.
 
 ## Arquitectura (analogía de compilador)
 
-- **`vault/raw/`** = lo que se leyó, **inmutable una vez escrito**: `pdfs/<slug>/` (git-lfs),
-  `fulltext/<slug>/*.txt` (índice de búsqueda), `extraccion/<slug>/*.json` (#311: las vistas del
-  fan-out, **versionadas** — no se regeneran sin volver a leer el PDF) y `ground_truth/<slug>.json`.
+- **`vault/raw/`** = lo que se leyó: `pdfs/<slug>/` (git-lfs) y `fulltext/<slug>/*.txt` (índice de
+  búsqueda), **inmutables una vez escritos**; `extraccion/<slug>/*.json` (#311: las vistas del fan-out,
+  **versionadas** — no se regeneran sin volver a leer el PDF), que reescriben **sólo sus escritores
+  declarados** (INV-160, #702); y `ground_truth/<slug>.json`.
 - **el LLM** = compilador.
 - **`vault/wiki/`** = ejecutable. `.md` que escribís vos: `stars/` (entidades), `papers/` (resúmenes de
   fuente), `concepts/{methods,hypotheses}/` (áreas abiertas, #246), `queries/`, `matrices/`,

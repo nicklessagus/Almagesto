@@ -231,6 +231,22 @@ comparten fuentes se enlazan entre sí: así se ve de un vistazo qué está bien
        alt="Graph view de la instancia: tres estrellas rodeadas de sus papers, conectadas por los papers que comparten">
 </p>
 
+## Usar la bóveda desde otro repo (contrato para quien consume)
+
+Copiá esta sección en el `CLAUDE.md` de tu repo: un agente de otro repo no carga el de la bóveda (#701).
+
+- **Sólo lectura.** Se saca un valor, una ecuación o un mecanismo; nada de tu lado entra a la bóveda.
+- **Todo viaja con su `[[bibcode]]`**: en un comentario junto al código que lo usa, o como cita en el informe.
+- **Se confirma en el PDF** (`vault/raw/pdfs/**/<bibcode>.pdf`), en el localizador que declara la nota
+  (`p. 7`, `Tabla 2`, `§3.1`), y se cita **la página vista**.
+- **El `.txt` de `vault/raw/fulltext/` sirve para ubicar, no para citar**: pierde fórmulas, tablas-imagen
+  y figuras sin avisar; un `grep` vacío no prueba que la fuente no lo diga. (Excepción: fuente web,
+  donde el `.txt` es la captura.)
+- **Con `pdf_source: eprint`** el PDF es el preprint: una discrepancia numérica puede ser de versión.
+- **Si la fuente difiere de la nota**, usá lo que dice la fuente, con su página, y avisá con: fecha,
+  nota, `[[bibcode]]`, afirmación, localizador declarado, lo visto con su página, y el caso
+  (`difiere | localizador | la fuente calla | no decidible`). No lo corrijas de tu lado en silencio.
+
 ## Skills del agente (`.claude/skills/`)
 
 Las operaciones del patrón están empaquetadas como skills invocables (Claude las dispara solo por la

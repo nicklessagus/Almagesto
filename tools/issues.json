@@ -3484,11 +3484,26 @@
   {
    "number": 699,
    "title": "La nota de paper lleva `relevance`, que repite que la nota existe",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 700,
    "title": "Sueltos de #695/#698: cinco copias que todavía deciden distinto",
+   "state": "CLOSED"
+  },
+  {
+   "number": 701,
+   "title": "El contrato con quien consume la bóveda no llega a quien consume",
+   "state": "OPEN"
+  },
+  {
+   "number": 702,
+   "title": "CLAUDE.md dice que raw/ es inmutable, pero extraccion/ se rige por INV-160",
+   "state": "OPEN"
+  },
+  {
+   "number": 703,
+   "title": "CLAUDE.md se carga entero en cada sesión: llevar la mecánica por tipo de nota y por operación a carga por alcance",
    "state": "OPEN"
   }
  ]

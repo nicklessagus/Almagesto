@@ -20,4 +20,10 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-_Sin issues abiertos: #699 y #700 validados y cerrados por la instancia (2026-12-13)._
+## #701, #702 — el contrato para quien consume, y qué parte de `raw/` es inmutable (v1.415.105)
+
+**Acción en la bóveda:** ninguna. Fuera de la bóveda: los repos consumidores (`downstream` de `objective.yaml`) copian en su `CLAUDE.md` la sección `README.md` § *Usar la bóveda desde otro repo*.
+
+**Qué entró.** Sólo doc. #701: el contrato para el agente de otro repo, en el `README` y listo para copiar (sólo lectura, `[[bibcode]]`, confirmar en el PDF y citar la página vista, el `.txt` ubica y no cita, `eprint`, cómo avisar una discrepancia); `CLAUDE.md` apunta ahí. #702: `CLAUDE.md` § Arquitectura ya no dice que toda `raw/` es inmutable: `pdfs/` y `fulltext/` sí; `extraccion/` la reescriben sólo sus escritores declarados (INV-160).
+
+**Validar.** Suite verde; `lint.py` con el mismo reporte que antes del merge. **Devolver** si la sección del `README` contradice lo que la bóveda le exige hoy a quien consume.
