@@ -100,8 +100,8 @@ describe, parametriza ni se acomoda a quien la consume.**
 > bibliográfica en documentación de tu implementación. El detector de fuga del lint (`downstream: []`
 > en `objective.yaml`) marca esa prosa; la marca es una red, no un permiso.
 
-**Contrato con quien consume la bóveda** (el agente de otro repo no carga este archivo: lo copia de
-`README.md` § *Usar la bóveda desde otro repo*, #701): lo que sacás de acá viaja con su `[[bibcode]]`.
+**Contrato con quien consume la bóveda** (el agente de otro repo no carga este archivo: importa
+`docs/consumidores.md`, #701): lo que sacás de acá viaja con su `[[bibcode]]`.
 En **código**, la cita va en un comentario junto al valor o decisión que tomaste de ella; en un
 **informe o paper**, se cita la fuente. Nunca propagar un número o una afirmación de la bóveda sin
 arrastrar su respaldo bibliográfico — ese es el punto de que esto exista.
