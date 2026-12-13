@@ -74,14 +74,8 @@ def declared_family(author) -> str:
 def declared_of(item: dict) -> dict:
     """The snapshot of what the item declares — what the verdict was computed against."""
     return {"author": str(item.get("author") or "").strip(),
-            "year": _year(item.get("year")),
+            "year": cfg.year_of(item.get("year")),
             "title": str(item.get("title") or "").strip()}
-
-
-def _year(v) -> int | None:
-    """Four-digit year inside a hand-written value (`2011`, `"2011a"`, `2011-12-12`), or `None`."""
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", str(v or ""))
-    return int(m.group(1)) if m else None
 
 
 def datacite_meta(doi: str) -> dict | None:
@@ -106,7 +100,7 @@ def datacite_meta(doi: str) -> dict | None:
     autor = cfg.fold_tex(campos.get("author") or "")
     # #696 — the first author's surname comes from `author_surname` (#612): the local split cut on a
     # lowercase ` and ` only (`AND` kept the second author) and took `Jr.` for a surname.
-    return {"family": cfg.author_surname(autor), "year": _year(campos.get("year")),
+    return {"family": cfg.author_surname(autor), "year": cfg.year_of(campos.get("year")),
             "title": cfg.fold_tex(campos.get("title") or "")}
 
 
@@ -166,7 +160,7 @@ def bib_meta(entry: dict) -> dict:
     """`{family, year, title}` from a `.bib` entry: the first author's surname (`Last, First and
     …` or `First Last and …`), the four-digit year, the title without braces."""
     family = cfg.author_surname(entry.get("author"))     # #690: one surname extraction (#612)
-    return {"family": family, "year": _year(entry.get("year")), "title": str(entry.get("title") or "")}
+    return {"family": family, "year": cfg.year_of(entry.get("year")), "title": str(entry.get("title") or "")}
 
 
 def bib_match(item: dict, entries: list) -> dict | None:

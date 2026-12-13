@@ -109,12 +109,15 @@ def stamp_corrections(path, previas, corrections: list) -> bool:
     afirmaciones que lo citan (un corrigendum cambia justo el valor extraído). Backlog en el lint.
 
     #698: appends what Crossref brings and is not there yet (`append_entry`, #604/#654); replacing
-    the list lost an entry loaded by hand. True when the note changed."""
+    the list lost an entry loaded by hand. The notice is the identity (#700): Crossref moving the
+    `date` of the same notice duplicated it; without `notice_doi`, the whole entry. True when the
+    note changed."""
     # @inv INV-34
     # @inv INV-53
+    ident = lambda c: cfg.as_map(c).get("notice_doi") or c          # noqa: E731
     out = cfg.as_entries(previas)
     for c in corrections:
-        if c not in out:
+        if ident(c) not in map(ident, out):
             out = cfg.append_entry(out, c)
     if out == cfg.as_entries(previas):
         return False

@@ -586,8 +586,7 @@ def theme_decision_proposals(fm: dict, data: dict, hoy: str, texto_nota: str = "
     yet (#558): the `- {…}` line goes UNDER that frontmatter key (#610). `aporta: false` → `no_sintetizado`, `true` → `cola_tema` dated today. Proposes,
     never writes: the decision is the user's, the reader only saw one paper. The line carries the
     indentation of the list already in `texto_nota`, so it pastes as is (#632, #626)."""
-    decididos = ({str(cfg.as_map(x).get("sujeto")) for x in cfg.as_list(fm.get("no_sintetizado"))}
-                 | {str(cfg.as_map(x).get("tema")) for x in cfg.as_list(fm.get("cola_tema"))})
+    decididos = cfg.no_sintetizado_subjects(fm) | cfg.cola_tema_subjects(fm)
     out = []
     for t in cfg.as_list(data.get("temas")):
         t = cfg.as_map(t)

@@ -5712,3 +5712,10 @@ def test_697_sync_mirror_escribe_SOLO_las_claves_que_cambian(toy_vault):
     assert 'aliases: [a, b]\ntitle: "Un: titulo"\n' in texto
     assert "teff_K: 5000.0 # NEA" in texto.replace("  #", " #")
     assert read_fm(f)["teff_K"] == 5000.0
+
+
+def test_el_roll_up_de_estrella_cuenta_el_reclamo_por_alias(toy_vault):
+    """#700 — AUD-156: `stars[]` lleva el nombre de ESE ingest; el roll-up contaba sólo el canónico."""
+    write_yaml(cfg.STARS_YAML, {"tau Ceti": {"slug": "tau_ceti", "aliases": ["HD 10700"]}})
+    mk_note(cfg.PAPERS, "2020T", {"bibcode": "2020T", "tags": ["paper"], "stars": ["hd  10700"]}, "")
+    assert [s for s, _ in mn._papers_del_sujeto("tau_ceti", "star")] == ["2020T"]

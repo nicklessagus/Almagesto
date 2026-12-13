@@ -1113,13 +1113,6 @@ SEV_WARN = "warn"                  # heurística de alta señal: se revisa a man
 SEV_BACKLOG = "backlog"            # deuda visible: no invalida lo que hay
 
 
-def _year_of(v) -> int | None:
-    """Four-digit year inside a hand-written `year` value, or `None` — same rule as
-    `check_sources.declared_of`, so the snapshot in the registry compares equal."""
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", str(v or ""))
-    return int(m.group(1)) if m else None
-
-
 def discovery_state(descubrimientos: list) -> str | None:
     """Verdict on a theme's discovery runs (#361 b): `None` when the cascade ran and every backend
     answered at least once, else one of the three states, as a sentence.
@@ -2576,7 +2569,7 @@ def check_sources_metadata() -> tuple:
                 _no_usadas((), juzgable=False)
                 continue
             _decl_hoy = {"author": str(_it.get("author") or "").strip(),
-                         "year": _year_of(_it.get("year")),
+                         "year": cfg.year_of(_it.get("year")),
                          "title": str(_it.get("title") or "").strip()}
             _decl_reg = cfg.as_map(_rec.get("declarado"))
             if {k: _decl_reg.get(k) for k in _decl_hoy} != _decl_hoy:
@@ -3190,9 +3183,7 @@ def check_unsynthesized_by_subject(paper_fms: dict, ya: set) -> tuple:
         if not any(cfg.note_has_reading(fm) and stem not in citados and stem not in ya
                    and nombres & {str(x) for k in ("stars", "thesis_links")
                                   for x in cfg.as_list(fm.get(k))}
-                   and not (nombres & {str(cfg.as_map(d).get("sujeto")) for d in
-                                       cfg.as_list(fm.get("no_sintetizado"))
-                                       if cfg.declared_motive(cfg.as_map(d).get("motivo"))})
+                   and not (nombres & cfg.no_sintetizado_subjects(fm, entry=stem))
                    for stem, fm in paper_fms.items()):
             continue
         try:
@@ -3274,10 +3265,8 @@ def check_theme_pairs(paper_fms: dict) -> tuple:
         nombres = {slug, str(nombre), concept}
         citados = prose_links(dest)
         # ⚠ An atajo `--guardas` reports as a survivor: the loop below decides the same, slower.
-        decl = lambda fm: nombres & ({str(cfg.as_map(d).get("sujeto"))  # noqa: E731
-                                      for d in cfg.as_list(fm.get("no_sintetizado"))}
-                                     | {str(cfg.as_map(d).get("tema"))
-                                        for d in cfg.as_list(fm.get("cola_tema"))})
+        decl = lambda fm: nombres & (cfg.no_sintetizado_subjects(fm)  # noqa: E731
+                                     | cfg.cola_tema_subjects(fm))
         if not any(stem not in citados and not decl(fm)
                    and mn.theme_membership(concept, fm) == (True, False)
                    for stem, fm in paper_fms.items()):
@@ -4768,7 +4757,7 @@ def check_paper_destination(stem: str, f, fm: dict, err) -> list:
     if cfg.is_paper_note(f) and not err:
         # D-23: sin ninguno de los tres, el paper no pertenece a nada — no entra en ningún
         # roll-up y ninguna síntesis lo alcanza. Que además esté linkeado no lo salva.
-        if not any(fm.get(k) for k in ("stars", "thesis_links", "methods")):
+        if not cfg.has_destination(fm):
             sin_destino.append((stem, "sin destino: ni `stars`, ni `thesis_links`, ni `methods` "
                                       "— no entra en ningún roll-up ni lo alcanza ninguna síntesis"))
     return sin_destino
@@ -6670,12 +6659,6 @@ _QUOTED_RE = re.compile(r"«[^»]*»")
 _NO_COMPARA_RE = re.compile(r"(?i)\bno se compara")
 
 
-def _year(v) -> int | None:
-    """The four-digit year of a frontmatter `year` (`2014`, `"2014a"`), `None` if it has none."""
-    m = re.match(r"\s*(\d{4})", str(v or ""))
-    return int(m[1]) if m else None
-
-
 def check_comparative_view(stem: str, lines: list, paper_fms: dict) -> list:
     """`vista_comparativa` — a `## Vista` that compares the paper with the corpus (#648, backlog).
 
@@ -6688,7 +6671,7 @@ def check_comparative_view(stem: str, lines: list, paper_fms: dict) -> list:
     of BSS (signals, not papers) is a known false positive.  @inv INV-86"""
     out: list = []
     propio = paper_fms.get(stem) or {}
-    anio = _year(propio.get("year"))
+    anio = cfg.year_of(propio.get("year"))
     txt = None                                     # the own `.txt`, read once, only if needed
     for i, ln in lines:
         fuera = _QUOTED_RE.sub(" ", ln)
@@ -6704,7 +6687,7 @@ def check_comparative_view(stem: str, lines: list, paper_fms: dict) -> list:
             fx = paper_fms.get(x)
             if x == stem or fx is None:
                 continue
-            ax = _year((fx or {}).get("year"))
+            ax = cfg.year_of((fx or {}).get("year"))
             motivo = f"es posterior ({ax} > {anio})" if ax and anio and ax > anio else ""
             if not motivo:
                 autor = cfg.fold_key(cfg.author_surname((fx or {}).get("first_author") or ""))

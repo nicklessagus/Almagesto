@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.103"
+ALMAGESTO_VERSION = "1.415.104"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -2367,6 +2367,23 @@ def theme_inherited_fq(meta: dict | None) -> str | None:
     return objective_search_fq()
 
 
+def has_destination(fm: dict) -> bool:
+    """Does this paper note belong to some ENTITY (D-23)? Any of `stars`, `thesis_links`, `methods`
+    populated. ONE rule for the lint's `sin_destino` and `entity.delete`'s orphan warning (#700):
+    they disagreed on a loose scalar (`methods: pca`), whose form the lint blocks elsewhere.
+    @inv INV-94"""
+    fm = as_map(fm)
+    return any(fm.get(k) for k in ("stars", "thesis_links", "methods"))
+
+
+def year_of(v) -> int | None:
+    """Four-digit year inside a `year` value (`2011`, `"2011a"`, `2011-12-12`), or `None` — ONE
+    rule for the lint and `check_sources` (#700): three copies, one anchored at the start, two
+    bounded by `\b`, which no letter ends (`"2011a"` gave `None`). Bounded by a non-digit."""
+    m = re.search(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)", str(v or ""))
+    return int(m.group(1)) if m else None
+
+
 def note_has_reading(fm: dict) -> bool:
     """Did anyone READ this paper (extraction paid)? `methods` populated is sufficient but not
     necessary (#188/#207): a view with `fecha` says the reading happened even when the method
@@ -3793,7 +3810,7 @@ def subject_slug(nombre: str) -> str | None:
     alias of its hub (`icasso` of `ica`, measured in a real vault), and alias-first gave the radio's
     papers to the hub. A name two subjects share at the same level resolves to the first declared —
     the vault cannot have it both ways, and the lint reports a foreign alias (#82)."""
-    n = " ".join(str(nombre or "").split()).casefold()
+    n = norm_text(nombre)
     if not n:
         return None
     # ⛔ #435 (devuelto por la instancia) — la clave de `stars.yaml` es el NOMBRE canónico y el slug
@@ -3813,7 +3830,7 @@ def subject_slug(nombre: str) -> str | None:
     for nivel in (1, 2):
         for slug, propios, aliases in sujetos:
             nombres = propios if nivel == 1 else as_list(aliases)
-            if n in {" ".join(str(x or "").split()).casefold() for x in nombres if x}:
+            if n in {norm_text(x) for x in nombres if x}:
                 return slug
     return None
 
@@ -4772,6 +4789,24 @@ def load_cola_tema(meta: dict, *, entry: str = "?") -> list:
                          shape="`cola_tema` es una lista de `{tema, fecha, motivo}`")
 
 
+def no_sintetizado_subjects(meta: dict, *, entry: str = "?") -> set:
+    """The subjects `no_sintetizado` declares, read by its loader (#700): ONE answer for the roll-up,
+    the lint and the harvester's proposals, which read the field by hand and disagreed on an entry
+    without `motivo`. Malformed → `set()`: the chain goes on and the lint reports the field."""
+    try:
+        return {v["sujeto"] for v in load_no_sintetizado(meta, entry=entry)}
+    except VistasError:
+        return set()
+
+
+def cola_tema_subjects(meta: dict, *, entry: str = "?") -> set:
+    """The themes `cola_tema` queues the paper for — same contract as `no_sintetizado_subjects`."""
+    try:
+        return {v["tema"] for v in load_cola_tema(meta, entry=entry)}
+    except VistasError:
+        return set()
+
+
 def load_reviewed_second_hand(meta: dict, *, entry: str = "?") -> list:
     """`segunda_mano_revisada: [{ref, que, motivo}]` — a second-hand crossing REVIEWED AND REJECTED.
 
@@ -4893,7 +4928,7 @@ def reviewed_second_hand(declaraciones: list, ref: str, que: str) -> str | None:
 
     @inv INV-142"""
     for d in declaraciones or []:
-        if (_signed_norm(d.get("ref")) == _signed_norm(ref)
+        if (norm_text(d.get("ref")) == norm_text(ref)
                 and signed_text_matches(d.get("que"), que)):
             return str(d.get("motivo") or "").strip()
     return None
@@ -4907,7 +4942,7 @@ def signed_text_matches(declared, actual) -> bool:
     («P») silence every row of its `ref` and never come out orphan (AUD-604). Empty never matches.
     A bare text of exactly `LEGACY_CUT` chars is the pre-#481 cut (`_q[:80]`, no `…`) and still
     matches as a prefix: live signatures carry that cut."""
-    d, a = _signed_norm(declared), _signed_norm(actual)
+    d, a = norm_text(declared), norm_text(actual)
     if d.endswith("…") or len(str(declared or "").strip()) == LEGACY_CUT:
         d = d.rstrip("…").rstrip()
         return bool(d) and a.startswith(d)
@@ -4918,8 +4953,9 @@ def signed_text_matches(declared, actual) -> bool:
 LEGACY_CUT = 80
 
 
-def _signed_norm(t) -> str:
-    """A signed text as it is compared: whitespace collapsed, casefolded (#433, #608, #697)."""
+def norm_text(t) -> str:
+    """A name or signed text as it is compared: whitespace collapsed, casefolded (#433, #608, #697;
+    a claimed subject name too, #435/#700)."""
     return " ".join(str(t or "").split()).casefold()
 
 

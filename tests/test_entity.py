@@ -713,3 +713,23 @@ def test_697_rename_reescribe_el_slug_de_la_ficha_aunque_vaya_entre_comillas(toy
                  encoding="utf-8")
     assert run(["rename", slug, "nuevo_slug", "--yes"]) == 0
     assert cfg.split_fm((cfg.STARS / "nuevo_slug.md").read_text(encoding="utf-8"))["slug"] == "nuevo_slug"
+
+
+def test_un_escalar_suelto_es_destino_para_delete_como_para_el_lint(toy_vault, capsys):
+    """#700 — D-23 — `entity.delete` leía `as_list(methods: pca)` = `[]` y avisaba «sin destino» un paper
+    que el lint (`fm.get`) no reporta. @inv INV-94"""
+    write_yaml(cfg.STARS_YAML, {"Estrella": {"slug": "est"}})
+    mk_note(cfg.PAPERS, "2020E", {"bibcode": "2020E", "tags": ["paper"], "stars": ["Estrella"],
+                                  "methods": "pca"}, "")
+    assert entity.main(["delete", "est", "--yes"]) == 0
+    assert "SIN destino" not in capsys.readouterr().out
+
+
+def test_rename_reescribe_el_reclamo_con_otra_caja(toy_vault):
+    """#700 — `thesis_links: [ICA]` nombra al slug `ica` (`subject_slug`); igualdad exacta lo dejaba colgado."""
+    write_yaml(cfg.THEMES_YAML, {"ica": {"title": "ICA", "area": "methods", "query": "q"}})
+    mk_note(cfg.PAPERS, "2020I", {"bibcode": "2020I", "tags": ["paper"],
+                                  "thesis_links": ["ICA", "otro"]}, "")
+    assert entity.main(["rename", "ica", "bss", "--yes"]) == 0
+    fm = cfg.split_fm((cfg.PAPERS / "2020I.md").read_text(encoding="utf-8"))
+    assert fm["thesis_links"] == ["bss", "otro"]

@@ -294,8 +294,11 @@ def _renombrar_en_frontmatter(f: Path, campo: str, viejo: str, nuevo: str) -> bo
     """Rename `viejo` to `nuevo` in the frontmatter list `campo`; True when the note changed.
 
     Same surgery as `_quitar_del_frontmatter`. The rename walks EVERY paper, so an absent field or
-    value is mute; a refusal is said (the note would keep naming the old slug)."""
-    return _edit_list(f, campo, lambda cur: [nuevo if x == viejo else x for x in cur])
+    value is mute; a refusal is said (the note would keep naming the old slug). A claim is compared
+    as `subject_slug` compares it (#700): `[ICA]` names the slug `ica`, and kept as written it would
+    name nothing after the rename. Aliases and `title` survive the rename, so they stay."""
+    return _edit_list(f, campo, lambda cur: [nuevo if cfg.norm_text(x) == cfg.norm_text(viejo)
+                                             else x for x in cur])
 
 
 def _edit_list(f: Path, campo: str, fn) -> bool:
@@ -527,7 +530,7 @@ def delete(slug: str, yes: bool) -> int:
         for valor in filter(es_suyo, cfg.as_list(cfg.split_fm(f.read_text(encoding="utf-8")).get(campo))):
             _quitar_del_frontmatter(f, campo, valor)          # #695: every name it is claimed by
         fm = cfg.split_fm(f.read_text(encoding="utf-8"))
-        if not any(cfg.as_list(fm.get(k)) for k in ("stars", "thesis_links", "methods")):
+        if not cfg.has_destination(fm):
             huerfanos.append(f.stem)
     for k, p in cs:
         shutil.rmtree(p) if p.is_dir() else p.unlink()

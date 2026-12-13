@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import functools
 import json
 import re
 import shlex
@@ -958,20 +959,13 @@ def _no_sintetizado_declarado(fm: dict, stem: str, sujetos: set) -> bool:
 
     Same fallback as `_no_vista_declarada`: a malformed field (the retired scalar included) does not
     abort the chain — the ladder stays plain and the lint reports the field on its own."""
-    try:
-        declaradas = {v["sujeto"] for v in cfg.load_no_sintetizado(fm, entry=stem)}
-    except cfg.VistasError:
-        return False
-    return bool(declaradas & sujetos)
+    return bool(cfg.no_sintetizado_subjects(fm, entry=stem) & sujetos)
 
 
 def _cola_declarada(fm: dict, stem: str, sujetos: set) -> bool:
     """Did this note queue itself for the theme of this roll-up? (#558) Same fallback as its
     siblings: a malformed field keeps the plain ladder and the lint reports it."""
-    try:
-        return bool({c["tema"] for c in cfg.load_cola_tema(fm, entry=stem)} & sujetos)
-    except cfg.VistasError:
-        return False
+    return bool(cfg.cola_tema_subjects(fm, entry=stem) & sujetos)
 
 
 def is_view_status_line(text: str, sujeto: str) -> bool:
@@ -1839,9 +1833,11 @@ def _papers_del_sujeto(slug: str, kind: str, fms: dict | None = None) -> list:
     de campo da 0 con la lista en flow style, que es como la deja el retro-linkeo. Las dos formas
     conviven en el mismo corpus."""
     if kind == "star":
-        nombre, _ = cfg.star_by_slug(slug)
+        # #700 — a claim by alias or another case is the star's (AUD-156: `stars[]` carries the
+        # name of THAT ingest); the canonical name alone left it out of its own roll-up.
+        es_suya = functools.cache(lambda name: cfg.subject_slug(name) == slug)
         return [(stem, fm) for stem, fm in (fms if fms is not None else papers_fm_index()).items()
-                if nombre in (cfg.as_list(fm.get("stars")) or [])]
+                if any(es_suya(str(x)) for x in cfg.as_list(fm.get("stars")))]
     # Un TEMA no se declara en `facets` (eso son las facetas de la lente, otro eje): la pertenencia
     # de un paper a un tema vive en `thesis_links` —lo que siembra el ingest— y en `methods`. Es la
     # misma unión que `concept_rollup_rows` (D-24), y por eso el predicado es UNO SOLO

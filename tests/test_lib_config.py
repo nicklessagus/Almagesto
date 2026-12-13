@@ -4959,3 +4959,18 @@ def test_697_headings_glued_to_table_no_mira_adentro_de_un_fence():
     body = "x\n```markdown\n| a | b |\n## no es encabezado\n```\n"
     assert cfg.headings_glued_to_table(body) == []
     assert cfg.headings_glued_to_table("| a |\n## Papers\n") == [(2, "## Papers")]
+
+
+def test_el_anio_se_lee_igual_en_todos_lados():
+    """#700 — Tres copias; la del lint anclaba al principio y no veía `c. 2011`."""
+    assert [cfg.year_of(v) for v in (2011, "2011a", "2011-12-12", "c. 2011", "s/f", None)] == \
+        [2011, 2011, 2011, 2011, None, None]
+
+
+def test_no_sintetizado_sin_motivo_no_decide_en_ningun_lector():
+    """#700 — `make_notes` exigía motivo y `harvest_views` no: la entrada pelada cerraba la propuesta."""
+    fm = {"no_sintetizado": [{"sujeto": "ica"}], "cola_tema": [{"tema": "pca"}]}
+    assert cfg.no_sintetizado_subjects(fm) == set() and cfg.cola_tema_subjects(fm) == set()
+    import harvest_views as hv
+    temas = {"temas": [{"tema": "ica", "aporta": False, "motivo": "fila"}]}
+    assert [k for k, _ in hv.theme_decision_proposals(fm, temas, "2026-12-13")] == ["no_sintetizado"]

@@ -688,3 +688,12 @@ def test_683_ads_roto_no_pudo_chequear(toy_vault, monkeypatch, capsys, forma):
     write_ads_roto("test_star", forma)
     assert run_main(monkeypatch, ["--slug", "test_star"]) == 2
     assert "`build/test_star/ads.json` no se puede leer" in capsys.readouterr().out
+
+
+def test_el_mismo_aviso_con_otra_fecha_no_se_duplica(toy_vault):
+    """#700 — `corrections` deduplicaba por entrada entera: Crossref cambia la `date` y quedaban dos."""
+    f = mk_note(cfg.PAPERS, "2020C", {"bibcode": "2020C", "tags": ["paper"]}, "")
+    viejo = {"type": "erratum", "notice_doi": "10.1/e", "date": "2021-01-01", "source": "crossref"}
+    assert cr.stamp_corrections(f, None, [viejo])
+    previas = cfg.split_fm(f.read_text(encoding="utf-8"))["corrections"]
+    assert not cr.stamp_corrections(f, previas, [dict(viejo, date="2021-02-02")])

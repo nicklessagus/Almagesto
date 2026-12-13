@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-12",
+ "fetched": "2026-12-13",
  "issues": [
   {
    "number": 2,
@@ -3484,6 +3484,11 @@
   {
    "number": 699,
    "title": "La nota de paper lleva `relevance`, que repite que la nota existe",
+   "state": "OPEN"
+  },
+  {
+   "number": 700,
+   "title": "Sueltos de #695/#698: cinco copias que todavía deciden distinto",
    "state": "OPEN"
   }
  ]
