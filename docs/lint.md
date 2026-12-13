@@ -648,7 +648,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   `fetch_bibtex` estampa `bibtex_segunda_autoridad: {fuente: crossref, pages, fecha}` en la nota con
   `doi` cuyo bloque no es de Crossref (una vez; `--force` re-pregunta; la caída no estampa, #468), y
   el lint compara la **primera página** (`cfg.first_page`: Crossref puede dar el rango de un volumen
-  entero). Cuál rige es juicio —con su evidencia, el PDF si lo hay—: se firma con `metadata_revisada` `campo: pages`
+  entero). Cuál rige es juicio —con su evidencia: el PDF del editor; si el PDF es preprint o no
+  está, cómo citan el trabajo terceros, nombrados en el `--motivo`—: se firma con `metadata_revisada` `campo: pages`
   (`fetch_bibtex.py --paper <bib> --firmar --campo pages --motivo`), y el bloque **no** se
   post-procesa (#471).
   ⛔ **Se pliega el MARKUP de los dos mundos antes de comparar** (#400): el frontmatter trae el HTML
