@@ -43,9 +43,9 @@
 #   - Y la red barata del hallazgo secundario: claves `ancla:` contadas contra las entradas
 #     parseadas, o una entrada sin `- fecha:` se anida en la anterior y la firma se pierde en
 #     silencio (pasó con #345: 44 `ancla:`, 43 entradas).
-medido_en: "2026-12-06"
-techo_lineas: 1097
-techo_bytes: 79398
+medido_en: "2026-12-13"
+techo_lineas: 1069
+techo_bytes: 77058
 
 pendiente:            # aviso, no rojo: N subas firmadas dentro de una ventana móvil
   ventana_dias: 14
@@ -943,5 +943,5 @@ crecimientos:
     sale: >-
       Nada: es una línea que vuelve tras el recorte de 20 KB de #671/#672; la mecánica de código
       de la regla 6 sigue en `docs/desarrollo.md`.
-    techo_lineas: 1097
-    techo_bytes: 79398
+    techo_lineas: 1069    # bajado en #703 (el esquema de concepts/ a .claude/rules/)
+    techo_bytes: 77058

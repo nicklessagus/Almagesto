@@ -20,4 +20,10 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-_Sin issues abiertos con versión publicada: #701 y #702 validados y cerrados por la instancia (2026-12-13)._
+## #703 (paso 1) — el esquema de `concepts/` pasa a una regla por carpeta (v1.415.108)
+
+**Acción en la bóveda:** ninguna.
+
+**Qué entró.** Las 38 líneas de `### concepts/` salen de `CLAUDE.md` y entran **tal cual** en `.claude/rules/concepts.md`, con `paths: vault/wiki/concepts/**`: Claude Code las carga al leer o editar una nota de esa carpeta (`Read`, `Edit`, `Write`, `cat`), y **no** si la nota se toca sólo con `grep`, `sed` o un script (medido; `CLAUDE.md` lo avisa). `.claude/rules/` es framework. Test nuevo: ninguna ancla que `CLAUDE.md` llevaba en v1.415.107 se pierde. El issue sigue abierto: es el primero de varios pasos.
+
+**Validar.** Suite verde; `lint.py` idéntico. Y en una sesión **nueva** de la instancia: sin abrir nada, preguntar qué es el «régimen de validez» de un concepto según sus instrucciones (no debería estar cargado); después de leer con `Read` cualquier nota de `vault/wiki/concepts/`, la regla tiene que aparecer en contexto (`/context` la lista). **Devolver** si no se carga al leer un concepto, o si alguna operación sobre conceptos queda sin una regla que antes tenía.
