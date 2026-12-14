@@ -66,7 +66,7 @@ skills:               # techo en bytes por SKILL.md (#465); se ajusta como el de
   auditar: 18700
   find-contradictions: 21500
   ingest-star: 32266
-  ingest-theme: 52456
+  ingest-theme: 52602
   maintain: 34677
   query-corpus: 6342
   setup: 15300
@@ -262,6 +262,18 @@ crecimientos_skills:      # {fecha, skill, ancla, motivo, sale, techo_bytes} por
       Nada: es una fila de tabla y dos palabras («ocho», «/H»); la regla de escritura vive en
       `docs/desarrollo.md` §10.
     techo_bytes: 18700
+
+  - fecha: "2026-12-13"
+    skill: ingest-theme
+    ancla: "#703"
+    motivo: >-
+      El criterio para partir un tema en radio (#127) se decide en el paso 1.c2, sobre la salida
+      del `--probe`, antes de abrir ningún concepto ni `themes.yaml` con `Read`: la regla por
+      carpeta que ahora lo lleva no está cargada en ese momento (devolución de la instancia).
+    sale: >-
+      De CLAUDE.md salieron las 38 líneas de `### concepts/` a `.claude/rules/concepts.md`; acá
+      entran dos líneas con el criterio y el puntero a la regla.
+    techo_bytes: 52602
 
 crecimientos:
   - fecha: "2026-08-31"

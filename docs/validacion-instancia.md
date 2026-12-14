@@ -20,10 +20,10 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #703 (paso 1) — el esquema de `concepts/` pasa a una regla por carpeta (v1.415.108–109)
+## #703 (paso 1) — el esquema de `concepts/` pasa a una regla por carpeta (v1.415.108–110)
 
 **Acción en la bóveda:** ninguna.
 
-**Qué entró.** Las 38 líneas de `### concepts/` salen de `CLAUDE.md` y entran **tal cual** en `.claude/rules/concepts.md`, con `paths: vault/wiki/concepts/**`: Claude Code las carga al leer o editar una nota de esa carpeta (`Read`, `Edit`, `Write`, `cat`), y **no** si la nota se toca sólo con `grep`, `sed` o un script (medido; `CLAUDE.md` lo avisa). `.claude/rules/` es framework. Test nuevo: ninguna ancla que `CLAUDE.md` llevaba en v1.415.107 se pierde. v1.415.109 (devolución): la regla se carga también al abrir `vault/config/themes.yaml`, porque partir un tema en radio (#127) se decide en `ingest-theme` 1.c2/1.d antes de abrir ningún concepto; y `setup` apunta a la regla. El issue sigue abierto: es el primero de varios pasos.
+**Qué entró.** Las 38 líneas de `### concepts/` salen de `CLAUDE.md` y entran **tal cual** en `.claude/rules/concepts.md`, con `paths: vault/wiki/concepts/**`: Claude Code las carga al leer o editar una nota de esa carpeta (`Read`, `Edit`, `Write`, `cat`), y **no** si la nota se toca sólo con `grep`, `sed` o un script (medido; `CLAUDE.md` lo avisa). `.claude/rules/` es framework. Test nuevo: ninguna ancla que `CLAUDE.md` llevaba en v1.415.107 se pierde. v1.415.109 (devolución): la regla se carga también al abrir `vault/config/themes.yaml`, porque partir un tema en radio (#127) se decide en `ingest-theme` 1.c2/1.d antes de abrir ningún concepto; y `setup` apunta a la regla. v1.415.110 (segunda devolución): el criterio de #127 va además en una línea de `ingest-theme` 1.c2, porque en la práctica `themes.yaml` se consulta por Bash (medido en la instancia: 61 accesos por script o `grep` contra 6 `Read`) y ahí la regla no se carga. El issue sigue abierto: es el primero de varios pasos.
 
 **Validar.** Suite verde; `lint.py` idéntico. Y en una sesión **nueva** de la instancia: sin abrir nada, preguntar qué es el «régimen de validez» de un concepto según sus instrucciones (no debería estar cargado); después de leer con `Read` cualquier nota de `vault/wiki/concepts/`, la regla tiene que aparecer en contexto (`/context` la lista). **Devolver** si no se carga al leer un concepto, o si alguna operación sobre conceptos queda sin una regla que antes tenía.

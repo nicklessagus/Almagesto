@@ -94,6 +94,8 @@ Progreso del ingest del tema <tema>:
      una familia vecina que el usuario no nombró, **preguntarla** (*"apareció mucho NMF — ¿entra en
      este tema o es otro?"*). Es información que sólo existe después de mirar papers reales, y
      callarla deja el tema recortado por un término que nadie decidió.
+     **Criterio (#127):** es **radio** —tema propio, con su slug, query y faceta— si la parte necesita
+     su propia query y su propia faceta; se parte **por régimen** (`.claude/rules/concepts.md`).
    - **d. Persistir.** Recién entonces escribir/actualizar la entrada en `vault/config/themes.yaml`:
      `title`, `area` (abierta: cualquiera; idealmente una de `concept_areas` de `objective.yaml` —
      ej. `methods|hypotheses`, o la que tu bóveda declare — para que el typo-check la reconozca; si es un área
