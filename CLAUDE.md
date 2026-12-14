@@ -164,9 +164,8 @@ un informe o un paper a partir de la bóveda, no sólo para Q&A humano. No rompe
 ## Frontmatter obligatorio
 
 > **Reglas por carpeta (#703).** El esquema de un tipo de nota puede vivir en `.claude/rules/<tipo>.md`:
-> Claude Code lo carga al **leer o editar** una nota de esa carpeta (`Read`, `Edit`, `Write`, `cat`).
-> ⚠ **No** se carga si la nota se toca sólo con `grep`, `sed` o un script: antes de modificar una nota
-> por Bash, leé su regla.
+> se carga al **leer o editar** una nota de esa carpeta (`Read`, `Edit`, `Write`, `cat`). ⚠ **No** se
+> carga si la nota se toca sólo con `grep`, `sed` o un script: antes de eso, leé su regla.
 
 Toda nota de `vault/wiki/` lleva frontmatter YAML. Campos comunes: `tags`, `generator`
 (`Almagesto v<x>`, provenance — lo estampa `make_notes` desde `lib_config.ALMAGESTO_VERSION`), y
@@ -504,8 +503,8 @@ Se re-sincronizan desde la config (#312) y llegan al extractor (#241).
 
 ### concepts/
 
-El esquema de un concepto (`aliases`, `disputes`, **régimen de validez**, hub/radios) vive en
-`.claude/rules/concepts.md` (#703).
+Esquema (`disputes`, **régimen de validez**, hub/radios): `.claude/rules/concepts.md` (#703); carga
+también al abrir `themes.yaml`, donde se decide el radio (#127).
 
 ### concepts/hypotheses/
 

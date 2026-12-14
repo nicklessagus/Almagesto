@@ -1,6 +1,7 @@
 ---
 paths:
   - "vault/wiki/concepts/**"
+  - "vault/config/themes.yaml"
 ---
 
 ### concepts/

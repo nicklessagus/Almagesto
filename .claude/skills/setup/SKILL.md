@@ -21,7 +21,7 @@ papers). Este skill lo hace **el agente**, y lo **valida contra papers reales** 
   se baja el PDF + fulltext + extracción LLM; no-core → solo se cuenta. **No** define la query a ADS
   (para estrellas la query es por nombre; para temas, la Solr cruda de `themes.yaml`).
 - `name`/`short`/`description` = **lente de síntesis** (orientan qué destila el LLM y qué es un "hueco").
-- `concept_areas` = áreas **abiertas** de `concepts/` (solo referencia para el typo-check; ver `CLAUDE.md`).
+- `concept_areas` = áreas **abiertas** de `concepts/` (solo referencia para el typo-check; ver `.claude/rules/concepts.md`).
 
 ## Pasos
 
