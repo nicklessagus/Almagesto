@@ -130,7 +130,7 @@ Deben quedar en **0**:
   ilegible, INV-80) y `save_registro` **rehúsa escribir** sobre un registro que no parsea — es el
   único artefacto no regenerable de la bóveda.
 - `verif_sin_resolver` — **Veredicto que exige acción sin resolver** (#91) y las demás reglas del bloque de verificación —
-  ver la sección *Verify* de `CLAUDE.md`: `no-soportada`/`contradice` pelados bloquean; la
+  ver el skill `verify-citations`: `no-soportada`/`contradice` pelados bloquean; la
   resolución se anota en la celda (`contradice→corregida`), nunca pisa el veredicto (#232).
   ⛔ **Se decide por el ÚLTIMO eslabón de la cadena (#450)**, no por el primero, y la resolución
   tiene que venir después de él: `soportada→contradice` **bloquea** (la ronda 2 contradice y nadie

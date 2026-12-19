@@ -159,7 +159,7 @@ reintentos ciegos ante este mismo tope, en otro skill. Re-lanzá **sólo las fue
 devolvieron**, y para saber cuáles, contá (§2b).
 
 **Las reglas del juez viven en `reference/juez.md`** —la fuente (PDF, `eprint`, documento largo,
-fuente web), el veredicto y su evidencia, la condición y su clase (`acota`/`contextualiza`, #221),
+fuente web), el veredicto y su evidencia, la condición —eje separado del veredicto, D-59— y su clase (`acota`/`contextualiza`, #221),
 la completitud de transcripciones (#49 y el `## Inventario por eje`, #72) y los claims
 multi-cláusula—. Es lo que el prompt generado manda leer a cada subagente: el juez no paga la
 orquestación de este archivo. Leelas también antes de resolver (paso 4).
@@ -202,7 +202,7 @@ sigue. El fence lo **genera** `lib_blocks.verify_fanout_json_block()` desde
 validador no pueden divergir.
 
 ⚠ **Dos divergencias declaradas, no resueltas acá.** (a) El fence ofrece **tres** veredictos y
-`lb.VERDICTS` tiene **cuatro**: `no verificable por extracción` es propiedad de la fuente (#223) y
+`lb.VERDICTS` tiene **cuatro**: `no verificable por extracción` es propiedad de la fuente (#223/#595) y
 hoy lo escribe quien arma la fila, no el juez: la barrera lo acepta sólo sin PDF ni `.txt`; si llega el PDF, el par vuelve a la cola (`lint --cierre` lo da sin verificar, #686). (b) `nota` se pide y **no tiene columna** en el
 bloque (`VERIF_COLS`) ni campo en `Row`: sirve al triage y muere en `build/`.
 
@@ -343,7 +343,7 @@ suma lo insertado y se avisa el bloque que cambia de ámbito de cita (#578).
 sin fusionar— no se escribe **ninguno**. Un reemplazo que adivina es peor que uno que falla, y una
 nota a medio corregir es indistinguible de una corregida.
 
-**La segunda ronda pisa el veredicto y arrastra la resolución (#232).** Sin esa regla, la ronda
+⛔ `no-soportada` / `contradice` **pelados bloquean** (#91). **La segunda ronda pisa el veredicto y arrastra la resolución (#232).** Sin esa regla, la ronda
 de re-verificación **blanquea** la primera: nadie que abra la nota puede saber que una afirmación decía lo
 contrario de su fuente. La celda se escribe `contradice→corregida`, que
 es la notación que la plantilla de acá ya publica y la que `lib_blocks.resueltos()` sabe leer.
@@ -355,6 +355,10 @@ completitud es la mitad de juicio del fan-out y no está en la tabla, así que u
 inventado. Y la condición `acota` ya resuelta se anota en su celda: `acota→resuelta: <dónde>`
 (#232: anota, no pisa). **`<dónde>`: `bloque` (el del par), `siguiente`, `huecos`,
 `regimen`/`inventario` (fila con su `[[bibcode]]`, que el lint cruza); detalle tras ` — ` (#576).**
+**La condición de una ronda posterior no se pierde (#451):** rige
+el **último eslabón** (#450); la condición **distinta** se encadena —`acota→resuelta: <dónde> · <vieja>
+⟂ acota: <nueva>`— y la fila vuelve a contar como pendiente; el escritor **declara** la que no quedó
+vigente.
 
 **Esa celda no se edita a mano: la escribe el mismo módulo que arma la tabla (#427).**
 

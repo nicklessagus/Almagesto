@@ -20,6 +20,16 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
+## #703 (paso 2, opción A) — la mecánica de Verify sale de `CLAUDE.md` al skill (v1.415.111)
+
+**Acción en la bóveda:** ninguna.
+
+**Qué entró.** De la sección *Verify* de `CLAUDE.md` salen los párrafos de mecánica (pares, dos ejes D-59, condición `acota`/`contextualiza`, hermano `.verif.md`, dos hashes, salvedades de fuente), que el skill `verify-citations` ya llevaba. Quedan en `CLAUDE.md` las reglas de escritura: cuándo se corre, qué es una `inferencia` y «todo lo apuntable es chequeable». Entran al skill, idénticas, las tres frases que no tenía: la condición de una ronda posterior se encadena y rige el último eslabón (#450/#451), los pelados bloquean (#91) y `no verificable por extracción` sólo sin PDF ni `.txt` (#595).
+
+**Validar.** Suite verde; `lint.py` idéntico. Una verificación de cierre corrida con el skill sigue escribiendo el hermano igual que antes. **Devolver** si alguna sesión necesitó la mecánica de Verify sin invocar el skill (p. ej. editar a mano un `.verif.md`).
+
+---
+
 ## #703 (paso 1) — el esquema de `concepts/` pasa a una regla por carpeta (v1.415.108–110)
 
 **Acción en la bóveda:** ninguna.

@@ -860,54 +860,9 @@ síntesis y cierre estándar. **No crea entidades ni barre por query lo nuevo**.
 
 **Cuándo:** paso de cierre de **toda operación que escriba prosa con `[[bibcode]]`** — antes de
 lint/commit. **La nota nace 100% verificada (D-5):** *"sin verificar"* sólo puede aparecer después,
-por una edición. El procedimiento (fan-out, prompts, barrera, resolución) vive en el skill; acá va
-el contrato del artefacto.
-
-**Qué hace:** descompone la nota en pares (afirmación, `[[bibcode]]`) —filas de tabla e ítems de
-lista **heredan la cita del ámbito que los introduce**; las `SECCIONES_ESTAMPADAS` quedan afuera— y
-lanza **un subagente por FUENTE (#100)** que lee SÓLO ese PDF (grounding-first, prohibido de memoria)
-y devuelve **dos ejes separados** (D-59): un `veredicto` de RESPALDO —`soportada|no-soportada|
-contradice`— y la `condición` bajo la que la fuente lo afirma, más **cita textual + nº de PÁGINA del
-PDF** (obligatoria; sin cita ⇒ no-soportada: tiene que tocar el **contenido distintivo**).
-`no-soportada` = la fuente **calla**; `contradice` = **afirma lo contrario** → corrección o
-**disputa** (#71). Cada falla se **resuelve** (bajar la afirmación, reasignar la cita, marcar
-`inferencia`, o taguearla).
-
-**La condición se clasifica, con vocabulario cerrado: `acota` | `contextualiza` (#221).** Test:
-***¿la afirmación queda falsa si se saca la condición?*** → **`acota`** (se resuelve sí o sí, en uno de
-cinco destinos cerrados, #576) / **`contextualiza`** (va al reporte). Es **columna, no prosa**.
-**Clase una vez; la resolución la escribe `write_verif_sidecar --resolver
-<ancla>[:<bibcode>]=<dónde>` (#427)**. **Se direcciona por
-el par, no por el ancla (#434).** **La condición de una ronda posterior no se pierde (#451):** rige
-el **último eslabón** (#450); la condición **distinta** se encadena —`acota→resuelta: <dónde> · <vieja>
-⟂ acota: <nueva>`— y la fila vuelve a contar como pendiente; el escritor **declara** la que no quedó
-vigente.
-
-El subagente contesta además la **sobre-generalización** (#74: afirma **de más**) y, en
-transcripciones, la **completitud** (afirma **de menos**).
-
-⛔ **La TABLA vive en el HERMANO `<nota>.verif.md`, no en la nota (#344).** En la nota quedan **la
-línea de cabecera**, **las tres sub-secciones** de hallazgos y un **puntero**. ⚠ Hermano en el mismo
-directorio, **no** un `.verif/` con punto (Obsidian lo esconde). Las **anclas** hashean bloques **de
-la nota**. El par es un **iff** (INV-148): cabecera sin hermano
-legible y hermano huérfano **bloquean**; cabecera
-desincronizada de su tabla es R-1. **Una sola función resuelve dónde vive**
-(`lib_blocks.verif_rows`). Un hermano **no es una nota** (`cfg.note_paths` lo saca de todo
-enumerador), pero sus `[[bibcode]]` cuentan para los wikilinks rotos y los reescribe todo renombre;
-es la **séptima capa** de `entity.py` (`CAPAS`).
-
-**El bloque `## Verificación de citas`** — una fila por par, en el hermano; lo escribe
-`write_verif_sidecar.py` (columnas y celdas, en el skill). **Sin fila no hay dónde colgar el
-ancla**: no colapsar las soportadas en prosa. ⛔ `no-soportada` / `contradice` **pelados bloquean**
-(#91); con dos rondas, la segunda **anota, no pisa** (#232). **Los dos hashes (D-4/D-20):** el
-**ancla** hashea el bloque markdown normalizado **de la nota** que contiene la cita; el **hash de
-fuente**, el archivo **leído** (`pdf:`/`txt:`, #117). Los calcula `lib_blocks`: **no se escriben a
-ojo**.
-
-**Salvedades de fuente:** `.txt` con `source: ocr` → índice (erra símbolos; se cita del PDF,
-#544). Si una afirmación no aparece en el `.txt` (ecuación, tabla, escaneo): abrir el PDF; `no
-verificable por extracción` es sólo para la fuente sin PDF ni `.txt` (#223/#595). El verify es
-**juicio de LLM**: su tasa de error la mide `bench_verify.py` (fuera del vault).
+por una edición. El procedimiento y el contrato del artefacto —pares, dos ejes (D-59), condición
+`acota`/`contextualiza` (#221), el hermano `<nota>.verif.md` (#344) y sus dos hashes— viven en el
+skill `verify-citations`.
 
 **Qué es una `inferencia` y cómo se escribe (D-42).** Una afirmación que la bóveda sostiene y que
 **ninguna fuente dice**: sale de combinar dos o más que sí. Se escribe **nombrando sus premisas**
