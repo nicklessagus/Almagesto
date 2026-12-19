@@ -30,6 +30,16 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
+## #703 (paso 2) — la mecánica de la pasada de red sale de `CLAUDE.md` a `maintain` §F (v1.415.112)
+
+**Acción en la bóveda:** ninguna.
+
+**Qué entró.** De `### Pasada de red` salen el primer párrafo (las seis caducidades, #298, `replace_pdf` #436, #297, la excepción de retracciones, `_red.yaml`) y el de la puerta 2 (#106 / INV-104); quedan dos líneas con el puntero a `maintain` §F (y AUD-206). Las frases que §F no tenía entran **idénticas**: #106/INV-104, `versions_disponible` (#298), #436, #297, AUD-206 y «versiones y web proponen el comando, ground-truth pregunta, citas-puerta2 reporta». Las reglas de escritura (D-47, AUD-42, #225, #391, las cuatro marcas en línea) siguen en `CLAUDE.md`.
+
+**Validar.** Suite verde; `lint.py` idéntico. En una sesión **nueva** de la instancia que invoca `maintain` (pasada de red): preguntar qué pasa con un PDF reusado entre slugs sin chequear su versión — tiene que contestar con la regla #297 (backlog aparte). **Devolver** si no la ve, o si la pasada pierde alguna regla que antes estaba en `CLAUDE.md`.
+
+---
+
 ## #703 (paso 1) — el esquema de `concepts/` pasa a una regla por carpeta (v1.415.108–110)
 
 **Acción en la bóveda:** ninguna.
@@ -37,3 +47,4 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 **Qué entró.** Las 38 líneas de `### concepts/` salen de `CLAUDE.md` y entran **tal cual** en `.claude/rules/concepts.md`, con `paths: vault/wiki/concepts/**`: Claude Code las carga al leer o editar una nota de esa carpeta (`Read`, `Edit`, `Write`, `cat`), y **no** si la nota se toca sólo con `grep`, `sed` o un script (medido; `CLAUDE.md` lo avisa). `.claude/rules/` es framework. Test nuevo: ninguna ancla que `CLAUDE.md` llevaba en v1.415.107 se pierde. v1.415.109 (devolución): la regla se carga también al abrir `vault/config/themes.yaml`, porque partir un tema en radio (#127) se decide en `ingest-theme` 1.c2/1.d antes de abrir ningún concepto; y `setup` apunta a la regla. v1.415.110 (segunda devolución): el criterio de #127 va además en una línea de `ingest-theme` 1.c2, porque en la práctica `themes.yaml` se consulta por Bash (medido en la instancia: 61 accesos por script o `grep` contra 6 `Read`) y ahí la regla no se carga. El issue sigue abierto: es el primero de varios pasos.
 
 **Validar.** Suite verde; `lint.py` idéntico. Y en una sesión **nueva** de la instancia: sin abrir nada, preguntar qué es el «régimen de validez» de un concepto según sus instrucciones (no debería estar cargado); después de leer con `Read` cualquier nota de `vault/wiki/concepts/`, la regla tiene que aparecer en contexto (`/context` la lista). **Devolver** si no se carga al leer un concepto, o si alguna operación sobre conceptos queda sin una regla que antes tenía.
+

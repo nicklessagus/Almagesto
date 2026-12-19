@@ -888,20 +888,8 @@ paso de cierre; **propone** `disputes` (#71) y **el usuario aprueba** antes de e
 skill.
 
 ### Pasada de red (lo que cambia AFUERA — `scripts/sweep_external.py`)
-**Seis** caducidades se miran en **una sola pasada**: retracciones, correcciones, **versiones** (el
-preprint salió publicado, D-19), **snapshot web** (el modo más silencioso: ni DOI ni bibcode),
-**ground-truth** (NEA cambia valores entre releases) y el **conteo de citas de la puerta 2** (#106).
-**El hallazgo de versiones sobrevive a la corrida (#298): `versions_disponible: <bibcode>`
-estampado en la nota** + backlog del lint con el `--rename-paper`; declara su población. ⚠ La nota
-con bibcode publicado que igual lee el preprint es backlog aparte.
-**Ese backlog se cierra con `replace_pdf.py` (#436)** (mecánica en `maintain`); el reuso entre
-slugs sin chequear su versión es backlog aparte (#297).
-**Reporta, no aplica solo — con una excepción nombrada** (AUD-206): **`retracciones`**
-(`check_retractions` estampa `retracted:` / `corrections:` **sin preguntar**: una fuente retractada
-citada rompe la frontera dura, y lo que escribe es metadata). Versiones y web proponen el comando,
-ground-truth pregunta, citas-puerta2 reporta. El renombre preprint→publicado **nunca** es automático.
-La caducidad se registra **versionada** en `vault/config/registro/_red.yaml`; un detector que **no
-pudo correr** se declara y **no** entra en `cubrio`.
+**Seis** caducidades se miran en **una sola pasada**, que **reporta y no aplica** — salvo las
+retracciones (AUD-206), que se estampan solas. La mecánica está en `maintain` §F.
 
 **Fuente retractada citada en prosa (D-47):** la afirmación **no se borra** —puede ser cierta por
 otra vía—: se **marca en línea** con `[[bibcode]] ⛔retractada`. Sin la marca el lint **bloquea**. Un
@@ -910,12 +898,6 @@ otra vía—: se **marca en línea** con `[[bibcode]] ⛔retractada`. Sin la mar
 **Ground-truth que cambió bajo la prosa (AUD-42):** el ancla de fuente (D-20) **nunca** hashea
 `raw/ground_truth/<slug>.json`; al aplicar un diff, `sweep_external` deja `_cambios` en el JSON y el
 lint **pide la marca** `⚠desactualizado` pegada al valor: no se borra, se hace visible.
-
-**El conteo de citas que mueve la puerta 2 (#106 / INV-104).** Es la única metadata que **cambia
-sola**. La regla es **"todo cambio de veredicto es visible y fechado"**: **`lib_config.puerta2_cruces`**
-(offline, lint) compara el umbral vigente con el del registro —*"editaste el umbral"*— y
-**`sweep_external.sweep_citas`** re-consulta los conteos —*"el mundo se movió"*—. Ninguno aplica
-(`fundacional_min_citas: 0` es una decisión).
 
 **Lo que no se pudo verificar queda MARCADO en la ficha (#225): `<afirmación> ⚠verificar en el PDF
 (<qué se dudó>, <fecha>)`.** La producen `audit-note` y `contrast --validar` (#341) —una sola

@@ -325,13 +325,25 @@ existe justamente porque, repartidas, se corren cinco y la sexta nunca:
 | snapshot web | la URL citada cambió | ✅ (1.35.0) — el **más silencioso**: una fuente web no tiene DOI ni bibcode, y como el `.txt` local **no** se toca, el ancla de fuente tampoco se entera |
 | citas-puerta2 | un paper cruzó el `fundacional_min_citas` del tema → sería core (o dejaría de serlo) sin que nadie editara nada | ✅ (1.46.0) — la única metadata que **cambia sola** y admite core. Su gemelo **offline** lo reporta el lint (`puerta2_cruces`): ése ve *«editaste el umbral»*, éste ve *«el mundo se movió»* |
 
-**Reporta, no aplica sola**: muestra el diff y pregunta — ⚠ con **una excepción declarada**: `check_retractions` estampa `retracted:`/`corrections:` en las notas sin preguntar (lo dice el header de `sweep_external.py`); `--yes` gatea sólo el ground-truth. Un snapshot que se actualiza solo cambia
+**Reporta, no aplica sola**: muestra el diff y pregunta — ⚠ con **una excepción declarada** (AUD-206): `check_retractions` estampa `retracted:`/`corrections:` en las notas sin preguntar (lo dice el header de `sweep_external.py`); `--yes` gatea sólo el ground-truth. Un snapshot que se actualiza solo cambia
 valores **bajo los pies de la prosa que ya los citó**. El renombre preprint→publicado **nunca** es
 automático (reescribe wikilinks de toda la bóveda): se propone el comando.
+Versiones y web proponen el comando, ground-truth pregunta, citas-puerta2 reporta.
+
+**El conteo de citas que mueve la puerta 2 (#106 / INV-104).** Es la única metadata que **cambia
+sola**. La regla es **"todo cambio de veredicto es visible y fechado"**: **`lib_config.puerta2_cruces`**
+(offline, lint) compara el umbral vigente con el del registro —*"editaste el umbral"*— y
+**`sweep_external.sweep_citas`** re-consulta los conteos —*"el mundo se movió"*—. Ninguno aplica
+(`fundacional_min_citas: 0` es una decisión).
+
+**El hallazgo de versiones sobrevive a la corrida (#298): `versions_disponible: <bibcode>`
+estampado en la nota** + backlog del lint con el `--rename-paper`; declara su población.
 
 **El caso frecuente no es el renombre: es que la nota tenga el bibcode publicado y lea el
 preprint** (#298 — medido, 161 de 264 notas de paper, la categoría de backlog más grande). Ahí no
-hay problema de identidad y el PDF del editor casi siempre lo trae el usuario a mano:
+hay problema de identidad y el PDF del editor casi siempre lo trae el usuario a mano.
+**Ese backlog se cierra con `replace_pdf.py` (#436)**; el reuso entre
+slugs sin chequear su versión es backlog aparte (#297).
 
 ```bash
 python scripts/replace_pdf.py <bibcode> <ruta.pdf> --source publisher --reason "<motivo>" --dry-run
