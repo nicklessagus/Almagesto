@@ -20,11 +20,11 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #705 — `reuso_sin_chequear` (#297) se puede cerrar (v1.415.113)
+## #705 — `reuso_sin_chequear` (#297) se puede cerrar (v1.415.113–114)
 
-**Acción en la bóveda:** ninguna (hoy 0 casos).
+**Acción en la bóveda:** correr `python scripts/sweep_external.py --bibcodes` sobre los 6 casos que reporta el lint (medido por el validador; el «0 casos» de v1.415.113 era un error de medición).
 
-**Qué entró.** `sweep_external.py --bibcodes <b>` que no encuentra versión publicada estampa `versions_chequeado: <fecha>` en la nota, y el lint deja de reportarla en `reuso_sin_chequear`. La pasada completa no estampa; una publicación posterior la detecta igual (#298).
+**Qué entró.** `sweep_external.py --bibcodes <b>` que no encuentra versión publicada estampa `versions_chequeado: <fecha>` en la nota, y el lint deja de reportarla en `reuso_sin_chequear`. La pasada completa no estampa; una publicación posterior la detecta igual (#298). v1.415.114 (devolución): la nota con `versions_disponible` tampoco se reporta acá — el chequeo ya corrió y la deuda vive en #298 (era el doble conteo de #549).
 
 **Validar.** Suite verde; `lint.py` idéntico. En un worktree desechable: fabricar el caso (mismo PDF eprint bajo dos slugs), correr `--bibcodes` y ver que el hallazgo desaparece. **Devolver** si queda alguna forma del hallazgo que no se pueda cerrar.
 

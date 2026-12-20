@@ -7311,11 +7311,14 @@ def test_reuso_entre_slugs_con_eprint_y_sin_versions_es_backlog(toy_vault, capsy
 def test_reuso_chequeado_sin_version_publicada_se_cierra(toy_vault):
     """#705 — `sweep_external --bibcodes` miró y no hay versión publicada: el hallazgo se cierra."""
     paper_extraido(toy_vault, "2002arXiv0201001C", pdf_source="eprint", versions_chequeado="2026-12-19")
-    for slug in ("ica", "ica_ruido"):
-        (cfg.PDFS / slug).mkdir(parents=True, exist_ok=True)
-        (cfg.PDFS / slug / "2002arXiv0201001C.pdf").write_bytes(b"%PDF-1.4\n")
-    assert not any(stem == "2002arXiv0201001C"
-                   for stem, _m in lint.collect().por_clave("reuso_sin_chequear").items)
+    paper_extraido(toy_vault, "2003arXiv0301001D", pdf_source="eprint",
+                   versions_disponible="2004ApJ...1D")   # found: the debt is #298's, not this one's
+    for stem in ("2002arXiv0201001C", "2003arXiv0301001D"):
+        for slug in ("ica", "ica_ruido"):
+            (cfg.PDFS / slug).mkdir(parents=True, exist_ok=True)
+            (cfg.PDFS / slug / f"{stem}.pdf").write_bytes(b"%PDF-1.4\n")
+    assert not [stem for stem, _m in lint.collect().por_clave("reuso_sin_chequear").items
+                if stem != "(la bóveda)"]
 
 
 def test_549_el_reuso_con_bibcode_de_revista_es_de_298_no_de_297(toy_vault):

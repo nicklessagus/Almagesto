@@ -1084,7 +1084,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   `pdf_source: eprint`, sin `versions[]` y **con bibcode de arXiv** (#549: con bibcode de revista es
   el caso de #298). Se cierra con el comando acotado que trae el hallazgo
   (`sweep_external.py --bibcodes <b>`): si no hay versión publicada, estampa `versions_chequeado:
-  <fecha>` en la nota y el hallazgo no vuelve (#705). En la misma categoría, *«`_red.yaml` no existe»*: una bóveda
+  <fecha>` en la nota y el hallazgo no vuelve; si la hay, la nota pasa a #298 (`versions_disponible`)
+  y sale de acá (#705). En la misma categoría, *«`_red.yaml` no existe»*: una bóveda
   donde `sweep_external` nunca corrió no tiene **ninguna** de las seis caducidades chequeadas.
 - `faceta_muerta` — **Alternativa de faceta con POBLACIÓN CERO, o duplicada** (#291): la dirección
   **simétrica** de #236 y la más silenciosa — la faceta compila, el corte da un número plausible y
