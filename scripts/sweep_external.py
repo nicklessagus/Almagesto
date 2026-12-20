@@ -191,6 +191,14 @@ def discover_versions(solo: set | None = None, meta: dict | None = None) -> tupl
                     cfg.print_seguro(f"    · {f.stem}: `versions_disponible: {bib}` estampado "
                                      f"(el hallazgo sobrevive a la corrida — #298)")
                 break
+        else:
+            # #705 — the scoped check is what `reuso_sin_chequear` asks for: if it finds nothing, it
+            # leaves the date, or the finding came back on every lint with no way to close it. The
+            # full pass does not stamp (it would rewrite every eprint note each run); a later
+            # publication is still caught by it (#298).
+            if solo is not None and cfg.set_fm_scalar(f, "versions_chequeado", dt.date.today().isoformat()):
+                cfg.print_seguro(f"    · {f.stem}: sin versión publicada — `versions_chequeado` "
+                                 f"estampado (cierra `reuso_sin_chequear`, #705)")
     if meta is not None:
         meta.update(miradas=miradas, notas=len(notas))
     return out, fallidos

@@ -2151,6 +2151,9 @@ def check_reused_artifact_unchecked(paper_fms: dict) -> list:
         # dos acciones distintas, y la decisión firmada volvía como deuda (AUD-207).
         if cfg.has_published_version(_fm.get("bibcode") or _stem):
             continue
+        # #705 — `sweep_external --bibcodes` looked and found no published version: closed.
+        if _fm.get("versions_chequeado"):
+            continue
         reuso_sin_chequear.append(
             (_stem, f"reusado entre slugs ({', '.join(sorted(_slugs))}) con `pdf_source: eprint` y "
                     f"sin `versions[]`: el artefacto entró a otro sujeto sin que nadie chequeara si "

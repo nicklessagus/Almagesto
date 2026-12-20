@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-13",
+ "fetched": "2026-12-19",
  "issues": [
   {
    "number": 2,
@@ -3494,16 +3494,26 @@
   {
    "number": 701,
    "title": "El contrato con quien consume la bóveda no llega a quien consume",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 702,
    "title": "CLAUDE.md dice que raw/ es inmutable, pero extraccion/ se rige por INV-160",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 703,
    "title": "CLAUDE.md se carga entero en cada sesión: llevar la mecánica por tipo de nota y por operación a carga por alcance",
+   "state": "OPEN"
+  },
+  {
+   "number": 704,
+   "title": "Medir la tasa de error del verify con un cotejo humano por muestreo",
+   "state": "OPEN"
+  },
+  {
+   "number": 705,
+   "title": "reuso_sin_chequear (#297) no se puede cerrar: --bibcodes no deja rastro cuando no hay versión publicada",
    "state": "OPEN"
   }
  ]

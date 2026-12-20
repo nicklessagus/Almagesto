@@ -7308,6 +7308,16 @@ def test_reuso_entre_slugs_con_eprint_y_sin_versions_es_backlog(toy_vault, capsy
     assert cat.severidad == lint.SEV_BACKLOG
 
 
+def test_reuso_chequeado_sin_version_publicada_se_cierra(toy_vault):
+    """#705 — `sweep_external --bibcodes` miró y no hay versión publicada: el hallazgo se cierra."""
+    paper_extraido(toy_vault, "2002arXiv0201001C", pdf_source="eprint", versions_chequeado="2026-12-19")
+    for slug in ("ica", "ica_ruido"):
+        (cfg.PDFS / slug).mkdir(parents=True, exist_ok=True)
+        (cfg.PDFS / slug / "2002arXiv0201001C.pdf").write_bytes(b"%PDF-1.4\n")
+    assert not any(stem == "2002arXiv0201001C"
+                   for stem, _m in lint.collect().por_clave("reuso_sin_chequear").items)
+
+
 def test_549_el_reuso_con_bibcode_de_revista_es_de_298_no_de_297(toy_vault):
     """#549 — con bibcode de revista «¿salió publicado?» ya está contestado: es la población de
     #298, que además manda el `acepta_preprint` firmado a «decisión declarada». Listarlo acá era

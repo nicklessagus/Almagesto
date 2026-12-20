@@ -343,7 +343,7 @@ estampado en la nota** + backlog del lint con el `--rename-paper`; declara su po
 preprint** (#298 — medido, 161 de 264 notas de paper, la categoría de backlog más grande). Ahí no
 hay problema de identidad y el PDF del editor casi siempre lo trae el usuario a mano.
 **Ese backlog se cierra con `replace_pdf.py` (#436)**; el reuso entre
-slugs sin chequear su versión es backlog aparte (#297).
+slugs sin chequear su versión es backlog aparte (#297); lo cierra `--bibcodes` (`versions_chequeado`, #705).
 
 ```bash
 python scripts/replace_pdf.py <bibcode> <ruta.pdf> --source publisher --reason "<motivo>" --dry-run

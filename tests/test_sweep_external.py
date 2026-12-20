@@ -492,6 +492,21 @@ def test_versiones_acotado_a_unos_bibcodes(toy_vault, monkeypatch, capsys):
     assert hallazgos == [("2002arXiv...1C", "2003ApJ...1C")] and fallidos == []
 
 
+def test_el_modo_acotado_sin_version_publicada_deja_la_fecha(toy_vault, monkeypatch):
+    """#705 — si el chequeo acotado no encuentra versión publicada y no deja rastro,
+    `reuso_sin_chequear` vuelve en cada lint y no se puede cerrar. La pasada completa no la estampa."""
+    cfg.PAPERS.mkdir(parents=True, exist_ok=True)
+    nota = cfg.PAPERS / "2002arXiv...1C.md"
+    nota.write_text("---\nbibcode: 2002arXiv...1C\narxiv_id: '0202.001'\n---\n\n## Abstract\n\nx\n",
+                    encoding="utf-8")
+    import query_ads
+    monkeypatch.setattr(query_ads, "query_ads", lambda q, **k: [{"bibcode": "2002arXiv...1C"}])
+    sw.discover_versions()
+    assert "versions_chequeado" not in nota.read_text(encoding="utf-8"), "la pasada completa no estampa"
+    assert sw.discover_versions(solo={"2002arXiv...1C"}) == ([], [])
+    assert cfg.split_fm(nota.read_text(encoding="utf-8")).get("versions_chequeado")
+
+
 def test_el_modo_acotado_no_registra_la_pasada(toy_vault, monkeypatch, capsys):
     """Registrar «cubrió: versiones» tras mirar dos bibcodes haría que otro clon leyera la bóveda
     como chequeada — el registro no puede afirmar haber mirado lo que no miró (D-43)."""
