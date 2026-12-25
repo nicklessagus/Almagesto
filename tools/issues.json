@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-24",
+ "fetched": "2026-12-25",
  "issues": [
   {
    "number": 2,
@@ -3519,6 +3519,11 @@
   {
    "number": 706,
    "title": "Flujo de selección estilo PRISMA de un sujeto, desde el registro (scripts/prisma.py)",
+   "state": "CLOSED"
+  },
+  {
+   "number": 707,
+   "title": "versions[] se lee como lista de strings en outside_registry y en proposals: el alias en forma de mapa se pierde",
    "state": "OPEN"
   }
  ]
