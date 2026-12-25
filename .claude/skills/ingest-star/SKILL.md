@@ -386,7 +386,8 @@ Progreso del ingest de <estrella>:
 
 6. **Cierre (commit + push).** Tras la verificación (lint en 0), `git add` de los archivos
    **específicos** que tocó la operación (no `-A`) y commitear con mensaje
-   descriptivo. Después **preguntar al usuario si hace `push`** — no pushear sin confirmación.
+   descriptivo. Mostrarle al usuario la tabla de `python scripts/prisma.py <slug>` (#706: el flujo de
+   selección; no se guarda) y **preguntarle si hace `push`** — no pushear sin confirmación.
 
 ## Notas
 - Reglas de notación/reporte y schemas de frontmatter: ver `CLAUDE.md`.

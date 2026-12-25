@@ -91,7 +91,7 @@ Progreso del refresh de <entidad>:
 4. Cierre: **`python scripts/contrast.py <slug> --validar`** (#323 — obligatorio antes del
    fan-out: es un `grep` que cuesta segundos y el verify son N subagentes leyendo PDFs; bloquea sólo
    con evidencia positiva de que la cita se movió o se completó, #321) → verify-citations sobre la
-   prosa cambiada → lint → `log` → commit → preguntar push.
+   prosa cambiada → lint → `log` → commit → mostrar `prisma.py <slug>` (#706) → preguntar push.
 
 ## B. Borrar un paper / estrella / tema
 

@@ -151,6 +151,12 @@ python scripts/proposals.py [<slug>]
                                     # #328/#435 · las PROPUESTAS que esperan una firma (no es la
                                     #   deuda del lint). Cada categoría declara dónde aterriza su
                                     #   firma y si el barrido la cruza; lo ya firmado se lista aparte
+python scripts/prisma.py <slug>     # #706 · el FLUJO DE SELECCIÓN de una estrella o tema, estilo PRISMA:
+                                    #   identificados → excluidos (con motivo) → en la síntesis, y lo
+                                    #   pendiente aparte. Cruza bibcodes, no contadores: cada paper cae
+                                    #   en una sola caja. Sólo lectura: no se guarda, se recalcula;
+                                    #   declara lo que no puede medir. Para el informe se copia con su
+                                    #   fecha
 python scripts/entity.py plan   <slug>              # las ocho capas de una entidad (#344: la séptima es el
                                                     #   hermano `.verif.md`) — no escribe
 python scripts/entity.py delete <slug> --yes        # borrar sin dejar nada colgado (INV-19)

@@ -37,6 +37,9 @@ portadores:
     funcion: make_notes._no_vista_declarada
     patron: 'no_vista'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: fuera-de-alcance
+        motivo: "#706 — toma el estado de `papers_universe` (la misma escalera) y sólo lee el `motivo` de la escotilla ya decidida."
       - modulo: scripts/entity.py
         estado: fuera-de-alcance
         motivo: "#570 — `rename` reescribe el `sujeto:` de `no_vista` cuando ES el slug renombrado; no consulta la declaración ni decide estado."
@@ -131,6 +134,9 @@ portadores:
     funcion: lib_config.PENDING_OK
     patron: 'PENDING_OK|pending_source'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: fuera-de-alcance
+        motivo: "#706 — imprime el valor de `pending_source` como motivo; no valida el vocabulario."
       - modulo: scripts/ingest_theme.py
         estado: usa
         motivo: "Aborta la cadena ante un `pending:` fuera de vocabulario en la entrada del tema, antes de crear el stub."
@@ -499,6 +505,9 @@ portadores:
     funcion: lib_config.star_by_slug
     patron: 'load_stars\(\)\s*(or \{\})?\)?\.(items|values)\(\)'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: usa
+        motivo: "#706 — `flow` resuelve el nombre canónico y la entrada de la estrella."
       - modulo: scripts/extraction_prompt.py
         estado: usa
         motivo: resuelve la estrella del sujeto por slug al armar el prompt.
@@ -607,6 +616,9 @@ portadores:
     funcion: lib_config.subject_slug
     patron: 'subject_slug|dropped_from_subject|get\("refuta"\)|get\("(stars|thesis_links)"\)'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: fuera-de-alcance
+        motivo: "#706 — recibe el SLUG por CLI y lee el carril `sujeto` con él; no cruza un reclamo escrito por nombre."
       - modulo: scripts/entity.py
         estado: usa
         motivo: >-
@@ -2891,6 +2903,9 @@ portadores:
     funcion: make_notes.stamp_pdf
     patron: 'pending_source'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: fuera-de-alcance
+        motivo: "#706 — sólo lee `pending_source` para decir por qué falta el PDF; no instala ninguno."
       - modulo: scripts/fetch_pdf.py
         estado: usa
         motivo: "Estampa por `stamp_pdf` el PDF que bajó: la nota pendiente sale sola."
@@ -2914,6 +2929,9 @@ portadores:
     funcion: lint.check_paper_views
     patron: 'get\("fuente"\)|== "abstract"'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: fuera-de-alcance
+        motivo: "#706 — cuenta «sólo por el abstract» por SUJETO (el conjunto de `fuente` de sus vistas fechadas), con la misma regla; no emite el hallazgo."
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: "Cruza la `fuente` de UNA vista contra el disco al cosecharla; no decide si el sujeto se leyó del PDF."
@@ -3104,6 +3122,9 @@ portadores:
     funcion: lib_config.dropped_from_subject
     patron: "get\\([\"']stars[\"']\\)"
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: usa
+        motivo: "#706 — el par descartado va a una caja de excluidos con su motivo, nunca a la síntesis."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: >-
@@ -3610,6 +3631,9 @@ portadores:
     funcion: lib_config.note_read_for
     patron: 'note_read_for|note_has_reading'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: usa
+        motivo: "#706 — separa el excluido DESPUÉS de leerlo para este sujeto del excluido sin lectura."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: "`_estado_paper`, la escalera de los dos roll-ups: la cita va primero y se parte por `note_read_for`; «sin extraer» es `note_has_reading`."
@@ -3712,6 +3736,9 @@ portadores:
     funcion: lib_config.load_no_vista
     patron: 'no_vista'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: fuera-de-alcance
+        motivo: "#706 — lee el `motivo` de la escotilla para imprimirlo; no estampa vistas."
       - modulo: scripts/lint.py
         estado: usa
         motivo: "`check_paper_coverage` lo parsea y `check_paper_views` re-levanta su error como `fm_broken` (bloqueante)."
@@ -4205,6 +4232,9 @@ portadores:
     funcion: lib_config.DECISIONES
     patron: '[''"](descartado|aceptado|anulada)[''"]'
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: usa
+        motivo: "#706 — compara la decisión contra la lista del vocabulario."
       - modulo: scripts/lint.py
         estado: usa
         motivo: "`check_decision_vocabulary` bloquea el valor fuera de lista nombrando slug y clave."
@@ -4731,6 +4761,9 @@ portadores:
     funcion: lib_config.refuse_unhonored
     patron: 'parse_args\('
     consumidores:
+      - modulo: scripts/prisma.py
+        estado: fuera-de-alcance
+        motivo: "Un solo modo, sin flags."
       - modulo: scripts/check_sources.py
         estado: usa
         motivo: "`--campo`/`--motivo` sin `--firmar` rehúsan."

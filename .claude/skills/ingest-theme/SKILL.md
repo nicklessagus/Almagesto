@@ -379,9 +379,9 @@ Progreso del ingest del tema <tema>:
    que dice la fuente, reasignar la cita, o marcar `inferencia`) y dejar el bloque `## Verificación de citas`.
 
 7. **Cierre (commit + push).** Tras la verificación (`python scripts/lint.py --cierre <slug>` en 0 — #121: el
-   alcance del exit es **este** sujeto; la deuda de otro se lista pero no frena esta operación), `git add` de los archivos
-   **específicos** que tocó la operación (no `-A`) y commitear con mensaje
-   descriptivo. Después **preguntar al usuario si hace `push`** — no pushear sin confirmación.
+   exit mira **este** sujeto), `git add` de los archivos **específicos** que tocó la operación (no
+   `-A`) y commitear con mensaje descriptivo. Mostrarle al usuario la tabla de
+   `python scripts/prisma.py <slug>` (#706: no se guarda) y **preguntarle si hace `push`**.
 
 ## Modo off-ADS / biblio fuera de ADS (opt-in — **sólo a pedido explícito**)
 

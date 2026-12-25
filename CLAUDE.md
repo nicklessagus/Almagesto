@@ -795,6 +795,8 @@ lo regenerable, el registro guarda lo que no lo es.** Secciones:
   **anula** explícito, con el motivo viejo en `previa` (D-52). `ingest_theme` **avisa** si un item de
   `sources:` lleva una clave ya descartada.
 
+**El flujo de selección (estilo PRISMA) lo imprime `prisma.py <slug>`; no se guarda (#706).**
+
 La compuerta de triage **no se apaga por flag**: su política es `chain_autoaccept` (D-48). Efectos: `make_notes` estampa en la cabecera **una línea** con fecha,
 universo→core, pendientes y la ruta al registro; el lint deja de dar **falso limpio** sin `build/`
 (*triage pendiente* y *corpus truncado* caen al registro, con fecha).

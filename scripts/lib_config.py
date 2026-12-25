@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.114"
+ALMAGESTO_VERSION = "1.415.115"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -4709,11 +4709,16 @@ def alias_bibcodes() -> set:
             fm = split_fm(f.read_text(encoding="utf-8")) or {}
         except OSError:
             continue
-        for v in as_list(fm.get("versions")):
-            bib = str((v or {}).get("bibcode") if isinstance(v, dict) else v or "").strip()
-            if bib and bib not in stems:
-                out.add(bib)
+        out |= version_bibcodes(fm) - stems
     return out
+
+
+def version_bibcodes(fm: dict) -> set:
+    """The alias bibcodes one note lists in `versions[]` (D-19). An entry is a map `{bibcode, …}`, or
+    a bare string (INV-53): reading only one of the two forms loses the alias in silence."""
+    bibs = {str((v.get("bibcode") if isinstance(v, dict) else v) or "").strip()
+            for v in as_list(as_map(fm).get("versions"))}
+    return bibs - {""}
 
 
 def vista_key(vista: dict) -> tuple:

@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-19",
+ "fetched": "2026-12-24",
  "issues": [
   {
    "number": 2,
@@ -3504,7 +3504,7 @@
   {
    "number": 703,
    "title": "CLAUDE.md se carga entero en cada sesión: llevar la mecánica por tipo de nota y por operación a carga por alcance",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 704,
@@ -3514,6 +3514,11 @@
   {
    "number": 705,
    "title": "reuso_sin_chequear (#297) no se puede cerrar: --bibcodes no deja rastro cuando no hay versión publicada",
+   "state": "CLOSED"
+  },
+  {
+   "number": 706,
+   "title": "Flujo de selección estilo PRISMA de un sujeto, desde el registro (scripts/prisma.py)",
    "state": "OPEN"
   }
  ]
