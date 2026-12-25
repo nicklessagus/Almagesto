@@ -17,6 +17,7 @@ def _seed():
     """A star with one paper per box, plus an alias and a paper read here that belongs elsewhere."""
     def vista(fuente="pdf"):
         return [{"sujeto": "Estrella S", "tipo": "star", "fecha": "2026-10-01", "fuente": fuente}]
+    otra = [{**vista()[0], "sujeto": "Otra"}]
     write_yaml(cfg.STARS_YAML, {"Estrella S": {"slug": "s", "extra_core": [
         {"bibcode": "2020Nota", "via": "usuario", "motivo": "m"}]}})
     base = {"tags": ["paper"], "stars": ["Estrella S"], "pdf": "x.pdf"}
@@ -32,6 +33,11 @@ def _seed():
         "2021NoVista": {**base, "no_vista": [{"sujeto": "Estrella S", "motivo": "otro eje"}]},
         "2021Drop": {**base, "vistas": vista()},
         "2021Cola": {**base, "vistas": vista()},
+        # read for ANOTHER subject only: neither «read for this one» nor «never read»
+        "2021OtroPoda": {**base, "vistas": otra,
+                         "no_sintetizado": [{"sujeto": "Estrella S", "motivo": "otro sujeto"}]},
+        "2021OtroDrop": {**base, "vistas": otra},
+        "2021OtroCola": {**base, "vistas": otra},
         "2021SinLeer": base,
         "2021SinPdf": {**base, "pdf": None, "pending_source": "paywall"},
         "2021Refuta": {**base, "stars": ["Otra"], "vistas": vista()},      # read, claim withdrawn
@@ -51,6 +57,7 @@ def _seed():
         "barridos": [{"fecha": "2026-10-02", "bibcodes": ["2018Barrido", "2018Chain"]}],
         "decisiones": {"2018Chain": drop("otra estrella"), "2017Chain": drop("otra estrella"),
                        "2021Drop": drop("no aporta", origen="sujeto"),
+                       "2021OtroDrop": drop("no aporta", origen="sujeto"),
                        "2021Refuta": drop("polisemia", origen="sujeto")}})
 
 
@@ -70,6 +77,9 @@ def test_706_cada_paper_cae_en_UNA_caja_con_su_motivo(toy_vault):
         "2018Barrido": (prisma.SIN_JUZGAR, ""), "2020Nota": (prisma.SIN_NOTA, ""),
         "2021SinPdf": (prisma.SIN_PDF, "paywall"), "2021SinLeer": (prisma.SIN_LEER, ""),
         "2021Cola": (prisma.SIN_SINTESIS, ""),
+        "2021OtroPoda": (prisma.LEIDO_OTRO, "otro sujeto"),
+        "2021OtroDrop": (prisma.LEIDO_OTRO, "no aporta"),
+        "2021OtroCola": (prisma.SIN_SINTESIS_OTRO, ""),
     }
     assert f["busqueda"] == {"2021Pub", "2019Lente", "2021Abs"}
     assert (f["duplicados"], f["sin_vista"], f["abstract"]) == (1, 1, 1)
@@ -83,9 +93,9 @@ def test_706_el_reporte_cierra_las_cuentas_y_declara_lo_que_no_mide(toy_vault, c
     assert out.strip() == prisma.report("s", "star").strip()
     filas = {c[1].strip(" *"): int(c[2].strip(" *"))
              for c in (li.split("|") for li in out.splitlines()) if len(c) == 4 and c[2].strip(" *").isdigit()}
-    etapas = [filas[c.capitalize()] for c in prisma.CAJAS[:4]] + [filas["Pendientes"]]
-    assert sum(etapas) == filas["Identificados**, sin duplicados"] == 15
-    assert sum(filas.get(f"· {c}", 0) for c in prisma.PENDIENTES) == filas["Pendientes"] == 5
+    etapas = [filas[c.capitalize()] for c in prisma.ETAPAS] + [filas["Pendientes"]]
+    assert sum(etapas) == filas["Identificados**, sin duplicados"] == 18
+    assert sum(filas.get(f"· {c}", 0) for c in prisma.PENDIENTES) == filas["Pendientes"] == 6
     assert "- 2 — otra estrella" in out and "- 1 — paywall" in out
     assert "Última búsqueda: 2026-10-02." in out
     for aviso in ("un solo revisor", "truncada", "4 candidatos sin juzgar", "sólo por el abstract",

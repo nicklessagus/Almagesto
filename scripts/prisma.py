@@ -26,17 +26,19 @@ _DESCARTADO, ACEPTADO, _ANULADA = cfg.DECISIONES
 
 LENTE = "excluido por la lente"
 CRIBADO = "excluido a mano, sin lectura registrada"
-LEIDO_FUERA = "excluido después de leerlo"
+LEIDO_FUERA = "excluido después de leerlo para este sujeto"
+LEIDO_OTRO = "excluido, leído pero no para este sujeto"
 INCLUIDO = "en la síntesis"
 SIN_JUZGAR = "sin juzgar"
 SIN_NOTA = "aceptado o declarado, sin nota"
 SIN_PDF = "sin PDF"
 SIN_LEER = "con PDF, sin leer"
-SIN_SINTESIS = "leído, sin sintetizar"
-#: The order in which the boxes are printed; the last five are pending work, not exclusions.
-CAJAS = (LENTE, CRIBADO, LEIDO_FUERA, INCLUIDO,
-         SIN_JUZGAR, SIN_NOTA, SIN_PDF, SIN_LEER, SIN_SINTESIS)
-PENDIENTES = CAJAS[4:]
+SIN_SINTESIS = "leído para este sujeto, sin sintetizar"
+SIN_SINTESIS_OTRO = "leído pero no para este sujeto, sin sintetizar"
+#: The order in which the boxes are printed; `PENDIENTES` are pending work, not exclusions.
+ETAPAS = (LENTE, CRIBADO, LEIDO_OTRO, LEIDO_FUERA, INCLUIDO)
+PENDIENTES = (SIN_JUZGAR, SIN_NOTA, SIN_PDF, SIN_LEER, SIN_SINTESIS_OTRO, SIN_SINTESIS)
+CAJAS = ETAPAS + PENDIENTES
 
 
 def _motive(loader, fm: dict, stem: str, sujetos: set) -> str:
@@ -45,20 +47,29 @@ def _motive(loader, fm: dict, stem: str, sujetos: set) -> str:
     return next(v["motivo"] for v in loader(fm, entry=stem) if v["sujeto"] in sujetos)
 
 
+def _excluded(fm: dict, sujetos: set) -> str:
+    """Which exclusion box: read for THIS subject, read but not for it, or no reading on record.
+    A paper read for a star and set aside by a theme was never read for the theme: one shared box
+    published 173 readings for a theme that had 5."""
+    if cfg.note_read_for(fm, sujetos):
+        return LEIDO_FUERA
+    return LEIDO_OTRO if cfg.note_has_reading(fm) else CRIBADO
+
+
 def _note_box(row: dict, fm: dict, sujetos: set, dropeados: dict) -> tuple:
     """`(box, motive)` of a paper WITH a note of this subject, from its `papers_universe` state."""
     stem, estado = row["stem"], row["estado"]
     if estado == mn.ESTADO_DROPEADO:
-        return LEIDO_FUERA if cfg.note_read_for(fm, sujetos) else CRIBADO, dropeados[stem]
+        return _excluded(fm, sujetos), dropeados[stem]
     if estado in mn.ESTADOS_SINTETIZADOS:
         return INCLUIDO, ""
     if estado == mn.ESTADO_SIN_VISTA:
-        return CRIBADO, _motive(cfg.load_no_vista, fm, stem, sujetos)
+        return _excluded(fm, sujetos), _motive(cfg.load_no_vista, fm, stem, sujetos)
     if estado == mn.ESTADO_NO_SINTETIZADO:
-        return LEIDO_FUERA, _motive(cfg.load_no_sintetizado, fm, stem, sujetos)
+        return _excluded(fm, sujetos), _motive(cfg.load_no_sintetizado, fm, stem, sujetos)
     if estado == mn.ESTADO_SIN_EXTRAER:
         return (SIN_LEER, "") if fm.get("pdf") else (SIN_PDF, str(fm.get("pending_source") or ""))
-    return SIN_SINTESIS, ""
+    return (SIN_SINTESIS if cfg.note_read_for(fm, sujetos) else SIN_SINTESIS_OTRO), ""
 
 
 def flow(slug: str, kind: str) -> dict:
@@ -98,8 +109,7 @@ def flow(slug: str, kind: str) -> dict:
             cajas[stem] = _note_box(filas[stem], fms[stem], sujetos, dropeados)
         elif d.get("decision") == cfg.DESCARTADO:
             # the note may survive under another subject with the reading that refuted this one (#212)
-            leido = cfg.note_read_for(cfg.as_map(fms.get(stem)), sujetos)
-            cajas[stem] = LEIDO_FUERA if leido else CRIBADO, str(d.get("motivo") or "")
+            cajas[stem] = _excluded(cfg.as_map(fms.get(stem)), sujetos), str(d.get("motivo") or "")
         elif stem in declarados or d.get("decision") == ACEPTADO:
             cajas[stem] = SIN_NOTA, ""
         elif stem in busqueda:
@@ -157,10 +167,10 @@ def report(slug: str, kind: str) -> str:
            f"| · por otras vías (citas, barrido de texto completo, a mano) | {total - buscados} |",
            f"| Duplicados unificados (otra versión del mismo paper) | {f['duplicados']} |"]
     out += [f"| {'**' + c.capitalize() + '**' if c == INCLUIDO else c.capitalize()} "
-            f"| {'**' + str(n[c]) + '**' if c == INCLUIDO else n[c]} |" for c in CAJAS[:4]]
+            f"| {'**' + str(n[c]) + '**' if c == INCLUIDO else n[c]} |" for c in ETAPAS]
     out.append(f"| Pendientes | {pend} |")
     out += [f"| · {c} | {n[c]} |" for c in PENDIENTES if n[c]]
-    for caja in (CRIBADO, LEIDO_FUERA, SIN_PDF):
+    for caja in (CRIBADO, LEIDO_OTRO, LEIDO_FUERA, SIN_PDF):
         motivos = Counter(" ".join(m.split()) or "(sin motivo)"
                           for c, m in f["cajas"].values() if c == caja)
         if motivos:

@@ -20,10 +20,10 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #706 — el flujo de selección de un sujeto, estilo PRISMA (v1.415.115)
+## #706 — el flujo de selección de un sujeto, estilo PRISMA (v1.415.115–116)
 
 **Acción en la bóveda:** ninguna.
 
-**Qué entró.** `python scripts/prisma.py <slug>` (estrella o tema): imprime identificados → excluidos, con su motivo textual → en la síntesis, y lo pendiente aparte. Cruza bibcodes, no los contadores del registro: cada paper cae en una sola caja. No escribe nada. `ingest-star`, `ingest-theme` y `maintain` (refrescar) muestran la tabla al cerrar.
+**Qué entró.** `python scripts/prisma.py <slug>` (estrella o tema): imprime identificados → excluidos, con su motivo textual → en la síntesis, y lo pendiente aparte. Cruza bibcodes, no los contadores del registro: cada paper cae en una sola caja. v1.415.116 (observación del validador): el leído para OTRO sujeto tiene su propia caja, tanto en los excluidos como en los pendientes; antes contaba como leído para éste. No escribe nada. `ingest-star`, `ingest-theme` y `maintain` (refrescar) muestran la tabla al cerrar.
 
 **Validar.** Suite verde; `lint.py` idéntico. Correrlo sobre una estrella y un tema: «en la síntesis» coincide con el número de sintetizados del encabezado `## Papers` de la nota recién estampada, y cinco papers tomados de cajas distintas están donde corresponde. **Devolver** si un paper cae en la caja equivocada o si falta declarar algo que no se midió.
