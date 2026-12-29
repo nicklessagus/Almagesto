@@ -14,7 +14,8 @@ va aparte en tu `CLAUDE.md`, sin contradecir esto.
   y figuras sin avisar; un `grep` vacío no prueba que la fuente no lo diga. (Excepción: fuente web,
   donde el `.txt` es la captura.)
 - **El dato que el paper citado toma de otro no se confirma en el paper citado (#709).** Donde la nota
-  dice «según X», «de X et al.», «atribuido a X», «citado por» o «segunda mano», el dato es de X:
+  dice «según X», «de X et al.», «atribuido a X», «citado por» o «segunda mano», el dato es de X
+  («según la fuente» y «según los autores» son el paper citado, no otro):
   salvo que la nota diga que se verificó en X, **abrí el original antes de usarlo**. Si no lo tenés,
   no lo presentes como de `[[A]]`: citá «X, citado por `[[A]]`» y decí que falta verlo en el original.
 - **Con `pdf_source: eprint`** el PDF es el preprint: una discrepancia numérica puede ser de versión.

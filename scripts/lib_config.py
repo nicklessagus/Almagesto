@@ -1139,7 +1139,7 @@ AVISO_LLM_MARCA = "Capa LLM"
 AVISO_DATO_AJENO_MARCA = "Dato de otro trabajo"
 AVISO_DATO_AJENO = f"""> ⚠ **{AVISO_DATO_AJENO_MARCA}.** Donde dice «según X», «de X et al.», «atribuido a X», «citado por»
 > o «segunda mano», el dato es de X y no del paper citado. Salvo que la nota lo diga, **no se verificó
-> en X**: abrí el original antes de usarlo."""
+> en X**: abrí el original antes de usarlo. «Según la fuente» y «según los autores» son el paper citado."""
 HEADER_MARKS = (GENERATOR_LINE, "> ⚠ **" + AVISO_LLM_MARCA, "> _Estado — ", "> _Ground-truth — ")
 
 
