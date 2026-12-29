@@ -908,16 +908,18 @@ def restamp_keywords() -> int:
 
 
 def restamp_headers() -> int:
-    """Backfill #69: barre TODAS las fichas, conceptos y notas de paper (#247) y les estampa la
-    cabecera si les falta.
+    """Backfill #69: barre TODAS las fichas, conceptos, notas de paper (#247) y queries (#709) y les
+    estampa la cabecera, o el aviso que le falte.
     Para el corpus creado antes de que la cabecera existiera. Regenerar con --force sí escribiría la cabecera, pero PISA la
     síntesis LLM, que es el trabajo caro: por eso esto es cirugía y no regeneración."""
     notes = cfg.note_paths(cfg.STARS)
     notes += cfg.note_paths(cfg.CONCEPTS, "*/*.md")
     notes += cfg.note_paths(cfg.PAPERS)   # #247
+    notes += cfg.note_paths(cfg.QUERIES)  # #709
     changed = sum(1 for n in notes if stamp_header(n))
     cfg.print_seguro(f"cabeceras: {changed} de {len(notes)} estampadas "
-          f"(aviso de capa LLM + línea del generador, versión leída del frontmatter)")
+          f"(avisos de capa LLM y de dato de otro trabajo + línea del generador, versión leída "
+          f"del frontmatter)")
     if changed:
         cfg.print_seguro("  → ahora los estampadores de cabecera (p. ej. el puntero de búsqueda de #64) "
               "pueden actuar sobre esas notas; re-corré la cadena o make_notes del sujeto.")
@@ -939,6 +941,12 @@ def has_llm_notice(text: str) -> bool:
 
     @inv INV-18"""
     return AVISO_LLM_MARCA in lb.body_and_offset(text)[0]
+
+
+def has_foreign_value_notice(text: str) -> bool:
+    """Does the BODY carry the notice on values that belong to another work? (#709) The lint and the
+    stamper ask through here, as with `has_llm_notice`."""
+    return f"**{cfg.AVISO_DATO_AJENO_MARCA}." in lb.body_and_offset(text)[0]
 
 
 def _no_vista_declarada(fm: dict, stem: str, sujetos: set) -> bool:
@@ -1511,6 +1519,9 @@ LLM_DISCLAIMER = {
 > van en el idioma original y se chequean contra el PDF con `verify-citations`, que es **juicio de LLM,
 > no prueba**.""",
 }
+LLM_DISCLAIMER["query"] = LLM_DISCLAIMER["concept"]       # #709: la misma síntesis desde papers
+# #709 — el aviso del dato ajeno viaja con el de capa LLM: toda nota nueva nace con los dos.
+LLM_DISCLAIMER = {k: f"{v}\n>\n{cfg.AVISO_DATO_AJENO}" for k, v in LLM_DISCLAIMER.items()}
 
 
 # Paso de CONTRASTE cross-paper (#72): la sección que va entre leer los papers y escribir la
@@ -1641,7 +1652,7 @@ H1_RE = re.compile(r"^# .+$", re.M)
 
 
 def note_kind(dest) -> str | None:
-    """`star` | `concept` | `paper` según DÓNDE vive la nota (verdad de disco, no heurística).
+    """`star` | `concept` | `paper` | `query` según DÓNDE vive la nota (verdad de disco).
 
     #247 — la nota de paper se sumó: era la única de las tres clases **sin** aviso de capa LLM, y
     es la que más contenido generado tiene (la vista es 100 % prosa de un LLM, escrita con una
@@ -1654,10 +1665,40 @@ def note_kind(dest) -> str | None:
         return "concept"
     if d.startswith(str(cfg.PAPERS.resolve())):
         return "paper"
+    if d.startswith(str(cfg.QUERIES.resolve())):
+        return "query"
     return None
 
 
 def stamp_header(dest) -> bool:
+    """Leave the note with its complete stamped header (#69/#247/#709). Idempotent."""
+    base = _stamp_header_base(dest)
+    return _stamp_foreign_value_notice(dest) or base
+
+
+def _stamp_foreign_value_notice(dest) -> bool:
+    """Add the #709 notice right below the LLM-layer paragraph of a note that predates it.
+
+    Surgery on the header blockquote: no line of prose is touched. Without the LLM paragraph there
+    is no honest anchor and it does nothing (`_stamp_header_base` writes both when it is missing)."""
+    if not dest.exists() or note_kind(dest) is None:
+        return False
+    text = dest.read_text(encoding="utf-8")
+    if has_foreign_value_notice(text) or not has_llm_notice(text):
+        return False
+    offset = len(text) - len(lb.body_and_offset(text)[0])
+    pos = text.find("\n", text.find(AVISO_LLM_MARCA, offset))
+    # el párrafo termina en el `>` vacío, en la primera línea fuera del blockquote o en otra estampada
+    while pos >= 0 and (ln := text[pos + 1:].split("\n", 1)[0]).startswith("> ") \
+            and not ln.startswith(cfg.HEADER_MARKS):
+        pos = text.find("\n", pos + 1)
+    if pos < 0:
+        text, pos = text + "\n", len(text)
+    cfg.write_text_atomic(dest, f"{text[:pos]}\n>\n{cfg.AVISO_DATO_AJENO}{text[pos:]}")
+    return True
+
+
+def _stamp_header_base(dest) -> bool:
     """Backfill de la CABECERA de una ficha/concepto que nació sin ella (#69).
 
     Por qué hace falta un estampador propio y no alcanza con la familia `stamp_*`: todas ellas
@@ -3741,9 +3782,9 @@ def main() -> int:
                          "de join, y llenarla publicaba huecos FALSOS. Idempotente, cirugía. "
                          "No requiere slug.")
     modos.add_argument("--restamp-headers", action="store_true", dest="restamp_headers",
-                    help="backfill #69: barre TODAS las fichas, conceptos y notas de paper (#247) "
-                         "y estampa la cabecera "
-                         "(aviso de capa LLM + línea del generador) a las que nacieron sin ella. "
+                    help="backfill #69: barre TODAS las fichas, conceptos, notas de paper (#247) y "
+                         "queries (#709) y estampa lo que falte de la cabecera (avisos de capa "
+                         "LLM y de dato de otro trabajo + línea del generador). "
                          "La versión sale del `generator` del frontmatter, no se inventa. No toca "
                          "la síntesis LLM; no requiere slug.")
     modos.add_argument("--restamp-sources-meta", action="store_true", dest="restamp_sources_meta",

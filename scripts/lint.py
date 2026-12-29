@@ -1295,7 +1295,7 @@ def check_second_hand_lifted(anchor_bodies: dict, segunda_mano: dict,
     huerfanas: list = []
     n_pares = 0
     for f, texto_n in anchor_bodies.items():
-        if not (in_dir(f, "stars") or in_dir(f, "concepts")):
+        if not (in_dir(f, "stars") or in_dir(f, "concepts") or in_dir(f, "queries")):   # #709
             continue
         # #433 — la escotilla es de ESTA nota: el mismo cruce en otra nota es otra revisión. La
         # forma inválida la reporta `fm_broken` por `normalize_lists`; acá se degrada a sin
@@ -5767,21 +5767,22 @@ def check_impl_leaks(stem: str, body_full: str, offset: int, leak_patterns, scan
 
 
 def carries_header(f) -> bool:
-    """Does this note type carry the stamped header? Fichas, concepts and —#247, #631— papers: the
-    same population `make_notes.restamp_headers` sweeps."""
-    return str(f).startswith((str(cfg.STARS), str(cfg.CONCEPTS), str(cfg.PAPERS)))
+    """Does this note type carry the stamped header? Fichas, concepts, papers (#247, #631) and
+    queries (#709): the same population `make_notes.restamp_headers` sweeps."""
+    return str(f).startswith((str(cfg.STARS), str(cfg.CONCEPTS), str(cfg.PAPERS), str(cfg.QUERIES)))
 
 
 def check_headerless(stem: str, f, text: str, is_paper: bool) -> list:
     """`headerless` — a note whose stamped header is incomplete (backlog): ONE item per note,
-    naming what is missing (#679). Both pieces have the same recipe (`--restamp-headers`).
+    naming what is missing (#679). Every piece has the same recipe (`--restamp-headers`).
 
     - the `_Generado con Almagesto v…_` line (fichas, concepts, papers): the stampers key off it,
       so without it none of them can have run (#69);
     - only on a paper (#247), the LLM-layer notice: the note with the most generated content does
       not say which of its three layers is auditable. Searched in the BODY, by the same predicate
       the stamper uses (`make_notes.has_llm_notice`, AUD-703): a `pending_motivo` naming those two
-      words would hide it (AUD-135), and the recipe would not close it.
+      words would hide it (AUD-135), and the recipe would not close it;
+    - the notice on values that belong to another work (#709), on all of them.
     """
     falta = []
     if carries_header(f) and GENERATOR_LINE not in text:
@@ -5789,6 +5790,8 @@ def check_headerless(stem: str, f, text: str, is_paper: bool) -> list:
                      "pueden actuar)")
     if is_paper and not mn.has_llm_notice(text):
         falta.append("el aviso de **capa LLM** (no dice cuál de sus tres capas es auditable)")
+    if carries_header(f) and not mn.has_foreign_value_notice(text):
+        falta.append("el aviso de **dato de otro trabajo** (no dice que hay que abrir el original)")
     if not falta:
         return []
     return [(stem, f"sin {' ni '.join(falta)} → `python scripts/make_notes.py --restamp-headers`")]
@@ -7253,7 +7256,7 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
         "con_bloque": (len(sweep.anchor_notes),
                        "notas con bloque de verificación (fichas, conceptos, queries y papers)"),
         "con_cabecera": (sum(1 for f in files if carries_header(f)),
-                         "fichas, conceptos y notas de paper (llevan cabecera, #631)"),
+                         "fichas, conceptos, queries y notas de paper (llevan cabecera, #631, #709)"),
         "fulltext": (len(fulltext_files), "`.txt` de `raw/fulltext/`"),
         "ground_truth": (len(vistos_gt), "ground-truth de `raw/ground_truth/`"),
         # #442 — la población que el chequeo MIRA, y la que no: `_cambios` la estampa sólo
@@ -7690,7 +7693,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('huecos_sin_alcance', 'Hueco sin ALCANCE declarado: una afirmación negativa sin alcance se lee como universal, y ninguna otra capa la mira (#342, backlog)', SEV_BACKLOG, tuple(found['huecos_sin_alcance']), poblacion='huecos'),
         Categoria('coverage', 'Cobertura: concepto/hipótesis sin citas [[bibcode]] (backlog)', SEV_BACKLOG, tuple(found['coverage']), poblacion='entidades'),
         Categoria('unsynthesized', 'Extraído pero no sintetizado: el paper se extrajo y su contenido nunca llegó a una ficha/concepto (backlog)', SEV_BACKLOG, tuple(found['unsynthesized']), poblacion='papers'),
-        Categoria('headerless', 'Cabecera no estampable: ficha/concepto/paper sin la línea del generador, o paper sin el aviso de capa LLM — los estampadores de cabecera no-opean en silencio y la nota no dice qué capa es auditable (#69/#247, backlog)', SEV_BACKLOG, tuple(found['headerless']), poblacion='con_cabecera'),
+        Categoria('headerless', 'Cabecera no estampable: ficha/concepto/paper/query sin la línea del generador o sin el aviso de dato de otro trabajo, o paper sin el aviso de capa LLM — los estampadores de cabecera no-opean en silencio y la nota no dice qué capa es auditable (#69/#247/#709, backlog)', SEV_BACKLOG, tuple(found['headerless']), poblacion='con_cabecera'),
         Categoria('sin_abstract', '⛔ Nota de paper sin `## Abstract`: se pierde la única capa AUDITABLE del cuerpo (#124/#277)', SEV_BLOQUEANTE, tuple(found['sin_abstract']), poblacion='papers'),
         Categoria('sin_conclusiones', '📄 Nota de paper sin `## Conclusiones` ni exención declarada (#124/#277, backlog)', SEV_BACKLOG, tuple(found['sin_conclusiones']), poblacion='papers'),
         Categoria('estado_desfasado', '🗓 Cabecera `> _Estado —_` desfasada: no es la que el estampador da hoy (backlog)', SEV_BACKLOG, tuple(found['estado_desfasado']), poblacion='entidades'),

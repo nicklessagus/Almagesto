@@ -11,6 +11,7 @@ import sys
 import pytest
 import yaml
 
+import lib_blocks as lb
 import lib_config as cfg
 import lint
 import make_notes as mn
@@ -1591,6 +1592,42 @@ def test_la_nota_de_PAPER_tambien_lleva_el_aviso_de_capa_LLM(toy_vault):
     assert "Capa LLM" in t and "con una lente" in t
     assert "nunca fuente de la que citar" in t, "las traducciones son ayuda de lectura"
     assert mn.stamp_header(cfg.PAPERS / "2020a....1A.md") is False, "idempotente"
+
+
+def test_709_el_aviso_de_dato_ajeno_se_agrega_sin_vencer_anclas(toy_vault):
+    """#709 — a note stamped before #709 gets the notice inside its header: no pair changes its
+    anchor, no other line moves, and a second run writes nothing."""
+    viejo = "> ⚠ **Capa LLM — revisar antes de citar.** La prosa\n> es síntesis."
+    prosa = "\n\n## Resumen\n\nEl período es de 34 d, según Baliunas (1995) [[2020a....1A]].\n"
+    colas = {"con línea del generador": f"\n>\n{mn.GENERATOR_LINE}1.0._",
+             "estampada pegada": f"\n{mn.GENERATOR_LINE}1.0._"}
+    for base in (cfg.STARS, cfg.CONCEPTS / "methods", cfg.PAPERS, cfg.QUERIES):
+        base.mkdir(parents=True, exist_ok=True)
+        for caso, cola in colas.items():
+            dest = base / "n709.md"
+            antes = f"---\ngenerator: Almagesto v1.0\n---\n# n\n\n{viejo}{cola}{prosa}"
+            dest.write_text(antes, encoding="utf-8")
+            pares = [(p.bibcode, p.anchor) for p in lb.pairs_of(antes)]
+            assert mn.stamp_header(dest) is True, (base, caso)
+            t = dest.read_text(encoding="utf-8")
+            assert t.replace(f"\n>\n{cfg.AVISO_DATO_AJENO}", "", 1) == antes, (base, caso)
+            assert t.index("Capa LLM") < t.index(cfg.AVISO_DATO_AJENO_MARCA) < t.index("Generado con")
+            assert pares and [(p.bibcode, p.anchor) for p in lb.pairs_of(t)] == pares
+            assert mn.stamp_header(dest) is False, "idempotente"
+            dest.unlink()
+
+
+def test_709_la_query_sin_linea_del_generador_queda_completa_y_se_barre(toy_vault, capsys):
+    """#709 — `--restamp-headers` reaches `queries/`, whose notes never had a stamped header."""
+    cfg.QUERIES.mkdir(parents=True, exist_ok=True)
+    dest = cfg.QUERIES / "q.md"
+    dest.write_text("---\ngenerator: Almagesto v1.2\n---\n# q\n\n> _Archivada._\n>\n"
+                    "> ⚠ **Capa LLM.** Prosa.\n\n## Pregunta\n\nx\n", encoding="utf-8")
+    mn.restamp_headers()
+    t = dest.read_text(encoding="utf-8")
+    assert t.count(cfg.AVISO_DATO_AJENO) == 1 and t.count(mn.GENERATOR_LINE) == 1
+    assert t.index(cfg.AVISO_DATO_AJENO_MARCA) < t.index("## Pregunta")
+    assert mn.stamp_header(dest) is False
 
 
 def test_el_aviso_de_capa_LLM_va_DEBAJO_de_la_cabecera(toy_vault):

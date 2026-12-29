@@ -541,7 +541,9 @@ da otra vista, y por eso el producto lleva de quién es. Va a la sección `## Vi
   escribas «is associated»; si dice «el 75 % de la muestra», no escribas «la muestra». Un
   resultado descriptivo no se convierte en recomendación.
 - Si la fuente **atribuye el valor a otro trabajo** («according to X», «(X et al.)»), marcalo
-  **segunda mano** con la cita a X: el número **no es de esta fuente**.
+  **segunda mano** con la cita a X: el número **no es de esta fuente**. En `aporte`, `ejes` y `hueco`,
+  que no tienen esa columna, nombrá al dueño en la misma frase: «según X et al. (año)» (#709). Que el
+  paper analice los datos de X o use su método **no** es segunda mano.
 - **Si transcribís una referencia que la fuente cita** (autor, título, venue, volumen), copiá sus
   páginas tal como las imprime la lista de referencias (`pp. 287–314`), o ninguna. La página en la
   que está la lista va, si va, como localizador aparte y nombrado (`lista de referencias, p. 634`),

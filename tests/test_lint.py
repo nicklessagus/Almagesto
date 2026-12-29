@@ -1650,7 +1650,7 @@ def test_cabecera_no_estampable_surface_backlog(toy_vault, capsys):
 def test_cabecera_con_ancla_no_se_reporta(toy_vault, capsys):
     mk_note(toy_vault.STARS, "nueva", {"tags": ["star"], "P_rot_days": 1.0,
                                        "activity_indicators_expected": ["halpha"]},
-            "# nueva\n\n> _Generado con Almagesto v1.9.0._\n")
+            f"# nueva\n\n{cfg.AVISO_DATO_AJENO}\n>\n> _Generado con Almagesto v1.9.0._\n")
     rc, out = run_lint(capsys)
     assert "## Cabecera no estampable" in out
     assert "nueva" not in out.split("## Cabecera no estampable")[1].split("##")[0]
@@ -6518,7 +6518,7 @@ def test_679_cabecera_incompleta_es_UN_item_por_nota(toy_vault):
     # @inv INV-40
     _paper_completo(body="# p\n\n## Abstract\nx\n\n## Conclusiones\ny\n")
     mk_note(cfg.STARS, "s", {"name": "S", "slug": "s", "tags": ["star"]},
-            f"# s\n\n{cfg.GENERATOR_LINE}1.0_\n")
+            f"# s\n\n{cfg.AVISO_DATO_AJENO}\n>\n{cfg.GENERATOR_LINE}1.0_\n")
     cats = {c.clave: c for c in lint.collect().categorias}
     assert "sin_aviso_llm" not in cats, "el aviso vive en `headerless`, no en una categoría propia"
     del_paper = [m for s, m in cats["headerless"].items if s == "2020aaa...1..1A"]
@@ -10312,7 +10312,24 @@ def test_check_headerless_pide_cabecera_a_fichas_conceptos_y_papers(toy_vault):
                                   False)
     assert len(filas) == 1 and "--restamp-headers" in filas[0][1]
     assert lint.check_headerless("test_star", str(cfg.STARS / "test_star.md"),
-                                 f"{lint.GENERATOR_LINE}\n", False) == []
+                                 f"{cfg.AVISO_DATO_AJENO}\n{lint.GENERATOR_LINE}\n", False) == []
+
+
+def test_709_headerless_pide_el_aviso_de_dato_ajeno_tambien_en_queries(toy_vault):
+    """#709 — sin el aviso, el lector de «según X» no sabe que hay que abrir el original."""
+    for f in (cfg.STARS / "s.md", cfg.CONCEPTS / "methods" / "m.md", cfg.QUERIES / "q.md"):
+        filas = lint.check_headerless(f.stem, str(f), f"{lint.GENERATOR_LINE}1._\n", False)
+        assert len(filas) == 1 and "dato de otro trabajo" in filas[0][1], f
+        assert lint.check_headerless(f.stem, str(f), f"{cfg.AVISO_DATO_AJENO}\n>\n"
+                                     f"{lint.GENERATOR_LINE}1._\n", False) == [], f
+
+
+def test_709_segunda_mano_mira_las_queries(toy_vault):
+    """#709 — una query archivada levanta valores ajenos igual que una ficha."""
+    sm, fms = {"2020X": [("P_rot", "34.5", "Baliunas 1995")]}, {"2020X": {"bibcode": "2020X"}}
+    q = {str(cfg.QUERIES / "q.md"): "El período de rotación es de 34.5 días [[2020X]].\n"}
+    hall, pares, _r, _h = lint.check_second_hand_lifted(q, sm, fms, {})
+    assert pares == 1 and len(hall) == 1
 
 
 def test_check_headerless_distingue_paper_con_y_sin_aviso_de_capa_llm(toy_vault):
@@ -10322,9 +10339,9 @@ def test_check_headerless_distingue_paper_con_y_sin_aviso_de_capa_llm(toy_vault)
     count (AUD-135): the stamper reads the same place.
     @inv INV-18"""
     paper = str(cfg.PAPERS / "2020X.md")
-    con = f"---\ntags: [paper]\n---\n# 2020X\n\n> ⚠ **{mn.AVISO_LLM_MARCA}:** x\n>\n" \
+    con = f"---\ntags: [paper]\n---\n# 2020X\n\n> ⚠ **{mn.AVISO_LLM_MARCA}:** x\n>\n{cfg.AVISO_DATO_AJENO}\n>\n" \
           f"{lint.GENERATOR_LINE}1.0._\n"
-    sin = f"---\ntags: [paper]\n# {mn.AVISO_LLM_MARCA} en un comentario\n---\n# 2020X\n\n" \
+    sin = f"---\ntags: [paper]\n# {mn.AVISO_LLM_MARCA} en un comentario\n---\n# 2020X\n\n{cfg.AVISO_DATO_AJENO}\n>\n" \
           f"{lint.GENERATOR_LINE}1.0._\n"
     assert lint.check_headerless("2020X", paper, con, True) == []
     filas = lint.check_headerless("2020X", paper, sin, True)

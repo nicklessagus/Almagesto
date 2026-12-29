@@ -1,7 +1,7 @@
 ---
 name: test-hypothesis
 description: Usar cuando el usuario plantea una hipótesis/supuesto y pide evidencia a favor o en contra en el corpus de la bóveda ("hipótesis: ...", "buscá evidencia que apoye o rechace que ...", "¿el corpus sostiene que ...?", "guardá como hipótesis que ..."). Testea contra el texto completo y responde con veredicto citado; archiva la hipótesis y taggea papers SÓLO si el usuario lo pide.
-version: 1.6.0
+version: 1.7.0
 ---
 
 # Test de hipótesis contra el corpus
@@ -84,9 +84,12 @@ padre-hijo de un hub/radio.
    paper** se anota junto con **la cita textual que la sostiene** (frase + nº de página del PDF):
    sin cita no es evidencia, es opinión — y es lo que hace que la tabla del paso 4 sea verificable.
 
-> ⚠ **Si vas a reportar un número, mirá `pdf_source` de la nota del paper** (#57): con `eprint` el
-> `.txt` es el **preprint** y el valor puede no ser el de la versión publicada; con `null` no se
-> sabe. Decilo al reportar ("según el eprint de X") en vez de presentarlo como el valor publicado.
+> ⚠ **El dato que A toma de otro trabajo X (#709)** («según X», «de X et al.», «segunda mano») se
+> responde como «X, citado por [[A]]» y avisando que **hay que ver el original antes de usarlo**,
+> salvo que la nota diga que se verificó en X.
+
+> ⚠ **Si reportás un número, mirá `pdf_source` del paper** (#57): con `eprint` puede no ser el valor
+> publicado; con `null` no se sabe. Decilo («según el eprint de X»).
 
 3. **Reportar en el chat**: veredicto (sostiene / falla / parcial / sin evidencia) con la evidencia
    citada `[[bibcode]]`, la búsqueda usada y el **sesgo de construcción** (abajo). **No archivar por

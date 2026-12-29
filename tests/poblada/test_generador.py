@@ -252,7 +252,8 @@ def test_vintage_1_11_0_bloquea_con_categorias_de_schema_viejo(sembrar):
     # sin la línea del generador en NINGUNA ficha/concepto/paper (backlog, no bloqueante, pero real):
     n_headerless, _ = _categoria(reporte, "Cabecera no estampable")
     # #631: las notas de paper también llevan cabecera
-    assert n_headerless == len(censo.star_slugs) + len(censo.concept_stems) + censo.n_papers
+    assert n_headerless == len(censo.star_slugs) + len(censo.concept_stems) + censo.n_papers \
+        + len(censo.query_stems)   # #709
     # papers sin `role`: el vocabulario no puede estar "mal" porque el campo no existe
     n_voc, _ = _categoria(reporte, "Valor fuera de un vocabulario CERRADO")
     assert n_voc == 0

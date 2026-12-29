@@ -107,15 +107,16 @@ En **código**, la cita va en un comentario junto al valor o decisión que tomas
 arrastrar su respaldo bibliográfico — ese es el punto de que esto exista.
 
 ⛔ **Y antes de usar una afirmación, VALIDALA CONTRA LA FUENTE. No sintetices desde la ficha sola.**
-Al sacar un valor, una ecuación o un mecanismo de una nota para llevarlo a código, a un informe o a
-otra síntesis, confirmá que la fuente dice eso **antes** de propagarlo — chequeo por par, no
-re-lectura del paper. La prosa de una ficha es **capa LLM** y `verify-citations` es **juicio de LLM,
-no prueba** (las 7 fallas medidas eran de atribución, #119).
+Al llevar un valor, una ecuación o un mecanismo a código, a un informe o a otra síntesis, confirmá
+**antes** que la fuente lo dice. La prosa de una ficha es **capa LLM** y `verify-citations`, **juicio
+de LLM, no prueba** (#119). **El dato que el paper citado A toma de otro, X** («según X», «segunda
+mano») se confirma **en X**; sin X a mano, se cita «X, citado por `[[A]]`» y se avisa que falta ver
+el original (#709).
 
 **Cómo (#205, #599):** abrí el **PDF** (`vault/raw/pdfs/**/<bibcode>.pdf`) **en el localizador que
 declara la nota** (`p. 7`, `Tabla 2`, `§3.1`) y citá la **página** vista; si está en otro lugar,
-usalo con la página vista y avisá igual (caso `localizador`). La
-capa de texto (el `.txt` de `vault/raw/fulltext/**/`, o `pdftotext` sobre el PDF, #544) sirve para
+usá la vista y avisá (caso `localizador`). La capa de texto (el `.txt` de `vault/raw/fulltext/**/`, o
+`pdftotext` sobre el PDF, #544) sirve para
 *ubicar*, no para confirmar ni citar: pierde fórmulas, tablas-imagen y figuras **sin avisar**, así
 que un `grep` vacío **no** significa que la ficha esté mal. Con `pdf_source: eprint` el PDF es el
 preprint: una discrepancia numérica es candidata a diferencia de versión, no a error de la ficha.

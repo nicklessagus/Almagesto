@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-25",
+ "fetched": "2026-12-29",
  "issues": [
   {
    "number": 2,
@@ -3524,6 +3524,16 @@
   {
    "number": 707,
    "title": "versions[] se lee como lista de strings en outside_registry y en proposals: el alias en forma de mapa se pierde",
+   "state": "OPEN"
+  },
+  {
+   "number": 708,
+   "title": "El lint parte la oración en «p. N» y no ve la letra del planeta en código: falsos «sin P_rot» y «planeta no discutido»",
+   "state": "OPEN"
+  },
+  {
+   "number": 709,
+   "title": "Dato de otro trabajo: que se lea de quién es y que hay que abrir el original",
    "state": "OPEN"
   }
  ]

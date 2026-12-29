@@ -680,7 +680,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   ciego declarado: la letra escrita sin introductor y la oración de polaridad mixta.
 - `segunda_mano` — **Valor de segunda mano levantado sin la marca** (#103/#279): la extracción
   marca el valor que la fuente atribuye a **otro** trabajo y la síntesis lo tira (falsa
-  corroboración independiente). Se mira por bloque citante (las secciones estampadas quedan fuera)
+  corroboración independiente). Se mira por bloque citante de fichas, conceptos y queries (#709; las secciones estampadas quedan fuera)
   y el hallazgo se apaga cuando el bloque ya nombra la segunda mano.
   ⛔ **Se cruza el VALOR, no el paper (#350):** el bloque y el valor marcado tienen que compartir un
   **literal** —una cantidad afirmada o un fragmento entrecomillado— y el hallazgo lo **nombra**. ⚠
@@ -923,13 +923,14 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   **`incomplete`** (*Campos incompletos*, abajo).
 - `headerless` — **Cabecera no estampable** (#69/#247): falta la línea `> _Generado con Almagesto
   v…_` —ancla de todos los estampadores: sin ella las cirugías de cabecera devuelven `False` en
-  silencio— o, en una nota de paper, el aviso de **capa LLM** que nombra sus tres capas. **Un ítem
-  por nota**, que dice qué falta (#679). El aviso se pide sólo a los papers y se busca en el
+  silencio—, el aviso de **dato de otro trabajo** (#709: cómo leer «según X» y que hay que abrir el
+  original) o, en una nota de paper, el aviso de **capa LLM** que nombra sus tres capas. **Un ítem
+  por nota**, que dice qué falta (#679). El de capa LLM se pide sólo a los papers; los dos se buscan en el
   **cuerpo** (un `pending_motivo` que lo mencione daría falso negativo, AUD-135), con el mismo
   predicado que usa el estampador (`make_notes.has_llm_notice`, #688): si no, la receta no lo cierra. Se arregla con
   `python scripts/make_notes.py --restamp-headers` (lee la versión del `generator`, no la inventa; y
   desde #277 repara también la nota que tiene la línea y perdió el blockquote). Población: fichas,
-  conceptos **y notas de paper** —las mismas que barre `--restamp-headers`— (`lint.carries_header`,
+  conceptos, queries **y notas de paper** —las mismas que barre `--restamp-headers`— (`lint.carries_header`,
   #631).
 - `alcance_wikilink` — **Wikilink en el blockquote de ALCANCE** (#368): el alcance de `## Huecos` o de una hipótesis
   (D-34) es contabilidad del corpus —qué temas, cuántos papers, a qué fecha— y un `[[bibcode]]` ahí

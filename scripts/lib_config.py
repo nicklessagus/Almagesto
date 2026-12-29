@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.415.116"
+ALMAGESTO_VERSION = "1.415.117"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -1133,6 +1133,13 @@ GENERATOR_LINE = "> _Generado con Almagesto v"
 #: sólo en `GENERATOR_LINE` devolvía `None` de ese lado, así que `prose_changed_since` eximía la
 #: cabecera nueva y no la vieja, y el diff era el blockquote entero: 4 «stale» falsos, otra vez.
 AVISO_LLM_MARCA = "Capa LLM"
+#: #709 · how to read a value that belongs to ANOTHER work. It goes in the stamped header, not next to
+#: each value: it defines the forms the prose already uses, so no verified block is edited and no
+#: anchor expires. `make_notes` writes it, `check_headerless` asks for it.
+AVISO_DATO_AJENO_MARCA = "Dato de otro trabajo"
+AVISO_DATO_AJENO = f"""> ⚠ **{AVISO_DATO_AJENO_MARCA}.** Donde dice «según X», «de X et al.», «atribuido a X», «citado por»
+> o «segunda mano», el dato es de X y no del paper citado. Salvo que la nota lo diga, **no se verificó
+> en X**: abrí el original antes de usarlo."""
 HEADER_MARKS = (GENERATOR_LINE, "> ⚠ **" + AVISO_LLM_MARCA, "> _Estado — ", "> _Ground-truth — ")
 
 

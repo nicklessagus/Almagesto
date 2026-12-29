@@ -480,7 +480,7 @@ def sembrar_corpus(paths, n_papers: int = 900, n_stars: int = 4, n_concepts: int
         link_concepts = citable_concepts[i % len(citable_concepts)][0] if citable_concepts else None
         planet_lines = "\n".join(f"**{p['letter']}** (P={p['P_days']} d, K={p['K_ms']} m/s)."
                                  for p in planets_ficha)
-        gen_line = (f"{GENERATOR_LINE}{ALMAGESTO_VERSION}._\n"
+        gen_line = (f"{make_notes.cfg.AVISO_DATO_AJENO}\n>\n{GENERATOR_LINE}{ALMAGESTO_VERSION}._\n"
                    if (not vintage_old) and slug not in header_star_slugs else "")
         body = f"""
 # {star_names[i]}
@@ -533,7 +533,7 @@ _(se estampa determinista)_
         # completa al final, cuando los `.txt` ya están en disco y el conteo real se puede medir.
         alcance_txt = (ALCANCE_PLACEHOLDER + "\n\n"
                        if area == "hypotheses" and stem not in _sin_alcance else "")
-        gen_line = (f"{GENERATOR_LINE}{ALMAGESTO_VERSION}._\n"
+        gen_line = (f"{make_notes.cfg.AVISO_DATO_AJENO}\n>\n{GENERATOR_LINE}{ALMAGESTO_VERSION}._\n"
                    if (not vintage_old) and stem not in header_c_stems else "")
         body = f"""
 # {front['name']}
@@ -627,7 +627,10 @@ _(ninguno relevante — corpus sintético)_
         front = {"tags": ["query"], "confidence": "medium"}
         if not vintage_old:
             front["generator"] = f"Almagesto v{ALMAGESTO_VERSION}"
-        body = f"\n# Query sintética {i:03d}\n\n_(pregunta sintética, corpus de tests)_\n\nVer [[{cite}]].\n"
+        # #709 — la query también lleva cabecera estampada
+        aviso = "" if vintage_old else (f"{make_notes.LLM_DISCLAIMER['query']}\n>\n"
+                                        f"{GENERATOR_LINE}{ALMAGESTO_VERSION}._\n\n")
+        body = f"\n# Query sintética {i:03d}\n\n{aviso}_(pregunta sintética, corpus de tests)_\n\nVer [[{cite}]].\n"
         _write_note(paths.QUERIES / f"{qstem}.md", front, body, flow=(i % 2 == 0))
 
     # ── escritura: matriz ─────────────────────────────────────────────────────────────────────
@@ -765,7 +768,7 @@ _(ninguno relevante — corpus sintético)_
                  "generator": f"Almagesto v{ALMAGESTO_VERSION}"}
         front.update(front_extra or {})
         _write_note(paths.CONCEPTS / area / f"{stem}.md", front,
-                    f"# {stem}\n\n> _Generado con Almagesto v{ALMAGESTO_VERSION}_\n\n{cuerpo}",
+                    f"# {stem}\n\n{make_notes.cfg.AVISO_DATO_AJENO}\n>\n> _Generado con Almagesto v{ALMAGESTO_VERSION}_\n\n{cuerpo}",
                     flow=False)
         extra_idx.append(stem)
 

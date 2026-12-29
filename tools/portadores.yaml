@@ -3895,6 +3895,9 @@ portadores:
     funcion: lint.check_foreign_author
     patron: '\bet\s+al\b'
     consumidores:
+      - modulo: scripts/lib_config.py
+        estado: fuera-de-alcance
+        motivo: "#709 — `AVISO_DATO_AJENO` le explica al lector cómo leer «de X et al.»; no juzga la atribución."
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "`cited_names` (#590) busca el apellido de un TERCERO en posición de cita (segunda mano); no cruza el apellido contra el `first_author` del bibcode citado."

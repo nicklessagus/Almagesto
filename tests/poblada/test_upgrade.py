@@ -152,7 +152,8 @@ def test_vintage_bloquea_con_categorias_de_schema_viejo_y_receta_visible(sembrar
 
     n_headerless, items_headerless = _categoria(reporte, "Cabecera no estampable")
     # #631: las notas de paper también llevan cabecera
-    assert n_headerless == len(censo.star_slugs) + len(censo.concept_stems) + censo.n_papers
+    assert n_headerless == len(censo.star_slugs) + len(censo.concept_stems) + censo.n_papers \
+        + len(censo.query_stems)   # #709
     assert all("python scripts/make_notes.py --restamp-headers" in it for it in items_headerless)
 
     # las categorías del schema NUEVO que el vintage no toca siguen mudas de verdad (no por

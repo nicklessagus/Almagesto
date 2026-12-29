@@ -13,6 +13,10 @@ va aparte en tu `CLAUDE.md`, sin contradecir esto.
 - **El `.txt` de `vault/raw/fulltext/` sirve para ubicar, no para citar**: pierde fórmulas, tablas-imagen
   y figuras sin avisar; un `grep` vacío no prueba que la fuente no lo diga. (Excepción: fuente web,
   donde el `.txt` es la captura.)
+- **El dato que el paper citado toma de otro no se confirma en el paper citado (#709).** Donde la nota
+  dice «según X», «de X et al.», «atribuido a X», «citado por» o «segunda mano», el dato es de X:
+  salvo que la nota diga que se verificó en X, **abrí el original antes de usarlo**. Si no lo tenés,
+  no lo presentes como de `[[A]]`: citá «X, citado por `[[A]]`» y decí que falta verlo en el original.
 - **Con `pdf_source: eprint`** el PDF es el preprint: una discrepancia numérica puede ser de versión.
 - **Si lo visto en el PDF no coincide con la nota**, la conducta depende del caso (#599):
   - `difiere` → usá lo que dice la fuente, con su localizador, **marcando en tu salida** que difiere

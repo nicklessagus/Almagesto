@@ -5784,3 +5784,17 @@ notas y `low` en 2, así que las dos definiciones de core de `citation_index` (`
 cada defecto necesita su entrada rara (registro ilegible, sha octal, bibcode arXiv en un tema con
 puerta 2, `corrections` a mano, `simbad` ≠ nombre, bibcode con `/`, concepto ≠ slug, par
 descartado con nota conservada, clon bajo una carpeta `stars`): los tests la construyen.
+
+## #709 — el aviso de dato de otro trabajo, sin tocar la prosa (v1.415.117)
+
+Clon desechable de la Tesis en `389ddcc2`, PDFs del checkout. `--restamp-headers` estampa **700 de
+700** notas (23 fichas, 14 conceptos, 4 queries, 659 papers), y **0** en la segunda corrida. Los
+pares `(bibcode, ancla)` son iguales en todas: **0 anclas cambian sobre 35 099** (8 099 en fichas,
+conceptos y queries). Lint antes y después: `stale` 183 = 183 y una sola categoría se mueve,
+`segunda_mano` 0 → 1, por sumar `queries/` al chequeo (7 404 pares).
+
+**Descartado, medido antes de escribir código:** exigir la frase «segunda mano» en el bloque y no
+acreditar el apellido del dueño dispara 296 pares en 272 bloques, y en una muestra de 14 la mayoría
+ya nombraba al dueño y al menos 2 cruzaban con otro dato de la celda. Acreditar por tramo de cita
+(hasta el paréntesis que sigue al `[[bibcode]]`) da 13 pares, varios falsos, y no ve el caso que lo
+motivó (`barnard` L540: el valor va después del bibcode).

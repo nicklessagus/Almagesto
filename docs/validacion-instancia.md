@@ -20,4 +20,16 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-_Sin issues abiertos con versión publicada: #706 validado y cerrado por la instancia (2026-12-25)._
+## #709 — el dato que un paper toma de otro (v1.415.117)
+
+**Acción en la bóveda:** `python scripts/make_notes.py --restamp-headers` (agrega el aviso «Dato de
+otro trabajo» a fichas, conceptos, queries y notas de paper; las queries reciben además la línea del
+generador). Después, atribuir o firmar el hallazgo nuevo de `segunda_mano` en `queries/`.
+
+**Cómo validar:** en una copia, antes y después del re-estampado: (1) los pares `(bibcode, ancla)` y
+los «sin verificar» / «vencidos» del lint no cambian; (2) `headerless` pasa de todas las notas a 0;
+(3) una segunda corrida estampa 0; (4) el diff sólo agrega líneas de blockquote en la cabecera;
+(5) `segunda_mano` sólo suma lo que venga de `queries/`.
+
+**Devolver si:** vence un ancla, cambia la fecha de síntesis de alguna nota, el aviso cae fuera de la
+cabecera, o se duplica.
