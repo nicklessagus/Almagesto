@@ -20,24 +20,20 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #711 — ninguna corrección de Crossref se saltea (v1.416.1)
+## #713 — la cosecha no trae lo excluido del sujeto (v1.416.3)
 
-**Acción en la bóveda:** `python scripts/check_retractions.py` sobre toda la bóveda (red, minutos); por
-cada `corrections` nueva, abrir el aviso y revisar los valores que se citan de ese paper (`maintain` §F).
+**Acción en la bóveda:** ninguna si `git status` no muestra `.txt` recreados de papers excluidos.
 
-**Cómo validar:** en una copia, `--paper` sobre `2014ApJ...780..124M` y `2020Natur.582..497P` estampa
-`corrections` con `type: correction`; las `corrections` que ya había no se duplican ni se pierden; los
-retractados son los mismos, salvo que aparezca una `partial-retraction` real.
+**Cómo validar:** en una copia, `harvest_views.py 61_vir` no crea ningún `.txt` y nombra como excluidos
+`2011ApJ...727..102W` y `2024ApJS..274...35I`; un segundo sujeto sin exclusiones cosecha igual que antes.
 
-**Devolver si:** una versión nueva se estampa como corrección, o cambia una entrada ya escrita.
+**Devolver si:** se saltea un paper que no está excluido, o cambia la nota de uno que sí.
 
-## #712 — lo ya decidido no vuelve como pendiente (v1.416.2)
+## #714 — lo ya leído para el sujeto no vuelve como candidato (v1.416.4)
 
-**Acción en la bóveda:** `n_candidates` de la última búsqueda quedó viejo en tres registros: llevarlo a
-lo que dice `triage.py <slug>` (`corot_7` y `61_vir`, 0; `eps_eri`, 3) y correr `make_notes.py <slug>`
-en cada uno, que re-estampa la cabecera. De acá en más lo actualiza `triage.py --drop`.
+**Acción en la bóveda:** ninguna. La próxima búsqueda de `eps_eri` deja a `2021RNAAS...5..155M` adentro.
 
-**Cómo validar:** con el `ads.json` actual, `triage.py corot_7` da 0 pendientes y el lint no lo cuenta;
-en una copia, un `--drop` baja `n_candidates` y no toca ninguna otra búsqueda del registro.
+**Cómo validar:** en una copia, `query_ads.py eps_eri` (red) deja ese paper en `records` y no en
+`candidates`; los otros dos de la búsqueda del 2026-12-29 siguen siendo candidatos.
 
-**Devolver si:** desaparece de la cola un candidato sin decisión, o uno `anulada` no vuelve.
+**Devolver si:** entra solo un paper sin lectura fechada desde ese sujeto, o vuelve uno descartado.

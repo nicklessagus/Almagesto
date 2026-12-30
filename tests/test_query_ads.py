@@ -1387,6 +1387,33 @@ def test_514_el_chaining_no_re_propone_un_paper_sacado_del_sujeto_con_drop_core(
     assert qa.load_triage("test_star") == {"2012terra..1A"}
 
 
+def test_714_lo_ya_leido_para_el_sujeto_no_vuelve_como_candidato(
+        toy_vault, toy_classifier, no_sleep, monkeypatch, capsys):
+    """#714 — sin el sujeto en el título, un paper con vista fechada SUYA volvía a la cola de triage.
+    Sigue siendo candidato el leído desde otro sujeto y el stub sin fecha; el descartado no vuelve."""
+    nombre = cfg.star_by_slug("test_star")[0]
+    for bib, sujeto, fecha in (("2021leido.1A", nombre, "'2026-01-01'"),
+                               ("2021otro..1A", "Otra Estrella", "'2026-01-01'"),
+                               ("2021stub..1A", nombre, "null"),
+                               ("2021fuera.1A", nombre, "'2026-01-01'")):
+        (cfg.PAPERS / f"{bib}.md").write_text(
+            f"---\nbibcode: {bib}\nvistas:\n- sujeto: {sujeto}\n  tipo: star\n  fecha: {fecha}\n---\n",
+            encoding="utf-8")
+    cfg.save_decisiones("test_star", {"2021fuera.1A": {
+        "decision": "descartado", "origen": "sujeto", "motivo": "m"}})
+    monkeypatch.setattr(qa, "query_ads",
+                        lambda q, rows=2000, quiet_truncate=False, meta=None, expect_hits=False, **k:
+                        [rec("2020dirA....1A")])
+    monkeypatch.setattr(qa, "chain_candidates", lambda *a, **k: [
+        dict(rec(b, title="Signature in Eri"), via="chain:references")
+        for b in ("2021leido.1A", "2021otro..1A", "2021stub..1A", "2021fuera.1A")])
+    assert run_main(monkeypatch, ["test_star"]) == 0
+    data = json.loads((toy_vault.ROOT / "build" / "test_star" / "ads.json").read_text())
+    assert {r["bibcode"] for r in data["records"]} == {"2020dirA....1A", "2021leido.1A"}
+    assert {c["bibcode"] for c in data["candidates"]} == {"2021otro..1A", "2021stub..1A"}
+    assert "1 ya leídos desde el sujeto" in capsys.readouterr().out
+
+
 def test_load_triage_no_suprime_descartes_de_fuente_declarada(toy_vault):
     """#81: `decisiones` mezcla los DOS carriles — el candidato del citation chaining (`triage
     --drop`, sin `origen`) y la fuente DECLARADA de un tema off-ADS (`triage --drop-source`,

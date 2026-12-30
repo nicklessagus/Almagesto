@@ -49,7 +49,8 @@ Sólo entran los core: los no-core encadenados no se agregan (inundarían el ap�
 **Compuerta de triage del chaining (#38, estrellas):** el chaining PROMOVÍA a core todo lo que el
 grafo traía y matcheaba la lente, pero la lente clasifica **tema** y lo que hay que filtrar acá es
 **pertinencia al sujeto** (medido: 18% de precisión en los core nuevos del grafo). Ahora entra solo
-el que lleva **el sujeto en el título** (1 falso positivo en 310) y el resto queda como
+el que lleva **el sujeto en el título** (1 falso positivo en 310) o ya se leyó desde ese sujeto
+(vista fechada, #714), y el resto queda como
 **candidato** —clave `candidates` de `ads.json`, NO se baja— para el juicio del LLM
 (`scripts/triage.py` + paso 2c del skill ingest-star). Las decisiones persisten:
 aceptado → `extra_core`; descartado → `decisiones` de `vault/config/registro/<slug>.yaml` (#51:
@@ -1954,7 +1955,8 @@ def main() -> int:
                      f"typo dejaría entrando al corpus, sin juicio, lo que la política no admite.")
         gate = bool(star_names) or politica == "never"
         descartados = load_triage(args.slug) if gate else set()
-        chained, ya_descartados = [], 0
+        sujeto = head.get("star") or head.get("concept") or args.slug
+        chained, ya_descartados, ya_leidos = [], 0, 0
         for c in chain_candidates(core_bibs, args.rows, chain_filter, fq=fq_run):
             b = c.get("bibcode")
             if not (c["relevant"] and b and b not in seen):  # sólo core nuevos (dedup vs query y ops)
@@ -1964,6 +1966,9 @@ def main() -> int:
                 chained.append(c)          # nivel 0: entra solo (sujeto en el título)
             elif b in descartados:
                 ya_descartados += 1        # decisión persistida: no re-proponer
+            elif cfg.note_state(b, sujeto) == cfg.NOTE_READ:
+                chained.append(c)          # #714: already read for this subject — it was admitted
+                ya_leidos += 1
             else:
                 candidatos.append(c)       # nivel 1: al triage (juicio del LLM, sin bajar nada)
         anchor = "full-text del sujeto" if not args.theme else "la query del tema"
@@ -1971,7 +1976,8 @@ def main() -> int:
               f"(anclado a {anchor})")
         if gate:
             cfg.print_seguro(f"  triage: {len(candidatos)} candidatos pendientes de juicio "
-                  f"({ya_descartados} ya descartados antes) — no se bajan hasta decidirlos: "
+                  f"({ya_descartados} ya descartados antes, {ya_leidos} ya leídos desde el sujeto "
+                  f"que siguen adentro) — no se bajan hasta decidirlos: "
                   f"python scripts/triage.py {args.slug}")
         recs += chained
         rel = [r for r in recs if r["relevant"]]

@@ -120,7 +120,7 @@ Progreso del ingest de <estrella>:
    incluyendo una tesis de física de partículas como "core" de AU Mic). Y no se aproxima con una
    regla sintáctica: la densidad de mención sale **invertida** (los ruidosos nombran al sujeto 27
    veces de mediana; los valiosos, 2). Por eso el juicio es tuyo. `query_ads` ya auto-aceptó los que
-   llevan **el sujeto en el título** (1 falso positivo en 310) y dejó el resto como **candidatos**
+   llevan **el sujeto en el título** (1 falso positivo en 310) o ya se leyeron desde él (#714) y dejó el resto como **candidatos**
    —no bajados—:
    ```bash
    python scripts/triage.py <slug>            # listar (agregá --report para la tabla en outputs/)

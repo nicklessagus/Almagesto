@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-29",
+ "fetched": "2026-12-30",
  "issues": [
   {
    "number": 2,
@@ -3539,16 +3539,26 @@
   {
    "number": 710,
    "title": "El juez de verify-citations anota cuándo el dato que confirma es de otro trabajo",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 711,
    "title": "Las correcciones que Crossref publica como «correction» o con guion bajo se saltean en silencio",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 712,
    "title": "Un candidato ya decidido se vuelve a listar como pendiente de triage",
+   "state": "CLOSED"
+  },
+  {
+   "number": 713,
+   "title": "harvest_views vuelve a traer el texto de papers excluidos del sujeto con --drop-core",
+   "state": "OPEN"
+  },
+  {
+   "number": 714,
+   "title": "Un paper ya leído para el sujeto vuelve como candidato pendiente al re-correr la búsqueda",
    "state": "OPEN"
   }
  ]
