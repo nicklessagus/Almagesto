@@ -2713,3 +2713,22 @@ def test_697_documento_largo_es_UNA_regla_unidad_cita_pagina(toy_vault):
     nota = "---\nbibcode: X\nunidad_cita: seccion\n---\n\n## Conclusiones\nLa Discusión copiada.\n"
     dice = "El paper no tiene sección de conclusiones: cierra con la Sección 6"
     assert hv.conclusions_conflict(nota, {"conclusiones": "", "salvedades": [dice]}) == dice
+
+
+def test_713_la_cosecha_saltea_lo_excluido_del_sujeto(toy_vault, capsys):
+    """#713 — la extracción sobrevive al `--drop-core` (#311): cosecharla traía de vuelta el `.txt`
+    borrado y re-escribía la nota. Con la decisión anulada (D-52) se cosecha de nuevo."""
+    sembrar(toy_vault)
+    (cfg.FULLTEXT / "otro").mkdir(parents=True, exist_ok=True)
+    (cfg.FULLTEXT / "otro" / f"{BIB}.txt").write_text("texto", encoding="utf-8")
+    dest = cfg.PAPERS / f"{BIB}.md"
+    antes = dest.read_text(encoding="utf-8")
+    dec = {"decision": "descartado", "origen": "sujeto", "motivo": "polisemia"}
+    cfg.save_decisiones("test_star", {BIB: dec})
+    r = hv.harvest("test_star")
+    assert r["excluidas"] == 1 and r["cosechadas"] == 0
+    assert not (cfg.FULLTEXT / "test_star" / f"{BIB}.txt").exists()
+    assert dest.read_text(encoding="utf-8") == antes
+    assert "polisemia" in capsys.readouterr().out
+    cfg.save_decisiones("test_star", {BIB: {**dec, "decision": cfg.ANULADA}})
+    assert hv.harvest("test_star")["cosechadas"] == 1

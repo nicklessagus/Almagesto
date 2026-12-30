@@ -920,7 +920,7 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
     «preview» of the harvest wrote 5 files, +177 lines."""
     src = cfg.EXTRACCION / slug              # #311: versionadas, no en `build/`
     n = {"cosechadas": 0, "rechazadas": 0, "sin_nota": 0, "sin_cambios": 0, "txt_traidos": 0,
-         "slug_en_methods": 0}
+         "slug_en_methods": 0, "excluidas": 0}
     if not src.exists():
         cfg.print_seguro(f"  (sin {src}; nada que cosechar)")
         return n
@@ -954,6 +954,7 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
             cfg.print_seguro(f"  (sin extracción de `{paper}` en {src}; nada que cosechar)")
             return n
     scratch = tempfile.TemporaryDirectory(prefix="harvest-dry-run-") if dry_run else None
+    dropeados = cfg.dropped_from_subject(slug)
     for archivo, data in archivos:
         if data is None:
             n["rechazadas"] += 1
@@ -977,6 +978,13 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
         # que usan los otros lectores de `raw/extraccion/`: con una copia por consumidor ya
         # divergieron una vez, y el que quedó atrás dio un gate en verde sobre 309 citas.
         bib = cfg.extraction_identity(data)
+        # #713 — the extraction survives `--drop-core` (#311); harvesting it brought back the `.txt`
+        # the drop had deleted, and could re-write the claim. The registro is the decision (#112).
+        if bib in dropeados:
+            n["excluidas"] += 1
+            cfg.print_seguro(f"  · {bib}: excluido de `{slug}` con `--drop-core` "
+                             f"({dropeados[bib]}) — no se cosecha")
+            continue
         par = (bib, sujeto, str(vista.get("enfasis") or "").strip())
         if par in vistos_par:
             cfg.print_seguro(f"  ⚠ {archivo.name}: declara el mismo par (bibcode, sujeto, lente) "
@@ -1183,6 +1191,7 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
     cfg.print_seguro(
         f"  vistas: {n['cosechadas']} cosechadas, {n['sin_cambios']} sin cambios"
         + (f", {n['rechazadas']} RECHAZADAS" if n["rechazadas"] else "")
+        + (f", {n['excluidas']} excluidas por `--drop-core`" if n["excluidas"] else "")
         + (f", {n['sin_nota']} sin nota destino" if n["sin_nota"] else "")
         + (f", {n['txt_traidos']} .txt traídos al slug" if n["txt_traidos"] else "")
         + (f", {n['slug_en_methods']} slug(s) filtrados de `methods` (#404)"

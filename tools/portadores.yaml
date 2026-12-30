@@ -3133,6 +3133,9 @@ portadores:
       - modulo: scripts/contrast.py
         estado: usa
         motivo: "No sirve al paso 3b las extracciones del par descartado (#329)."
+      - modulo: scripts/harvest_views.py
+        estado: usa
+        motivo: "#713 — `harvest` saltea la extracción del par descartado: no trae su `.txt` ni toca su nota."
       - modulo: scripts/proposals.py
         estado: usa
         motivo: "Cruza `refuta` contra la decisión firmada del carril `sujeto` (#435)."
