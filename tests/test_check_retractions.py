@@ -368,6 +368,21 @@ def test_698_la_correccion_cargada_a_mano_no_se_pierde(toy_vault, monkeypatch):
     assert [c["type"] for c in fm["corrections"]] == ["erratum", "corrigendum"]
 
 
+def test_711_ningun_aviso_de_crossref_se_saltea_por_su_nombre(monkeypatch):
+    """#711 — Crossref escribe `correction` y `partial_retraction` (guion bajo); las listas cerradas del
+    script no los conocían y los perdían sin avisar. El tipo desconocido se conserva con su nombre;
+    una versión nueva no es una corrección."""
+    def corre(*tipos):
+        patch_net(monkeypatch, [FakeResp(200, {"message": {"updated-by": [
+            {"type": t, "DOI": f"10.1/{i}"} for i, t in enumerate(tipos)]}})])
+        return cr.crossref_retraction("10.1/x", {})
+    ret, soft, estado = corre("correction", "expression_of_concern", "tipo-raro", "new_version", "new_edition", "")
+    assert (ret, estado) == (None, "ok")
+    assert [c["type"] for c in soft] == ["correction", "expression-of-concern", "tipo-raro"]
+    ret, soft, _ = corre("partial_retraction")
+    assert ret["type"] == "partial-retraction" and soft == []
+
+
 def test_main_retractado_y_corregido_conviven(toy_vault, monkeypatch):
     """Un paper con las dos señales: `retracted` (bloqueante) y `corrections` (backlog) coexisten
     en el mismo frontmatter — el segundo estampado no pisa al primero."""

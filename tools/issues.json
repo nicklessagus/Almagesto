@@ -3540,6 +3540,16 @@
    "number": 710,
    "title": "El juez de verify-citations anota cuándo el dato que confirma es de otro trabajo",
    "state": "OPEN"
+  },
+  {
+   "number": 711,
+   "title": "Las correcciones que Crossref publica como «correction» o con guion bajo se saltean en silencio",
+   "state": "OPEN"
+  },
+  {
+   "number": 712,
+   "title": "Un candidato ya decidido se vuelve a listar como pendiente de triage",
+   "state": "OPEN"
   }
  ]
 }

@@ -16,9 +16,9 @@ Para una wiki cuyo contrato es "todo lo que afirma está respaldado por una fuen
 fuente **retractada** silenciosa es el peor bug posible. Este script cierra ese agujero.
 
 Señal (determinista, por DOI): el registro Crossref del propio paper trae `updated-by` con
-`type: retraction | partial-retraction | removal | withdrawal` cuando fue retractado (ADS NO expone
+`type: retraction | partial_retraction | removal | withdrawal` cuando fue retractado (ADS NO expone
 un `property:retracted` — sólo, a veces, el prefijo "RETRACTED"/"Retraction:" en el título, que se
-usa acá como *fallback* para papers sin DOI). Un `erratum`/`corrigendum`/`expression-of-concern` NO
+usa acá como *fallback* para papers sin DOI). Cualquier otro aviso (`correction`, `erratum`, `expression_of_concern`…, #711) NO
 retracta pero **cambia justamente el número que extrajiste** (o, la EoC, deja la fuente en duda):
 se estampa `corrections: [{type, notice_doi, date, source}]` (#52). Antes sólo se imprimía a
 stdout, donde un ingest de cientos de papers se lo come.
@@ -63,7 +63,9 @@ CROSSREF = "https://api.crossref.org/works/{doi}"
 # tipos de `update-type` de Crossref que implican que el paper ya NO es citable como válido
 RETRACTING = ("retraction", "partial-retraction", "removal", "withdrawal")
 # correcciones (no retractan, pero conviene saberlo) → se estampan en `corrections`, NO en `retracted`
-SOFT = ("erratum", "corrigendum", "expression-of-concern")
+# #711: everything else IS one, whatever its name: a closed list skipped `correction`, the most used type
+# in Crossref, without a word. Only a new version/edition is not a correction of this paper.
+NOT_A_CORRECTION = ("new-version", "new-edition")
 
 
 class NothingToCheck(RuntimeError):
@@ -158,7 +160,8 @@ def crossref_retraction(doi: str, headers: dict) -> tuple[dict | None, list, str
     """Consulta Crossref por DOI → `(retraction | None, soft_updates, estado)`.
 
     `retraction` es el primer `updated-by` con tipo retractante; `soft_updates` son las ENTRADAS
-    COMPLETAS (`{type, notice_doi, date, source}`) de errata/corrigenda/EoC, que se estampan en
+    COMPLETAS (`{type, notice_doi, date, source}`) de todo aviso que no retracta ni es una versión
+    nueva (#711: errata, correction, EoC y también el tipo desconocido, con su nombre), que se estampan en
     `corrections` (#52 — antes se devolvía sólo el tipo y moría en stdout).
 
     Sigue siendo **red tolerante** (nunca revienta, nunca afirma retracción sin evidencia), pero
@@ -182,7 +185,10 @@ def crossref_retraction(doi: str, headers: dict) -> tuple[dict | None, list, str
     # `cfg.as_map` cierran las dos formas que la rompían sin dejar de cumplirla.
     for upd in cfg.as_list(msg.get("updated-by")):
         upd = cfg.as_map(upd)
-        typ = str(upd.get("type", "")).lower()
+        # #711: Crossref writes `partial_retraction`, `expression_of_concern`; a few records use `-`
+        typ = str(upd.get("type") or "").strip().lower().replace("_", "-")
+        if not typ:
+            continue                    # no es un aviso: `as_map` degradó una forma rara (H-10)
         entry = {
             "type": typ,
             "notice_doi": upd.get("DOI"),
@@ -191,7 +197,7 @@ def crossref_retraction(doi: str, headers: dict) -> tuple[dict | None, list, str
         }
         if typ in RETRACTING and retraction is None:
             retraction = entry
-        elif typ in SOFT:
+        elif typ not in RETRACTING + NOT_A_CORRECTION:
             soft.append(entry)          # #52: la entrada COMPLETA (se persiste en `corrections`)
     return retraction, soft, "ok"
 

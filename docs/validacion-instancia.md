@@ -20,17 +20,13 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #710 — el juez anota de quién es el dato (v1.416.0)
+## #711 — ninguna corrección de Crossref se saltea (v1.416.1)
 
-**Acción en la bóveda:** sacar las 4 firmas `segunda_mano_revisada` que el lint nombra huérfanas
-(`gj_163`, `gj_581` ×2, `hd_40307`): enlazar el paper de un autor de apellido compuesto («Suárez
-Mascareño», «van Leeuwen») ahora acredita, y ya no hacen falta. No se rehace ninguna ronda: la
-columna `Segunda mano` se llena en las verificaciones nuevas.
+**Acción en la bóveda:** `python scripts/check_retractions.py` sobre toda la bóveda (red, minutos); por
+cada `corrections` nueva, abrir el aviso y revisar los valores que se citan de ese paper (`maintain` §F).
 
-**Cómo validar:** (1) al mergear, `segunda_mano_revisada` baja de 186 a 181 y `segunda_mano_huerfana`
-sube de 0 a 4; ninguna otra categoría cambia y los hermanos viejos se leen igual; (2) en la próxima ronda (`verify_fanout.py`), el hermano trae la columna con `propio` o el
-dueño, y los veredictos no dependen de ella; (3) un par con dueño ajeno que el bloque no nombra sale
-en `segunda_mano`, y deja de salir al nombrarlo o firmarlo.
+**Cómo validar:** en una copia, `--paper` sobre `2014ApJ...780..124M` y `2020Natur.582..497P` estampa
+`corrections` con `type: correction`; las `corrections` que ya había no se duplican ni se pierden; los
+retractados son los mismos, salvo que aparezca una `partial-retraction` real.
 
-**Devolver si:** un hermano viejo deja de leerse, el juez marca como ajeno un resultado propio sobre
-datos o método de otro, o el hallazgo no se puede cerrar.
+**Devolver si:** una versión nueva se estampa como corrección, o cambia una entrada ya escrita.

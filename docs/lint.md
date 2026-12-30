@@ -898,7 +898,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
 - `vista_sin_fuente_en_disco` — **Vista fechada sin fuente en disco** (#217): la lectura ocurrió y ya no hay contra qué
   re-verificarla (los artefactos los borró `--drop-core`). Ninguna otra red lo ve: el ancla de
   fuente no se entera de un archivo que **desapareció**.
-- `corrections` — **Corrección publicada** (`corrections`, #52 — erratum/corrigendum/EoC): el paper sigue citable;
+- `corrections` — **Corrección publicada** (`corrections`, #52/#711 — todo aviso de Crossref que no retracta: `correction`, erratum, EoC…): el paper sigue citable;
   lo que hay que revisar son los valores extraídos (un corrigendum corrige justo ese número).
 - `salv_decidible` · `salv_sin_marca` — **Salvedad en prosa que un script podría decidir, y salvedad sin la marca de #213** (#234):
   se reescribe estructurada (`SALVEDAD_TIPOS`). Mira **sólo** el bloque de las NO verificadas
