@@ -2717,7 +2717,7 @@ def check_triage_pending(slug: str, data: dict) -> list:
     # elementos de `candidates` que no son mapas (edición a mano / artefacto de red) se sacan
     # de la vista en vez de reventar en `c.get('bibcode', ...)` — misma política que
     # `normalize_lists` sobre el frontmatter (#h03).
-    cands = [c for c in cfg.as_list(data.get("candidates")) if isinstance(c, dict)]
+    cands = cfg.pending_candidates(slug, data)                     # #712: sin los ya decididos
     if cands:
         top = ", ".join(c.get("bibcode", "?") for c in cands[:3])
         triage_pending.append(

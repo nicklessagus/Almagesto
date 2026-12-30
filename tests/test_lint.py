@@ -9032,7 +9032,7 @@ def test_check_truncated_corpus_y_glyph_son_dos_chequeos_distintos(toy_vault):
 
 
 def test_check_triage_pending_cuenta_los_candidatos_netos(toy_vault):
-    """#396/#55 — `candidates` viene NETO de decisiones, así que basta con contarlos. El paso con
+    """#396/#55 — se cuentan los que no tienen decisión (#712, `cfg.pending_candidates`). El paso con
     más juicio de la operación era el único sin red: un ingest cerraba con lint 0 y cientos de
     candidatos pendientes."""
     assert lint.check_triage_pending("ica", _ads_json("ica")) == []

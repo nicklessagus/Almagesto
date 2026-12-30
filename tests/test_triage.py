@@ -46,6 +46,21 @@ def test_lista_candidatos_por_citas(toy_vault, monkeypatch, capsys):
     assert out.index("muy citado") < out.index("poco citado")
 
 
+def test_712_lo_ya_decidido_no_vuelve_como_pendiente(toy_vault, monkeypatch, capsys):
+    """#712 — `--drop` no toca `ads.json`, y triage y lint leían su lista cruda: lo descartado seguía
+    «pendiente» hasta re-correr la cadena, y la cabecera publicaba el conteo viejo."""
+    import lint
+    write_ads(toy_vault, candidates=[cand("2020a....1A", "ya juzgado", cites=1), cand("2020b....1B", "queda", cites=9)])
+    cfg.save_busqueda("test_star", {"fecha": "2026-08-20", "n_candidates": 2})
+    assert run_main(monkeypatch, ["test_star", "--drop", "2020a....1A", "--reason", "otro sujeto"]) == 0
+    capsys.readouterr()
+    assert run_main(monkeypatch, ["test_star"]) == 0
+    out = capsys.readouterr().out
+    assert "1 candidatos pendientes" in out and "ya juzgado" not in out
+    assert "1 candidato(s)" in lint.check_triage_pending("test_star", cfg.load_ads("test_star"))[0][1]
+    assert cfg.load_busquedas("test_star")[-1]["n_candidates"] == 1
+
+
 def test_sin_candidatos_no_pide_juicio(toy_vault, monkeypatch, capsys):
     write_ads(toy_vault)
     assert run_main(monkeypatch, ["test_star"]) == 0

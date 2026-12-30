@@ -30,3 +30,14 @@ cada `corrections` nueva, abrir el aviso y revisar los valores que se citan de e
 retractados son los mismos, salvo que aparezca una `partial-retraction` real.
 
 **Devolver si:** una versión nueva se estampa como corrección, o cambia una entrada ya escrita.
+
+## #712 — lo ya decidido no vuelve como pendiente (v1.416.2)
+
+**Acción en la bóveda:** `n_candidates` de la última búsqueda quedó viejo en tres registros: llevarlo a
+lo que dice `triage.py <slug>` (`corot_7` y `61_vir`, 0; `eps_eri`, 3) y correr `make_notes.py <slug>`
+en cada uno, que re-estampa la cabecera. De acá en más lo actualiza `triage.py --drop`.
+
+**Cómo validar:** con el `ads.json` actual, `triage.py corot_7` da 0 pendientes y el lint no lo cuenta;
+en una copia, un `--drop` baja `n_candidates` y no toca ninguna otra búsqueda del registro.
+
+**Devolver si:** desaparece de la cola un candidato sin decisión, o uno `anulada` no vuelve.

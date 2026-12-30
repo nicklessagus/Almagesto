@@ -4974,3 +4974,13 @@ def test_no_sintetizado_sin_motivo_no_decide_en_ningun_lector():
     import harvest_views as hv
     temas = {"temas": [{"tema": "ica", "aporta": False, "motivo": "fila"}]}
     assert [k for k, _ in hv.theme_decision_proposals(fm, temas, "2026-12-13")] == ["no_sintetizado"]
+
+
+def test_712_pending_candidates_resta_lo_decidido_y_devuelve_lo_anulado(toy_vault):
+    """#712 — pendiente = candidato sin decisión vigente: `descartado` y `aceptado` salen, `anulada`
+    (D-52) vuelve, y un elemento que no es mapa no revienta."""
+    cfg.save_decisiones("s", {k: {"decision": d, "motivo": "m", "fecha": "2026-01-01"} for k, d in
+                              (("A", cfg.DESCARTADO), ("B", "aceptado"), ("C", cfg.ANULADA))})
+    data = {"candidates": [{"bibcode": b} for b in "ABCD"] + ["no mapa"]}
+    assert [c["bibcode"] for c in cfg.pending_candidates("s", data)] == ["C", "D"]
+    assert cfg.pending_candidates("s", None) == []

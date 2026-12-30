@@ -197,7 +197,7 @@ def expansion_guard(slug: str, yes: bool) -> None:
     if (data := cfg.load_ads(slug)) is None:
         return
     core = [r for r in data["records"] if r.get("relevant")]
-    n_cand = len(cfg.as_list(data.get("candidates")))   # pendientes de triage (#38): no se bajan
+    n_cand = len(cfg.pending_candidates(slug, data))   # pendientes de triage (#38): no se bajan
     if core and first_ingest(slug):
         cfg.print_seguro(f"\n⚠ PRIMERA ingesta de {slug}: {len(core)} core por bajar. Todavía no se "
                          f"bajó nada (#529).")

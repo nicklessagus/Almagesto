@@ -1119,7 +1119,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
 
 ## Backlog — curación, registro y búsqueda
 
-- `triage_pending` — **Triage pendiente** (#55): candidatos del chaining sin juzgar → `python scripts/triage.py <slug>`
+- `triage_pending` — **Triage pendiente** (#55): candidatos del chaining sin decisión en el registro (#712) → `python scripts/triage.py <slug>`
   (pertinente → `extra_core`; ruido → `--drop … --reason`). Sin `build/` local no inventa un cero:
   cae al registro versionado y reporta el snapshot **con su fecha**.
 - `bad_decisions` — **Decisión con forma inválida** (entrada de `decisiones` que no es un mapa): `load_decisiones` la

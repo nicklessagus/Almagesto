@@ -154,7 +154,7 @@ def drop(slug: str, bibcodes: list[str], reason: str) -> int:
     if not reason:
         sys.exit("--drop necesita un --reason con contenido (no espacios).")
     bibcodes = limpios
-    pendientes = {c["bibcode"] for c in cfg.as_list(require_ads(slug).get("candidates"))}
+    pendientes = {c["bibcode"] for c in cfg.pending_candidates(slug, require_ads(slug))}
     desconocidos = [b for b in bibcodes if b not in pendientes]
     if desconocidos:
         cfg.print_seguro(f"  ⚠ {len(desconocidos)} bibcode(s) no están entre los candidatos pendientes "
@@ -173,6 +173,7 @@ def drop(slug: str, bibcodes: list[str], reason: str) -> int:
                   f"{previa.get('motivo') or '(sin motivo)'} — la piso con ésta")
         decisiones[b] = {"decision": DESCARTADO, "motivo": reason, "fecha": hoy}
     cfg.save_decisiones(slug, decisiones)
+    cfg.refresh_pending_count(slug)                                # #712
     cfg.print_seguro(f"  {len(bibcodes)} candidato(s) descartados en {cfg.registro_path(slug)} — motivo: {reason}")
     cfg.print_seguro("  (versionado: se commitea y viaja entre máquinas, como `extra_core` — los dos lados "
           "de la decisión sobreviven al clon)")
@@ -886,7 +887,7 @@ def main() -> int:
                      f"carril de este tema es `triage.py {args.slug} --drop-source <clave> "
                      f"--reason \"<motivo>\"`.")
     data = require_ads(args.slug)
-    cands = cfg.as_list(data.get("candidates"))
+    cands = cfg.pending_candidates(args.slug, data)                # #712
     # #189: DOS números, no uno. El viejo sumaba los dos estados «tiene nota» y los anunciaba como
     # leídos; el del medio es el que hay que leer, y es el mayoritario (141 de 908 notas de una
     # bóveda real son de 2+ sujetos y ninguna tiene una segunda extracción).

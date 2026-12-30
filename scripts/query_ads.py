@@ -2100,7 +2100,7 @@ def main() -> int:
         # keywords y nada más. No cambia el corte (INV-24): hace **medible** el sesgo contra lo
         # pre-digital, que hasta ahora era invisible en los tres lugares donde se podía ver.
         "n_sin_abstract": sum(1 for r in recs if r.get("sin_abstract")),
-        "n_candidates": len(candidatos),              # triage pendiente al cerrar esta corrida
+        "n_candidates": len(candidatos),              # triage pendiente; `--drop` lo baja (#712)
         # sólo el carril del chaining: `busqueda` describe la BÚSQUEDA (encontrados → core →
         # sin juzgar → descartados) y una fuente declarada de un tema off-ADS no participó de
         # ninguna búsqueda — contarla ahí hace que la cabecera de la nota publique un descarte

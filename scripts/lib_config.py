@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.416.1"
+ALMAGESTO_VERSION = "1.416.2"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -5475,6 +5475,26 @@ def save_decisiones(slug: str, decisiones: dict) -> None:
     data.setdefault("slug", slug)
     data["decisiones"] = decisiones
     save_registro(slug, data)
+
+
+def pending_candidates(slug: str, data: dict | None) -> list:
+    """The `candidates` of an `ads.json` that nobody has decided yet (#712) — THE triage-pending filter.
+
+    `--drop` writes the registro and leaves `ads.json` as the last run wrote it, so its raw list keeps
+    showing what is already decided. An `anulada` decision (D-52) is pending again."""
+    dec = load_decisiones(slug)
+    return [c for c in as_list(as_map(data).get("candidates")) if isinstance(c, dict)
+            and as_map(dec.get(c.get("bibcode"))).get("decision") not in (DESCARTADO, _ACEPTADO)]
+
+
+def refresh_pending_count(slug: str) -> None:
+    """Bring `n_candidates` of the last search up to date after a triage (#712): the note's header, the
+    lint without `build/` and `prisma` publish that number, and it stayed at what the run found."""
+    data, ads = load_registro(slug), load_ads(slug)
+    ultima = next((b for b in reversed(as_list(data.get("busquedas"))) if isinstance(b, dict)), None)
+    if ads is not None and ultima is not None and "n_candidates" in ultima:
+        ultima["n_candidates"] = len(pending_candidates(slug, ads))
+        save_registro(slug, data)
 
 
 def load_busquedas(slug: str) -> list:
