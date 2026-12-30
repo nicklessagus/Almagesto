@@ -258,8 +258,16 @@ def empty_axis_cells(slug: str | None = None) -> tuple:
 #: X» o «& X» opcional) seguido de un año. Sólo se usa el ÚLTIMO token del apellido como clave, que
 #: es lo que empareja «van Leeuwen (2007)» con `first_author: van Leeuwen, F.`.
 _OWNER_RE = re.compile(
-    r"([A-ZÁÉÍÓÚÑÜ][\wÁÉÍÓÚÑÜáéíóúñü'\-]+)(?:\s+et\s+al\.?|\s+(?:and|&|y)\s+[A-ZÁÉÍÓÚÑÜ][\w'\-]+)?"
+    r"([A-ZÁÉÍÓÚÑÜ][\wÁÉÍÓÚÑÜáéíóúñü'\-]+)(?:\s+et\s+al\.?|(\s+(?:and|&|y)\s+[A-ZÁÉÍÓÚÑÜ][\w'\-]+))?"
     r",?\s*\(?((?:19|20)\d\d)")
+
+
+def _cell_owners(celda: str) -> list:
+    """`[(key, two_authors)]` of a *Segunda mano* cell. `two_authors` (#707): the cell names exactly
+    two, «X & Y (year)» — after a comma it may be the tail of «A, B & C», and nothing is claimed."""
+    return [(_owner_key(m.group(1), m.group(3)),
+             bool(m.group(2)) and not celda[:m.start()].rstrip().endswith(","))
+            for m in _OWNER_RE.finditer(celda)]
 #: Cuántos dueños ausentes se listan; el resto se DECLARA en una fila final, nunca se calla.
 #: ponytail: tope fijo, flag `--todos` si alguien necesita la cola entera.
 MISSING_OWNERS_TOP = 25
@@ -326,13 +334,17 @@ def _second_hand_owners(slug: str | None = None):
                 claves = list(bibs)
                 duenos = {cfg.note_stem(b) for b in bibs} & fms.keys()
             else:
-                claves = [_owner_key(m.group(1), m.group(2)) for m in _OWNER_RE.finditer(de)]
+                citados = _cell_owners(de)
+                claves = [k for k, _ in citados]
                 if not claves:
                     yield f.stem, q, v, de, None, []
                     continue
-                corridas = [(a, str(int(y) + d)) for a, y in claves if y.isdigit()
-                            for d in (1, 2)] if _PREPRINT_RE.search(de) else []
-                duenos = set().union(*(indice.get(k, set()) for k in claves + corridas))
+                if _PREPRINT_RE.search(de):
+                    citados += [((a, str(int(y) + d)), dos) for (a, y), dos in citados
+                                if y.isdigit() for d in (1, 2)]
+                # a paper with another author count is another paper; an unknown count decides nothing
+                duenos = {s for k, dos in citados for s in indice.get(k, ())
+                          if not dos or str(fms[s].get("n_authors") or 2) == "2"}
             yield f.stem, q, v, de, duenos, claves
 
 

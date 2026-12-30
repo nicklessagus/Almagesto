@@ -5820,4 +5820,6 @@ tasa de acierto del juez.
 Clon de la Tesis en `44d0f047`, antes y después. Lint: sólo se mueve «Campos incompletos», 13 → **9**
 (`61_vir` sin P_rot; `hd_20794` b y f; `kapteyn` c). `gt_prose_conflicts` da 0 en las 23 fichas con los dos
 partidores: el corte de más no escondía ninguna contradicción. `proposals`: dueños de segunda mano
-ausentes 874 → **873**, por un alias en forma de mapa.
+ausentes 874 → **873**, por un alias en forma de mapa — y esa fila resolvía a un paper **ajeno**: el cruce es
+por apellido y año, y Baik, Ben Arous y Péché 2005 tapaba a Baik y Silverstein 2004 (lo devolvió la
+Tesis). Desde v1.417.1 la celda que nombra dos autores descarta al candidato con otro `n_authors`.

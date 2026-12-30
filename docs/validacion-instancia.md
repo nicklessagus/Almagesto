@@ -24,8 +24,9 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 **Acción en la bóveda:** ninguna.
 
-**Cómo validar:** `proposals.py` antes y después: un dueño de segunda mano citado por el año de su
-preprint deja de salir como faltante (medido: 874 → 873); el lint no cambia por esto.
+**Cómo validar:** `proposals.py` antes y después (v1.417.1): la celda que nombra dos autores ya no
+resuelve a un paper con otro número de autores (Baik y Silverstein 2004, Anderson y Francis 2012,
+Redfield y Linsky 2002 salen como faltantes); el lint no cambia por esto.
 
 **Devolver si:** desaparece una propuesta cuyo dueño no está en la bóveda, o una fila pasa a otro dueño.
 

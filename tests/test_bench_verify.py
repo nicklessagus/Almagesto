@@ -473,12 +473,20 @@ def test_704_sample_sortea_soportadas_vigentes_y_repite_con_la_semilla(toy_vault
              fila(3, a.bibcode, "soportada", "ffffffffff")]
     cfg.verif_sidecar(nota).write_text(
         lb.render_verif_sidecar(nota, lb.render_verif_table(filas)), encoding="utf-8")
+    nota.write_text(nota.read_text(encoding="utf-8")
+                    + "\nSegún la Tabla 2 (p. 5) [[2020cccC...1..1C]]:\n\n- f: P = 636 d\n", encoding="utf-8")
+    item, = [p for p in lb.pairs_of(nota.read_text(encoding="utf-8")) if "636" in p.block.text]
+    filas.append(fila(4, item.bibcode, "soportada", item.anchor))
+    cfg.verif_sidecar(nota).write_text(
+        lb.render_verif_sidecar(nota, lb.render_verif_table(filas)), encoding="utf-8")
     pares, vencidas = bv.sample_pairs()
-    assert [r.n for _, r, _ in pares] == ["1"] and vencidas == 1
+    assert [r.n for _, r, _ in pares] == ["1", "4"] and vencidas == 1
     assert run(monkeypatch, "sample", "--n", "5", "--semilla", "s") == 0
     out, = (cfg.ROOT / "outputs").glob("verify-sample-*.md")
     texto = out.read_text(encoding="utf-8")
     assert "La pendiente es -2.6" in texto and "slope -2.6" in texto and "semilla `s`" in texto
+    assert "Lo introduce: Según la Tabla 2" in texto, "el ítem no dice de qué fuente es"
+    assert "docs/mediciones" not in texto, "en una instancia es framework y no se edita"
     assert run(monkeypatch, "sample", "--n", "5", "--semilla", "s") == 0
     assert out.read_text(encoding="utf-8") == texto
     with pytest.raises(SystemExit):

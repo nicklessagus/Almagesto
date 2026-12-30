@@ -315,20 +315,20 @@ def cmd_score(modelo: str = "") -> int:
 
 
 def sample_pairs() -> tuple[list, int]:
-    """`([(note, row, claim)], n_expired)` — every `soportada` row of the vault whose block is still in
-    its note (#704). `claim` is the whole block, not the table's extract."""
+    """`([(note, row, block)], n_expired)` — every `soportada` row of the vault whose block is still in
+    its note (#704). The whole block, with its line and `intro`, not the table's extract."""
     pares, vencidas = [], 0
     for nota in cfg.note_paths(cfg.WIKI, "**/*.md"):
         filas = [r for r in lb.verif_rows(nota) or [] if r.verdict == "soportada"]
         if not filas:
             continue
-        vigentes = {(p.bibcode, p.anchor): p.block.text
+        vigentes = {(p.bibcode, p.anchor): p.block
                     for p in lb.note_pairs(nota, nota.read_text(encoding="utf-8"))}
         for r in filas:
-            if (claim := vigentes.get((r.bibcode, r.anchor))) is None:
+            if (bloque := vigentes.get((r.bibcode, r.anchor))) is None:
                 vencidas += 1
             else:
-                pares.append((nota, r, claim))
+                pares.append((nota, r, bloque))
     return pares, vencidas
 
 
@@ -343,13 +343,15 @@ def cmd_sample(n: int, semilla: str) -> int:
              f"{len(muestra)} pares sorteados de {len(pares)} `soportada` vigentes "
              f"({vencidas} vencidos quedan afuera) · semilla `{semilla}`.", "",
              "Por cada par: abrí el PDF en el localizador y marcá si la fuente dice lo que dice la "
-             "nota. Al terminar, anotá en `docs/mediciones.md` (o en el `log`) cuántos se sostienen "
-             "sobre cuántos, con fecha y semilla.", ""]
-    for i, (nota, r, claim) in enumerate(muestra, 1):
+             "nota. Al terminar, anotá en `vault/wiki/log.md` cuántos se sostienen sobre cuántos, con "
+             "fecha y semilla.", ""]
+    for i, (nota, r, bloque) in enumerate(muestra, 1):
         slug = cfg.pdf_slug(cfg.note_stem(r.bibcode))
         pdf = f"`{cfg.PDFS / slug / (cfg.note_stem(r.bibcode) + '.pdf')}`" if slug else "sin PDF en disco"
-        lines += [f"## {i}. {r.bibcode}", "", f"- Nota: `{nota.relative_to(cfg.WIKI)}`",
-                  f"- PDF: {pdf}", f"- Afirmación: {' '.join(claim.split())}",
+        lines += [f"## {i}. {r.bibcode}", "", f"- Nota: `{nota.relative_to(cfg.WIKI)}`, línea {bloque.first_line}",
+                  f"- PDF: {pdf}",
+                  *([f"- Lo introduce: {' '.join(bloque.intro.split())}"] if bloque.intro else []),
+                  f"- Afirmación: {' '.join(bloque.text.split())}",
                   f"- Evidencia que anotó el juez: {r.evidence or '—'}",
                   "- ¿Se sostiene?  [ ] sí  [ ] no  [ ] no se puede decidir — nota:", ""]
     out = cfg.ROOT / "outputs" / f"verify-sample-{dt.date.today().isoformat()}.md"

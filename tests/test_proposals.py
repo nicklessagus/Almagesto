@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import pytest  # noqa: E402
+
 import proposals as pr  # noqa: E402
 import lib_config as cfg  # noqa: E402
 
@@ -503,3 +505,21 @@ def test_707_el_ano_del_alias_en_forma_de_mapa_encuentra_al_dueno(toy_vault):
         "---\nbibcode: 2010M\nfirst_author: Mayor, M.\nyear: 2010\n"
         "versions:\n- bibcode: 2009arXiv0906.2780M\n---\n", encoding="utf-8")
     assert pr.missing_owners()[0] == []
+
+
+@pytest.mark.parametrize("celda,n_autores,falta", [
+    ("Baik and Silverstein (2004)", 3, True),          # otro trabajo del mismo apellido y año
+    ("Baik y Silverstein (2004)", 2, False),
+    ("Baik & Silverstein (2004)", None, False),        # sin n_authors no se descarta
+    ("Baik et al. (2004)", 3, False),
+    ("Bai, Baik & Silverstein (2004)", 3, False),      # cola de una lista: no son dos autores
+])
+def test_707_la_celda_que_nombra_DOS_autores_no_resuelve_a_un_paper_de_tres(toy_vault, celda, n_autores, falta):
+    """#707 — se unía por apellido y año sin mirar al segundo autor: Baik, Ben Arous y Péché tapaba al
+    faltante real, Baik y Silverstein."""
+    _nota_con_segunda_mano("2006Bair", "Bair, E.", 2006, [celda])
+    (cfg.PAPERS / "2005Baik.md").write_text(
+        "---\nbibcode: 2005Baik\nfirst_author: Baik, J.\nyear: 2005\n"
+        + (f"n_authors: {n_autores}\n" if n_autores else "")
+        + "versions:\n- bibcode: 2004math......3022B\n---\n", encoding="utf-8")
+    assert bool(pr.missing_owners()[0]) is falta
