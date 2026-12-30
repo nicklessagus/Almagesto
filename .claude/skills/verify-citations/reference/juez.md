@@ -84,6 +84,15 @@ Por cada fuente, el subagente:
     ⚠ **El autor sí cambia el veredicto:** si la afirmación nombra a esta fuente («X et al.») y X no
     es el primer autor de este PDF, la atribución es falsa → `no-soportada`, con el autor real en la
     `nota`. Mirá la primera página; no lo des por bueno porque el contenido coincide.
+  - `segunda_mano` (**sólo con `soportada`; si no, `—`**. Eje aparte, #710): ¿de quién es el dato que
+    la afirmación toma de tu fuente? `propio` si la fuente lo mide, calcula o sostiene ella; si lo
+    **atribuye a otro trabajo** («de X», «X encontró», la referencia de una columna o de la nota al
+    pie de la tabla), el dueño —autor y año, como los da la fuente— y qué es suyo: `van Leeuwen
+    (2007): paralaje`. Si la afirmación junta datos propios y ajenos, va **sólo lo ajeno**; varios
+    dueños, separados con `;`. **Es `propio`** lo que tu fuente obtiene con datos, método o relación
+    de X, y la comparación que hace contra X; es de X el hallazgo de X que la afirmación enuncia.
+    Alcanza una procedencia general («los movimientos propios salen de X»). Si no dice de dónde lo saca, `propio` y aclaralo en la
+    `nota`. **No cambia el veredicto**, y va aunque la afirmación ya nombre al dueño.
   - `completitud` (**sólo cuando el par sale de una transcripción** de tabla o lista de la fuente):
     ¿la tabla/lista del paper tiene **más filas/ítems** que los que la nota transcribe? Si sí,
     **listarlos** (con su página). Es un **hallazgo aparte**, no un grado de soporte: no cambia el

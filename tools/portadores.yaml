@@ -718,10 +718,10 @@ portadores:
           Empareja por COBERTURA DEL EXTRACTO, no por dirección, y su guarda ya es más fuerte que
           esta regla: nunca cruza `bibcode` (#257). No escribe el hermano: propone.
       - modulo: scripts/lint.py
-        estado: fuera-de-alcance
+        estado: usa
         motivo: >-
-          Lee la tabla y cuenta; no direcciona ninguna fila para reescribirla. Su unidad ya es la
-          fila que tiene delante.
+          `check_second_hand_lifted` (#710) busca por `row_key` la fila de cada par del cuerpo. El
+          resto lee la tabla y cuenta: su unidad ya es la fila que tiene delante.
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-

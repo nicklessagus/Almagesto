@@ -149,6 +149,12 @@ def locator_cell(par: dict) -> str:
     return f"{loc}: {real}" if real and loc != "ok" else loc
 
 
+def second_hand_cell(par: dict) -> str:
+    """The `Segunda mano` cell from the judge's `segunda_mano` (#710), on one line; `""` = not evaluated."""
+    sm = " ".join(str(par.get("segunda_mano") or "").split())
+    return "" if sm in ("—", "-") else sm
+
+
 def condition_cell(par: dict, bibcode: str = "") -> str:
     """`acota: …` / `contextualiza: …` from `cond_tipo` + `condicion` (#221); `—` when none.
 
@@ -334,7 +340,8 @@ def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
                                source_kind=previa.source_kind, evidence=previa.evidence,
                                # #596: the judge's locator verdict was about the OLD text; on a
                                # changed block it is not evaluated (empty), not carried
-                               locator=previa.locator if p.anchor == previa.anchor else ""))
+                               locator=previa.locator if p.anchor == previa.anchor else "",
+                               second_hand=previa.second_hand if p.anchor == previa.anchor else ""))
             continue
         n += 1
         if judged is not None:
@@ -370,7 +377,8 @@ def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
         rows.append(lb.Row(n=str(n), claim=lb.truncate_claim(lb.normalize_ws(p.block.text)),
                            bibcode=p.bibcode, verdict=celda, anchor=p.anchor, source_hash=h or "—",
                            condition=cond, source_kind=kind,
-                           evidence=evidencia, locator=locator_cell(par)))
+                           evidence=evidencia, locator=locator_cell(par),
+                           second_hand=second_hand_cell(par)))
     return rows
 
 

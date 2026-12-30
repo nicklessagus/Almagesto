@@ -3534,6 +3534,11 @@
   {
    "number": 709,
    "title": "Dato de otro trabajo: que se lea de quién es y que hay que abrir el original",
+   "state": "CLOSED"
+  },
+  {
+   "number": 710,
+   "title": "El juez de verify-citations anota cuándo el dato que confirma es de otro trabajo",
    "state": "OPEN"
   }
  ]

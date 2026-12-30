@@ -1,7 +1,7 @@
 ---
 name: verify-citations
 description: Usar para verificar, afirmación por afirmación, que las citas [[bibcode]] de una nota de la wiki (query, hipótesis, ficha, concepto) realmente están respaldadas por el texto completo de la fuente. Se corre como paso de cierre al armar/editar una query o hipótesis, o cuando el usuario pide "rechequeá las citas / ¿esto lo dice el paper?". Implementa el chequeo claim↔evidencia (pipeline tipo CiteAudit) sobre el corpus cerrado de la bóveda. Veredictos: soportada / no-soportada (la fuente calla) / contradice (la fuente afirma lo contrario → candidata a disputa, no sólo cita rota), en un EJE SEPARADO de la `condición` bajo la que la fuente lo afirma; en transcripciones de tablas/listas chequea además la completitud (lo que la nota omite).
-version: 1.11.0
+version: 1.12.0
 ---
 
 # Verify-citations — chequeo claim↔evidencia contra el fulltext
@@ -180,12 +180,13 @@ orquestación de este archivo. Leelas también antes de resolver (paso 4).
       "completitud": "<filas/ítems de la tabla o lista de la fuente que la nota omite — o \"\">",
       "localizador": "ok | vecina | otro_lugar | sin_localizador — sólo con `soportada`; si no, \"—\"",
       "localizador_real": "<con vecina u otro_lugar: dónde está cada hecho («rango: Tabla 2, p. 1814») — o \"\">",
+      "segunda_mano": "propio | <sólo lo ajeno, dueño y qué: «van Leeuwen (2007): paralaje»; varios, con `;`> — sólo con `soportada`; si no, \"—\"",
       "nota": "<una línea de por qué; en `no-soportada`, qué dice el paper en cambio>"
     }
   ]
 }
 ```
-**Estas 9 claves por par y ninguna otra.** Una clave de más rebota el archivo entero en la barrera, con la lectura del PDF ya pagada. Lo que no entre en ellas va en `nota` (#365).
+**Estas 10 claves por par y ninguna otra.** Una clave de más rebota el archivo entero en la barrera, con la lectura del PDF ya pagada. Lo que no entre en ellas va en `nota` (#365).
 
 Un objeto por par, en `pares`, identificado por su **`ancla`** (la de la fila del bloque). `condicion`,
 `cond_tipo`, `completitud` y `nota` van vacías cuando no aplican; ninguna otra clave entra.
@@ -573,21 +574,18 @@ python scripts/write_verif_sidecar.py --restamp-section                  # sin n
 
 ## Verificación de citas
 
-| # | Afirmación (extracto) | Fuente | Veredicto | Evidencia | Ancla | Hash fuente | Condición | Localizador |
-|---|---|---|---|---|---|---|---|---|
-| 1 | YZ CMi κ ≈ −2.6 | [[2018A&A...609A..12Z]] | soportada | "gradient of −2.6 Np−1 (±21%)" (L966) | 3f9c1e2ab4 | txt:7b40d8aa11 | — | ok |
-| 2 | activas −2.4/−2.6 | [[2025A&A...696A..27J]] | no-soportada→corregida | el paper da −2.65 a −3.70; el −2.6 es de Zechmeister | c17e0a9b22 | txt:55aa10ffe3 | — |  |
-| 3 | señal g confirmada | [[2016A&A...585A.134D]] | contradice→disputa | "is an artifact of... rotation" (L2101) → tagueada en disputes[] | 90bb4c1de7 | txt:0ab77e2c41 | — |  |
-| 4 | P_rot = 36,5 d | [[2017MNRAS.468.4772S]] | soportada | "36.5 ± 2.3" (L320) | 5c1de790bb | txt:41c0ab772e | contextualiza: promedio pesado de 4 proxies; el K de 0,50 m/s es de la señal a 35,0 d, no a 36,5 | ok |
+| # | Afirmación (extracto) | Fuente | Veredicto | Evidencia | Ancla | Hash fuente | Condición | Localizador | Segunda mano |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | YZ CMi κ ≈ −2.6 | [[2018A&A...609A..12Z]] | soportada | "gradient of −2.6 Np−1 (±21%)" (L966) | 3f9c1e2ab4 | txt:7b40d8aa11 | — | ok | propio |
+| 2 | activas −2.4/−2.6 | [[2025A&A...696A..27J]] | no-soportada→corregida | el paper da −2.65 a −3.70; el −2.6 es de Zechmeister | c17e0a9b22 | txt:55aa10ffe3 | — | — | — |
+| 3 | señal g confirmada | [[2016A&A...585A.134D]] | contradice→disputa | "is an artifact of... rotation" (L2101) → tagueada en disputes[] | 90bb4c1de7 | txt:0ab77e2c41 | — | — | — |
+| 4 | P_rot = 36,5 d | [[2017MNRAS.468.4772S]] | soportada | "36.5 ± 2.3" (L320) | 5c1de790bb | txt:41c0ab772e | contextualiza: promedio pesado de 4 proxies; el K de 0,50 m/s es de la señal a 35,0 d, no a 36,5 | ok | propio |
 ```
 Convertir fechas relativas a absolutas. Notación `$...$` en archivos `vault/wiki/` (texto plano en chat).
 
 **Sólo `Afirmación (extracto)` se trunca — `Evidencia` y `Condición` van enteras (#226).** Lo
 dice el encabezado de la primera: es un extracto por definición, y su ancla vive en la nota, no en
-la celda. Las otras dos son el **output del fan-out**, y cortarlas lo tira sin recuperación: medido
-sobre las 99 filas de una nota real, **81 `Evidencia` y 79 `Condición`** cortadas con `…` a
-exactamente 191 caracteres — una fila termina en *«omite dos condiciones más del montaje: (a) la
-calibración sintética…»* y **nunca llega a (b)**. Y truncar **apaga otro chequeo**: el localizador
+la celda. Las otras dos son el **output del fan-out**, y cortarlas lo tira sin recuperación. Y truncar **apaga otro chequeo**: el localizador
 va al final de la cita, así que se lo lleva el corte y **62 de 90** filas quedaron sin él, con el
 cruce de #122 devolviendo 0 sobre el 69 % de la nota. `python scripts/lint.py` hoy reporta las dos
 cosas (celda cortada; #122 no evaluable en esa fila).

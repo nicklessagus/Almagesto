@@ -1634,12 +1634,33 @@ def test_594_la_columna_localizador_va_y_vuelve_y_la_tabla_vieja_se_lee_como_no_
     tabla = lb.render_verif_table([fila])
     leida, = lb.parse_verif_table(f"{lb.VERIFY_HEADER}\n\n{tabla}\n")
     assert leida.locator == fila.locator
-    vieja = "\n".join(ln.rsplit("|", 2)[0] + "|" for ln in tabla.split("\n"))   # sin la última columna
+    vieja = "\n".join(ln.rsplit("|", 3)[0] + "|" for ln in tabla.split("\n"))   # sin las dos últimas
     assert "Localizador" not in vieja
     assert lb.parse_verif_table(f"{lb.VERIFY_HEADER}\n\n{vieja}\n")[0].locator == ""
     assert ws.locator_cell({"localizador": "ok", "localizador_real": "x"}) == "ok"
     assert ws.locator_cell({"localizador": "vecina", "localizador_real": "p.  5"}) == "vecina: p. 5"
     assert ws.locator_cell({"localizador": "—"}) == ws.locator_cell({}) == ""
+
+
+def test_710_el_dueño_que_leyo_el_juez_llega_al_hermano_y_no_se_arrastra_a_un_bloque_cambiado(toy_vault):
+    """#710 — `segunda_mano` del JSON a la columna y de vuelta; la tabla sin la columna se lee «no
+    evaluado» (vacía), nunca `propio`; y el bloque que cambió no hereda lo juzgado sobre el viejo."""
+    nota = _escena(toy_vault)
+    ws.write(nota, _fanout(toy_vault, nota, {}, segunda_mano="van  Leeuwen (2007)"), fecha="2026-03-01")
+    assert {r.second_hand for r in lb.verif_rows(nota)} == {"van Leeuwen (2007)"}
+    import lint                                         # de punta a punta: el hermano llega al reporte
+    assert any("van Leeuwen (2007)" in m for _s, m in lint.collect().por_clave("segunda_mano").items)
+    lado = cfg.verif_sidecar(nota).read_text(encoding="utf-8")
+    vieja = "\n".join(ln.rsplit("|", 2)[0] + "|" if ln.startswith("|") else ln for ln in lado.split("\n"))
+    assert "Segunda mano" not in vieja and {r.second_hand for r in lb.parse_verif_table(vieja)} == {""}
+    assert ws.second_hand_cell({"segunda_mano": "—"}) == ws.second_hand_cell({}) == ""
+    nota.write_text(nota.read_text(encoding="utf-8").replace(
+        "La amplitud es 2.5 m/s [[2019Txt]].", "La amplitud medida es 2.5 m/s [[2019Txt]]."),
+        encoding="utf-8")
+    d2 = _fanout(toy_vault, nota, {}, ronda="r2", segunda_mano="propio")
+    _acotar(d2, "2019Txt")
+    ws.write(nota, d2, fecha="2026-03-05")
+    assert {r.bibcode: r.second_hand for r in lb.verif_rows(nota)} == {"2020Pdf": "propio", "2019Txt": ""}
 
 
 def test_596_el_par_re_anclado_no_arrastra_el_localizador_del_texto_viejo(toy_vault):

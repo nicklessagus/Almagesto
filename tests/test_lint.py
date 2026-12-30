@@ -10324,6 +10324,39 @@ def test_709_headerless_pide_el_aviso_de_dato_ajeno_tambien_en_queries(toy_vault
                                      f"{lint.GENERATOR_LINE}1._\n", False) == [], f
 
 
+def test_710_el_dueño_que_leyo_el_juez_pide_que_el_bloque_lo_nombre():
+    """#710 — sin marca de la extracción ni literal compartido: alcanza con que el juez haya leído el
+    dueño en la fuente. Se cierra nombrándolo, diciendo «segunda mano» o con la firma; `propio`, la
+    celda vacía y el par que no está `soportada` no son hallazgo."""
+    nota, bib = str(cfg.STARS / "gj_1.md"), "2013Bon"
+    fms = {bib: {"first_author": "Bonfils, X."}, "2007Lee": {"first_author": "van Leeuwen, F."}}
+
+    def corre(prosa, duenio="van Leeuwen (2007)", verd="soportada", firma=None):
+        texto = f"# GJ 1\n\n{prosa}\n"
+        filas = [lb.Row("1", "c", p.bibcode, verd, p.anchor, "x", second_hand=duenio)
+                 for p in lb.pairs_of(texto) if p.bibcode == bib]
+        assert filas
+        return lint.check_second_hand_lifted({nota: texto}, {}, fms, {"gj_1": firma or {}}, {Path(nota): filas})
+
+    pelada = f"El movimiento propio es alto [[{bib}]]."
+    hall, pares, _r, _h = corre(pelada)
+    assert pares == 1 and len(hall) == 1 and "van Leeuwen (2007)" in hall[0][1]
+    for prosa in (f"Según van Leeuwen, el movimiento propio es alto [[{bib}]].",
+                  f"El movimiento propio es alto [[{bib}]], de [[2007Lee]].",
+                  f"El movimiento propio es alto (segunda mano) [[{bib}]]."):
+        assert corre(prosa)[0] == [], prosa
+    # sólo cuenta el dueño, no el «qué» («FAP» está en el bloque y no nombra a nadie); de varios, el que falta
+    assert corre(f"El FAP es alto [[{bib}]].", "Zechmeister et al. (2009): FAP")[0]
+    hall = corre(f"Según van Leeuwen [[{bib}]].", "van Leeuwen (2007): paralaje; Turon (1993): pm")[0]
+    assert "(Turon (1993))" in hall[0][1] and "Leeuwen" not in hall[0][1]
+    assert corre(pelada, "propio")[0] == corre(pelada, "")[0] == corre(pelada, verd="no-soportada")[0] == []
+    firma = {"segunda_mano_revisada": [{"ref": bib, "que": "van Leeuwen (2007)",
+                                        "motivo": "el juez leyó mal: la tabla es de Bonfils"}]}
+    hall, _p, rev, huer = corre(pelada, firma=firma)
+    assert hall == huer == [] and len(rev) == 1
+    assert len(corre(pelada, "propio", firma=firma)[3]) == 1
+
+
 def test_709_segunda_mano_mira_las_queries(toy_vault):
     """#709 — una query archivada levanta valores ajenos igual que una ficha."""
     sm, fms = {"2020X": [("P_rot", "34.5", "Baliunas 1995")]}, {"2020X": {"bibcode": "2020X"}}

@@ -693,6 +693,10 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   el `[[bibcode]]` linkeado, el nombre propio y la sigla), y lo que el detector no puede decidir se
   **firma** en `segunda_mano_revisada` (abajo). ⚠ El crédito NO acredita por una forma genérica
   («promedio de literatura»): esa clase la cierra la escotilla.
+  **Segundo testigo, el juez (#710):** la columna `Segunda mano` del hermano dice de quién es el dato
+  según el PDF (`propio`, o el dueño). Un par `soportada` con dueño ajeno que el bloque no nombra
+  entra acá, sin pedir literal; se cierra nombrándolo o con la misma firma (`que`: el dueño, como lo
+  imprime el hallazgo). Vacía o `—` = no evaluado: las rondas anteriores a v1.416.0 no la traen.
 - `segunda_mano_revisada` — **Cruce de segunda mano REVISADO y rechazado con motivo** (#433, backlog): la escotilla del NO de
   la categoría de arriba — `segunda_mano_revisada: [{ref, que, motivo}]` en el frontmatter de la
   nota, forma dura como `extra_core` (D-58) e identidad **`(ref, que)`**, no el ancla (que se

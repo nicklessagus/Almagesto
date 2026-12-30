@@ -99,6 +99,9 @@ class Row:
     # #594: is each fact at the locator the claim declares? `LOCATOR_VERDICTS`, optionally followed by
     # `: <where it really is>`. "" or `—` = not evaluated (rows older than the column), never «ok».
     locator: str = ""
+    # #710: whose the value is, as the judge read it in the source: `OWN_VALUE`, or `<owner>: <what>`
+    # (several joined by `;`) for what the source takes from another work. "" or `—` = not evaluated (rows older than the column), never «own».
+    second_hand: str = ""
 
 
 @dataclass(frozen=True)
@@ -1448,6 +1451,7 @@ def parse_verif_table(text: str) -> list[Row] | None:
     i_cond = _idx("condici", default=6)
     i_evid = _idx("evidencia")            # opcional: la plantilla de 7 columnas no la trae
     i_loc = _idx("localizador")           # #594, opcional: las tablas previas no la traen
+    i_sm = _idx("segunda mano")           # #710, ídem
     out: list[Row] = []
     for ln in filas[1:]:
         if _SEP_ROW_RE.match(ln):
@@ -1483,9 +1487,10 @@ def parse_verif_table(text: str) -> list[Row] | None:
         kind, h = split_source_ref(celdas[i_hash])
         evid = celdas[i_evid] if i_evid is not None and i_evid < len(celdas) else ""
         loc = celdas[i_loc] if i_loc is not None and i_loc < len(celdas) else ""
+        sm = celdas[i_sm] if i_sm is not None and i_sm < len(celdas) else ""
         out.append(Row(celdas[i_n], celdas[i_claim], bibs[0], celdas[i_verd],
                        celdas[i_ancla], h, celdas[i_cond], kind, evid,
-                       "" if loc in ("—", "-", "–") else loc))
+                       "" if loc in ("—", "-", "–") else loc, "" if sm in ("—", "-", "–") else sm))
     return out
 
 
@@ -1501,10 +1506,13 @@ def parse_verif_table(text: str) -> list[Row] | None:
 # INV-98, #222). La salida es la de #222: **re-parsear lo escrito y exigir que devuelva lo que se le
 # escribió**; un bloque cuya lectura no reproduce lo que se escribió NO SE PUBLICA.
 
-#: Las nueve columnas de la plantilla vigente (#594 sumó `Localizador`), en orden. La escritura las produce; la lectura
+#: Las diez columnas de la plantilla vigente (#594 sumó `Localizador`; #710, `Segunda mano`), en orden. La escritura las produce; la lectura
 #: (`parse_verif_table`) indexa por NOMBRE, así que el orden de acá no es un contrato para leer.
 VERIF_COLS = ("#", "Afirmación (extracto)", "Fuente", "Veredicto", "Evidencia", "Ancla",
-              "Hash fuente", "Condición", "Localizador")
+              "Hash fuente", "Condición", "Localizador", "Segunda mano")
+
+#: #710 · the judge's answer when the source gives the fact as its own. Any other text is the owner.
+OWN_VALUE = "propio"
 
 #: #594 · the judge's locator axis, a closed vocabulary. Separate from the verdict: a fact at the
 #: wrong page is still supported, so it never moves `VERDICTS`.
@@ -1811,6 +1819,25 @@ def second_hand_lifted(block: str, rows: list, *, atribuido: set | None = None) 
     return out
 
 
+def uncredited_owner(block: str, row, atribuido: set) -> str:
+    """The owners the JUDGE says the source took this fact from and `block` does not name; else `""` (#710).
+
+    The cell is `<owner>: <what>`, several joined by `;`, and only the owner is looked up: the «what»
+    carries words («FAP», «RV») that the block repeats without naming anybody.
+
+    The other door to the question of `second_hand_lifted`: there the extraction marked the value and a
+    shared literal ties it to the block; here the judge read THIS pair, so no literal is needed. Same
+    credit: `atribuido` (first authors of the bibcodes the block links) or a term of the owner that the
+    block repeats. An owner that names nobody («trabajos previos») closes with «segunda mano» in the
+    prose or with the signature. Only a `soportada` pair in force has an owner to credit."""
+    if current_verdict(row.verdict) != "soportada":
+        return ""
+    nombra = atribuido | cited_names(block) | attribution_terms(block)
+    owners = [o.split(":")[0].strip() for o in str(getattr(row, "second_hand", "") or "").split(";")]
+    return "; ".join(o for o in owners if o and not o.casefold().startswith(OWN_VALUE)
+                     and not attribution_terms(o) & nombra)
+
+
 def render_verif_row(row) -> str:
     r"""The canonical markdown line for one `Row`, with **every cell escaped** (#240/#284).
 
@@ -1819,7 +1846,7 @@ def render_verif_row(row) -> str:
     inside `$…$` a bar is `\vert`, outside it is `\|`."""
     celdas = (str(row.n), truncate_claim(row.claim), f"[[{row.bibcode}]]" if row.bibcode else "",
               row.verdict, row.evidence, row.anchor, _hash_cell(row), row.condition or "—",
-              getattr(row, "locator", "") or "—")
+              getattr(row, "locator", "") or "—", getattr(row, "second_hand", "") or "—")
     for c in celdas:
         # #274a — la salida estructurada del fan-out serializada con `repr()` en vez de convertida a
         # prosa: al lector le llegan los corchetes, los `', '` y los apóstrofos escapados. El daño
@@ -2064,8 +2091,9 @@ VERIF_FANOUT_SCHEMA = {
     # Opcionales porque dependen del par: `condicion`/`cond_tipo` sólo si la fuente condiciona
     # (#221), `completitud` sólo si el par sale de una transcripción (#198), `localizador` /
     # `localizador_real` sólo con `soportada` (#594; v1.408.0 los pidió en juez.md sin sumarlos
-    # acá y la barrera rebotaba al juez que obedecía).
-    "par_opt": ("condicion", "cond_tipo", "completitud", "localizador", "localizador_real", "nota"),
+    # acá y la barrera rebotaba al juez que obedecía); `segunda_mano`, ídem (#710).
+    "par_opt": ("condicion", "cond_tipo", "completitud", "localizador", "localizador_real",
+                "segunda_mano", "nota"),
 }
 
 #: Los veredictos que el FAN-OUT puede emitir, derivados de `VERDICTS`.
@@ -2100,6 +2128,7 @@ _FANOUT_PLACEHOLDERS = {
     "completitud": "<filas/ítems de la tabla o lista de la fuente que la nota omite — o \"\">",
     "localizador": " | ".join(LOCATOR_VERDICTS) + " — sólo con `soportada`; si no, \"—\"",
     "localizador_real": "<con vecina u otro_lugar: dónde está cada hecho («rango: Tabla 2, p. 1814») — o \"\">",
+    "segunda_mano": OWN_VALUE + " | <sólo lo ajeno, dueño y qué: «van Leeuwen (2007): paralaje»; varios, con `;`> — sólo con `soportada`; si no, \"—\"",
     "nota": "<una línea de por qué; en `no-soportada`, qué dice el paper en cambio>",
 }
 

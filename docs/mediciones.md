@@ -5802,3 +5802,15 @@ motivó (`barnard` L540: el valor va después del bibcode).
 **Corrección (v1.415.118):** las 7 frases entre «» del aviso entraban al conteo de citas cortas de
 `contrast --validar` en las 41 notas que no son de paper. En un clon de la Tesis (`a8f351e5`), 1319 → **1032**
 cortas y 342 → **55** no evaluables; el resto del reporte y el lint quedan iguales.
+
+## #710 — el juez anota de quién es el dato (v1.416.0)
+
+**Sin rondas nuevas**, clon de la Tesis en `c4ce264b`: el lint sólo cambia por el crédito del apellido
+compuesto, `segunda_mano_revisada` 186 → **181** y `segunda_mano_huerfana` 0 → **4**.
+
+**Con juez**, en el mismo clon: Bonfils 2013 sobre `barnard`, dos jueces independientes, uno con 25
+pares y otro con 14 de ellos y la regla final. Los dos atribuyen a van Leeuwen (2007) los mismos **4** pares
+(paralaje y movimiento propio). Discrepan en 3 de los 14 (las 226 medidas de Zechmeister como término de
+comparación), que la regla final resuelve como `propio`. Con la ronda del primero, el lint nombra L545 y
+L706, que toman el movimiento propio y no nombran a van Leeuwen. Es una fuente y una ficha: no mide la
+tasa de acierto del juez.

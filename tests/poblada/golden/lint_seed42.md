@@ -596,16 +596,16 @@
 > sobre 3 ground-truth de `raw/ground_truth/`
 
 ## 🔁 Valor de SEGUNDA MANO levantado sin la marca: la atribución se pierde en la síntesis (#103/#279, backlog) (0)
-> sobre 0 pares (bloque citante, bibcode) que citan una fuente con valores de segunda mano
+> sobre 0 pares (bloque citante, bibcode) que citan una fuente con valores de segunda mano, o cuyo dueño leyó el juez (#710)
 
 ## Cruce de segunda mano REVISADO y rechazado con motivo (#433: visible, no es deuda) (0)
-> sobre 0 pares (bloque citante, bibcode) que citan una fuente con valores de segunda mano
+> sobre 0 pares (bloque citante, bibcode) que citan una fuente con valores de segunda mano, o cuyo dueño leyó el juez (#710)
 
 ## Extracción con los localizadores del documento ANTERIOR: el PDF se reemplazó y la paginación cambió (#436, backlog) (0)
 > sobre 0 extracciones de `raw/extraccion/` (#311)
 
 ## `segunda_mano_revisada` que no corresponde a ningún hallazgo: la escotilla no exime nada (#433/#256, backlog) (0)
-> sobre 0 pares (bloque citante, bibcode) que citan una fuente con valores de segunda mano
+> sobre 0 pares (bloque citante, bibcode) que citan una fuente con valores de segunda mano, o cuyo dueño leyó el juez (#710)
 
 ## Hit de fuga/bloque/costura REVISADO y firmado con motivo (#502: visible, no es deuda) (0)
 > sobre 89 notas de `vault/wiki/`

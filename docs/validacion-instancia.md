@@ -20,11 +20,17 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #709 — el aviso no suma citas cortas (v1.415.118)
+## #710 — el juez anota de quién es el dato (v1.416.0)
 
-**Acción en la bóveda:** ninguna.
+**Acción en la bóveda:** sacar las 4 firmas `segunda_mano_revisada` que el lint nombra huérfanas
+(`gj_163`, `gj_581` ×2, `hd_40307`): enlazar el paper de un autor de apellido compuesto («Suárez
+Mascareño», «van Leeuwen») ahora acredita, y ya no hacen falta. No se rehace ninguna ronda: la
+columna `Segunda mano` se llena en las verificaciones nuevas.
 
-**Cómo validar:** `python scripts/contrast.py --validar` con las notas ya estampadas: 1032 citas
-cortas y 55 no evaluables (con v1.415.117, 1319 y 342); las glosas, las marcas y el rc no cambian.
+**Cómo validar:** (1) al mergear, `segunda_mano_revisada` baja de 186 a 181 y `segunda_mano_huerfana`
+sube de 0 a 4; ninguna otra categoría cambia y los hermanos viejos se leen igual; (2) en la próxima ronda (`verify_fanout.py`), el hermano trae la columna con `propio` o el
+dueño, y los veredictos no dependen de ella; (3) un par con dueño ajeno que el bloque no nombra sale
+en `segunda_mano`, y deja de salir al nombrarlo o firmarlo.
 
-**Devolver si:** el conteo no vuelve al de antes del estampado o cambia otra línea del reporte.
+**Devolver si:** un hermano viejo deja de leerse, el juez marca como ajeno un resultado propio sobre
+datos o método de otro, o el hallazgo no se puede cerrar.

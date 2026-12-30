@@ -1259,8 +1259,12 @@ def evidence_hash_lookup(pdf_on_disk: dict, ft_hash: dict):
 
 
 def check_second_hand_lifted(anchor_bodies: dict, segunda_mano: dict,
-                             paper_fms: dict, note_fms: dict) -> tuple:
+                             paper_fms: dict, note_fms: dict, rows: dict | None = None) -> tuple:
     """`(hallazgos, pares, revisados, huerfanas)` — prose that lifts a SECOND-HAND value silently.
+
+    Two witnesses: the extraction's mark crossed by value (#350), and —`rows`, the verification rows
+    by note path— the owner the JUDGE read in the source for that very pair (#710,
+    `lb.uncredited_owner`). Both close the same way: name the owner, or sign it.
 
     Fourth block out of `lint.collect` (#396). Read-only inputs and a counter that comes
     back as a return value instead of a one-element list mutated in place: the population of
@@ -1307,18 +1311,22 @@ def check_second_hand_lifted(anchor_bodies: dict, segunda_mano: dict,
             _revisadas = []
             huerfanas.append((_stem, str(_e).replace("\n", " ")))
         _usadas: set = set()
+        _juez = {lb.row_key(r): r for r in (rows or {}).get(Path(f)) or [] if r.second_hand}
         for _par in lb.pairs_of(texto_n):
-            _filas = segunda_mano.get(_par.bibcode)
-            if not _filas or "segunda mano" in _par.block.text.lower():
+            _filas = segunda_mano.get(_par.bibcode) or []
+            _fila_j = _juez.get((_par.anchor, _par.bibcode))
+            if not (_filas or _fila_j) or "segunda mano" in _par.block.text.lower():
                 continue
             n_pares += 1
             # Los `[[bibcode]]` que el bloque cita también ATRIBUYEN: la prosa que dice «reclamadas
             # por [[2013A&A...549A..48T]]» nombra a Tuomi sin escribir el apellido, y el aviso ahí
             # no es accionable. El primer autor sale del frontmatter del paper, que el barrido ya
             # leyó.
-            _atribuido = {cfg.author_surname(a).casefold()   # #690: one surname extraction (#612)
-                          for b in lb._bibcodes(_par.block.text)
-                          if (a := str((paper_fms.get(b) or {}).get("first_author") or "").strip())}
+            # #690: one surname extraction (#612); #710: plus its terms, or «van Leeuwen» never matches
+            # the `leeuwen` that `attribution_terms` reads in the owner.
+            _apellidos = [cfg.author_surname(a) for b in lb._bibcodes(_par.block.text)
+                          if (a := str((paper_fms.get(b) or {}).get("first_author") or "").strip())]
+            _atribuido = {t for s in _apellidos for t in {s.casefold()} | lb.attribution_terms(s)}
             for _q, _v, _de, _ev in lb.second_hand_lifted(_par.block.text, _filas,
                                                           atribuido=_atribuido):
                 # #433 — la revisión firmada se lista aparte, con su motivo. La identidad es
@@ -1341,6 +1349,19 @@ def check_second_hand_lifted(anchor_bodies: dict, segunda_mano: dict,
                      f"ese valor de nadie— firmalo: `segunda_mano_revisada: [{{ref: "
                      f"{_par.bibcode}, que: {cfg.yaml_scalar(lb.truncate_claim(_q, 80), flow=True)}, "
                      f"motivo: <por qué no es deuda>}}]` (#433, #571)"))
+            # #710 — el mismo par, visto por el juez: se firma con el dueño como `que`.
+            if _fila_j and (_x := lb.uncredited_owner(_par.block.text, _fila_j, _atribuido)):
+                if (_motivo := cfg.reviewed_second_hand(_revisadas, _par.bibcode, _x)) is not None:
+                    _usadas.add((_par.bibcode, _x))
+                    revisados.append((_stem, f"L{_par.block.first_line}: [[{_par.bibcode}]] «{_x}» — "
+                                             f"revisado y rechazado: {_motivo}"))
+                else:
+                    hallazgos.append(
+                        (_stem, f"L{_par.block.first_line}: el juez leyó que [[{_par.bibcode}]] toma este "
+                                f"dato de otro trabajo ({_x}) y la línea no lo nombra → nombralo "
+                                f"(«según {_x}»). Si el dato es de [[{_par.bibcode}]], firmalo: "
+                                f"`segunda_mano_revisada: [{{ref: {_par.bibcode}, que: "
+                                f"{cfg.yaml_scalar(_x, flow=True)}, motivo: <por qué no es deuda>}}]` (#710)"))
         for _d in _revisadas:
             if not any(cfg.reviewed_second_hand([_d], _ref, _que) for _ref, _que in _usadas):
                 huerfanas.append(
@@ -7281,7 +7302,7 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
         "extracciones": (dep_poblacion, "extracciones de `raw/extraccion/` (#311)"),
         "pares_segunda_mano": (n_pares_sm,
                                "pares (bloque citante, bibcode) que citan una fuente con valores "
-                               "de segunda mano"),
+                               "de segunda mano, o cuyo dueño leyó el juez (#710)"),
         "temas": (0 if cfg.themes_error() else len(cfg.load_themes() or {}), "temas de `themes.yaml`"),
         "estrellas": (len(stars_slugs), "estrellas de `stars.yaml`"),
         # Los chequeos de config miran UN archivo cada uno (el objetivo, el `.obsidian/` de la
@@ -7425,7 +7446,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
     found["extraccion_despaginada"], _dep_poblacion = check_depaginated_extractions()
     # #279/#350 · la prosa que levanta un valor de SEGUNDA MANO sin decirlo.
     _sm_hallazgos, _n_pares_sm, _sm_revisados, _sm_huerfanas = check_second_hand_lifted(
-        anchor_bodies, sweep.segunda_mano, paper_fms, todos_fm)
+        anchor_bodies, sweep.segunda_mano, paper_fms, todos_fm, _filas)
     found["segunda_mano"] += _sm_hallazgos
     found["segunda_mano_revisada"] += _sm_revisados
     found["segunda_mano_huerfana"] += _sm_huerfanas
