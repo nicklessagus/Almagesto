@@ -1683,6 +1683,19 @@ def test_586_la_cita_corta_de_una_nota_de_PAPER_no_entra(toy_vault):
     assert r["cortas"] == [] and r["cortas_n"] == 0
 
 
+def test_709_el_aviso_estampado_no_suma_citas_cortas(toy_vault):
+    """#709 — las siete frases entre «» del aviso de cabecera no citan ninguna fuente: sumaban 7
+    cortas no evaluables por nota. La cita corta de la prosa se sigue contando."""
+    bib = "2012A&A...541A...9G"
+    nota = cfg.STARS / "barnard.md"
+    nota.parent.mkdir(parents=True, exist_ok=True)
+    nota.write_text(f"---\ntags: [star]\n---\n# Barnard\n\n{cfg.AVISO_DATO_AJENO}\n>\n"
+                    f"{cfg.GENERATOR_LINE}1.0_\n\nEs «the most inactive star» [[{bib}]].\n",
+                    encoding="utf-8")
+    r = ct.validar(nota, mostrar=False)
+    assert (r["cortas_n"], r["cortas_no_eval"]) == (1, 1), r
+
+
 def test_587_la_firma_de_una_cita_CORTA_calla_en_los_DOS_portadores_y_no_es_huerfana(toy_vault):
     """#587 — el carril corto de #586 vivía sólo en `contrast`: la `cita_revisada` que su marca pide
     callaba ahí y el lint la nombraba huérfana (34 de 34 en la instancia). Ahora los dos portadores

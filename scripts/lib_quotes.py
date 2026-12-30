@@ -171,11 +171,14 @@ def short_quote_verdicts(stem: str, own: str, text: str, bibs) -> list:
     the lane in `contrast` alone, the `cita_revisada` that silenced a mark there came back as an
     orphan signature in the lint (measured: 34 of 34). Only an ENTITY note enters —a paper note
     (`own`) carries what the machine copied from the extraction, and the `log` does not affirm
-    quotes (#391)—; the owner is `lib_blocks.quote_owner` (#316), and the witness is the `.txt`."""
+    quotes (#391)—; the owner is `lib_blocks.quote_owner` (#316), and the witness is the `.txt`.
+    The stamped notice of #709 is cut out first: its «…» name wordings, they quote no source."""
     if own or stem == "log":
         return []
     import lib_blocks as lb   # at call time: `lib_blocks` imports `lib_config`, which imports this
     out = []
+    # a `Block`'s text is its lines without `>`, joined by a space (`lib_blocks.split_blocks`)
+    text = text.replace(" ".join(ln.lstrip("> ") for ln in cfg.AVISO_DATO_AJENO.splitlines()), "")
     for cita in short_quotes_in(text):
         duenio = lb.quote_owner(text, cita, bibs)
         candidatos = [duenio] if duenio else list(bibs)

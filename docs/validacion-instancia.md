@@ -20,16 +20,11 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #709 — el dato que un paper toma de otro (v1.415.117)
+## #709 — el aviso no suma citas cortas (v1.415.118)
 
-**Acción en la bóveda:** `python scripts/make_notes.py --restamp-headers` (agrega el aviso «Dato de
-otro trabajo» a fichas, conceptos, queries y notas de paper; las queries reciben además la línea del
-generador). Después, atribuir o firmar el hallazgo nuevo de `segunda_mano` en `queries/`.
+**Acción en la bóveda:** ninguna.
 
-**Cómo validar:** en una copia, antes y después del re-estampado: (1) los pares `(bibcode, ancla)` y
-los «sin verificar» / «vencidos» del lint no cambian; (2) `headerless` pasa de todas las notas a 0;
-(3) una segunda corrida estampa 0; (4) el diff sólo agrega líneas de blockquote en la cabecera;
-(5) `segunda_mano` sólo suma lo que venga de `queries/`.
+**Cómo validar:** `python scripts/contrast.py --validar` con las notas ya estampadas: 1032 citas
+cortas y 55 no evaluables (con v1.415.117, 1319 y 342); las glosas, las marcas y el rc no cambian.
 
-**Devolver si:** vence un ancla, cambia la fecha de síntesis de alguna nota, el aviso cae fuera de la
-cabecera, o se duplica.
+**Devolver si:** el conteo no vuelve al de antes del estampado o cambia otra línea del reporte.

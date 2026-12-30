@@ -5798,3 +5798,7 @@ acreditar el apellido del dueño dispara 296 pares en 272 bloques, y en una mues
 ya nombraba al dueño y al menos 2 cruzaban con otro dato de la celda. Acreditar por tramo de cita
 (hasta el paréntesis que sigue al `[[bibcode]]`) da 13 pares, varios falsos, y no ve el caso que lo
 motivó (`barnard` L540: el valor va después del bibcode).
+
+**Corrección (v1.415.118):** las 7 frases entre «» del aviso entraban al conteo de citas cortas de
+`contrast --validar` en las 41 notas que no son de paper. En un clon de la Tesis (`a8f351e5`), 1319 → **1032**
+cortas y 342 → **55** no evaluables; el resto del reporte y el lint quedan iguales.
