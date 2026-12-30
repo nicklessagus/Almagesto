@@ -76,3 +76,11 @@ poblada y citada.
 
 **Regla #0:** nada del benchmark entra a `vault/` — pares sembrados y reportes viven en
 `build/`/`outputs/` (scratch gitignored). Las citas falsas no son bibliografía.
+
+## Cotejo humano por muestreo (a pedido, #704)
+Todas las mediciones del error del juez las hicieron agentes. Para una con ojos humanos:
+`python scripts/bench_verify.py sample [--n N] [--semilla S]` sortea pares `soportada` vigentes de toda
+la bóveda y deja `outputs/verify-sample-<fecha>.md`, con la afirmación, el PDF, la evidencia del juez y
+una casilla por par. **Las casillas las llena la persona, no vos**: tu parte es correr el sorteo y,
+cuando lo devuelva, reportar cuántos se sostienen sobre cuántos, con fecha y semilla. Lo que no se
+sostiene se corrige en su nota por el flujo normal.

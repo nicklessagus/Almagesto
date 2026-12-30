@@ -313,7 +313,7 @@ def _second_hand_owners(slug: str | None = None):
     indice: dict = {}
     for stem, fm in fms.items():
         if fm.get("first_author"):
-            for y in [fm.get("year")] + [str(v)[:4] for v in cfg.as_list(fm.get("versions"))]:
+            for y in [fm.get("year")] + [v[:4] for v in sorted(cfg.version_bibcodes(fm))]:
                 indice.setdefault(_owner_key(cfg.author_surname(fm["first_author"]), y), set()).add(stem)
     for f in notas:
         fm = fms[f.stem]

@@ -3554,12 +3554,12 @@
   {
    "number": 713,
    "title": "harvest_views vuelve a traer el texto de papers excluidos del sujeto con --drop-core",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 714,
    "title": "Un paper ya leído para el sujeto vuelve como candidato pendiente al re-correr la búsqueda",
-   "state": "OPEN"
+   "state": "CLOSED"
   }
  ]
 }

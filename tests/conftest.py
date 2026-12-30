@@ -302,7 +302,7 @@ def seed_outside_registry() -> dict:
         "2021B": {**base, "vistas": vista("drs")},                         # search
         "2019Loc": {**base, "vistas": vista("drs")},                       # sources
         "2018D": {**base, "vistas": vista("drs")},                         # decision
-        "2022P": {**base, "versions": ["2021B"], "vistas": vista("drs")},  # preprint alias
+        "2022P": {**base, "versions": [{"bibcode": "2021B"}], "vistas": vista("drs")},  # preprint alias
         "2023C": {**base, "vistas": vista("drs")},                         # retro-link: THE case
         "2024E": {**base, "vistas": vista("drs", fecha=None)},             # claimed, not read
         "2025F": {**base, "vistas": vista("otro")},                        # read for another one

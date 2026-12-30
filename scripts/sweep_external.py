@@ -170,8 +170,7 @@ def discover_versions(solo: set | None = None, meta: dict | None = None) -> tupl
         # `cubrió: versiones` sobre 3 de 138 notas se lee como «se miraron las versiones de la
         # bóveda». Es INV-40 aplicado a la pasada de red, el único carril que no lo hacía.
         miradas += 1
-        ya_alias = {str(v.get("bibcode")) for v in cfg.as_list(fm.get("versions"))
-                    if isinstance(v, dict)}
+        ya_alias = cfg.version_bibcodes(fm)                                              # #707
         try:
             # `fq=None`: sin la lente astro (#68). Acá el universo de búsqueda ya lo fija el
             # arXiv id —se busca UN trabajo concreto, no se descubre nada—, y `database:astronomy`

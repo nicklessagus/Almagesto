@@ -20,20 +20,29 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #713 — la cosecha no trae lo excluido del sujeto (v1.416.3)
+## #707 — los alias de `versions[]` se leen con una sola función (v1.417.0)
 
-**Acción en la bóveda:** ninguna si `git status` no muestra `.txt` recreados de papers excluidos.
+**Acción en la bóveda:** ninguna.
 
-**Cómo validar:** en una copia, `harvest_views.py 61_vir` no crea ningún `.txt` y nombra como excluidos
-`2011ApJ...727..102W` y `2024ApJS..274...35I`; un segundo sujeto sin exclusiones cosecha igual que antes.
+**Cómo validar:** `proposals.py` antes y después: un dueño de segunda mano citado por el año de su
+preprint deja de salir como faltante (medido: 874 → 873); el lint no cambia por esto.
 
-**Devolver si:** se saltea un paper que no está excluido, o cambia la nota de uno que sí.
+**Devolver si:** desaparece una propuesta cuyo dueño no está en la bóveda, o una fila pasa a otro dueño.
 
-## #714 — lo ya leído para el sujeto no vuelve como candidato (v1.416.4)
+## #708 — el lint lee «p. N» y la letra del planeta en código (v1.417.0)
 
-**Acción en la bóveda:** ninguna. La próxima búsqueda de `eps_eri` deja a `2021RNAAS...5..155M` adentro.
+**Acción en la bóveda:** ninguna.
 
-**Cómo validar:** en una copia, `query_ads.py eps_eri` (red) deja ese paper en `records` y no en
-`candidates`; los otros dos de la búsqueda del 2026-12-29 siguen siendo candidatos.
+**Cómo validar:** `lint.py` antes y después: «Campos incompletos» 13 → 9 (`61_vir`; `hd_20794` b y f;
+`kapteyn` c) y ninguna otra categoría cambia; las contradicciones con el ground-truth, iguales.
 
-**Devolver si:** entra solo un paper sin lectura fechada desde ese sujeto, o vuelve uno descartado.
+**Devolver si:** una ficha sin P_rot citado o un planeta que la prosa no discute deja de reportarse.
+
+## #704 — sorteo de citas verificadas para cotejo humano (v1.417.0)
+
+**Acción en la bóveda:** ninguna. El cotejo lo hace el usuario cuando quiera; sin él no hay tasa medida.
+
+**Cómo validar:** `bench_verify.py sample --n 5` deja `outputs/verify-sample-<fecha>.md` con pares de
+filas `soportada` vigentes, el PDF existe, y la misma `--semilla` repite el sorteo.
+
+**Devolver si:** sale un par vencido o no `soportada`, o la afirmación no es la de la nota.

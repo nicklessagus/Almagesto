@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import bench_verify as bv
+import lib_blocks as lb
 import lib_config as cfg
 from conftest import mk_note
 
@@ -456,3 +457,29 @@ def test_697_fulltext_map_resuelve_como_txt_slug(toy_vault):
         (cfg.FULLTEXT / slug).mkdir(parents=True, exist_ok=True)
         (cfg.FULLTEXT / slug / "2020X.txt").write_text("x", encoding="utf-8")
     assert Path(bv.fulltext_map()["2020X"]).parent.name == cfg.txt_slug("2020X") == "ica"
+
+
+def test_704_sample_sortea_soportadas_vigentes_y_repite_con_la_semilla(toy_vault, monkeypatch, capsys):
+    """#704 — sólo entra la fila `soportada` cuyo bloque sigue en la nota; misma semilla, mismo sorteo."""
+    mk_note(toy_vault.CONCEPTS / "methods", "nota-a", {"tags": ["methods"]},
+                   "La pendiente es -2.6 (p. 3) [[2020aaaA...1..1A]].\n\n"
+                   "El período es 34 d (p. 4) [[2020bbbB...1..1B]].\n")
+    nota = cfg.CONCEPTS / "methods" / "nota-a.md"
+    a, b = lb.pairs_of(nota.read_text(encoding="utf-8"))
+    def fila(n, bib, verdict, ancla):
+        return lb.Row(str(n), "x", bib, verdict, ancla, "0123456789", source_kind="pdf",
+                      evidence="«slope -2.6» (p. 3)")
+    filas = [fila(1, a.bibcode, "soportada", a.anchor), fila(2, b.bibcode, "no-soportada", b.anchor),
+             fila(3, a.bibcode, "soportada", "ffffffffff")]
+    cfg.verif_sidecar(nota).write_text(
+        lb.render_verif_sidecar(nota, lb.render_verif_table(filas)), encoding="utf-8")
+    pares, vencidas = bv.sample_pairs()
+    assert [r.n for _, r, _ in pares] == ["1"] and vencidas == 1
+    assert run(monkeypatch, "sample", "--n", "5", "--semilla", "s") == 0
+    out, = (cfg.ROOT / "outputs").glob("verify-sample-*.md")
+    texto = out.read_text(encoding="utf-8")
+    assert "La pendiente es -2.6" in texto and "slope -2.6" in texto and "semilla `s`" in texto
+    assert run(monkeypatch, "sample", "--n", "5", "--semilla", "s") == 0
+    assert out.read_text(encoding="utf-8") == texto
+    with pytest.raises(SystemExit):
+        run(monkeypatch, "sample", "--n", "0")

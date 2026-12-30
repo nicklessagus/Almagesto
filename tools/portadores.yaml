@@ -890,6 +890,9 @@ portadores:
     funcion: lib_config.pdf_slug
     patron: 'PDFS\s*/\s*\w+\s*/'
     consumidores:
+      - modulo: scripts/bench_verify.py
+        estado: usa
+        motivo: "#704 — `sample` imprime la ruta del PDF que la persona abre."
       - modulo: scripts/fetch_web.py
         estado: usa
         motivo: "#697 — la carátula de repositorio decide si el comando impreso lleva `--slug` preguntando por ésta si hay PDF bajo algún slug."
@@ -1410,6 +1413,9 @@ portadores:
     funcion: lib_blocks.current_verdict
     patron: 'resueltos\(|verdict_chain\(|verif_counts\(|\.verdict\b'
     consumidores:
+      - modulo: scripts/bench_verify.py
+        estado: fuera-de-alcance
+        motivo: "#704 — `sample` sortea sólo la celda que dice `soportada` a secas: una cadena (`…→corregida`) no es un par que el juez aprobó tal cual."
       - modulo: scripts/lib_blocks.py
         estado: usa
         motivo: "`resueltos`, `verif_counts` y `chained_verdict` (#366) deciden por el eslabón vigente; `_cell_parts` es la única partición de la celda."
@@ -3985,6 +3991,9 @@ portadores:
     funcion: entity._rewrite_subject_layers
     patron: 'cfg\.WIKI\.rglob|note_paths\(cfg\.WIKI|cfg\.VAULT\.rglob'
     consumidores:
+      - modulo: scripts/bench_verify.py
+        estado: fuera-de-alcance
+        motivo: "#704 — enumera notas para leer su hermano `.verif.md`; no escribe en `wiki/`."
       - modulo: scripts/entity.py
         estado: usa
         motivo: "`rename` reescribe las capas del slug con `_rewrite_subject_layers`, que saltea `log.md` (#601) como `_mentions`; `cfg.rewrite_wikilinks` sí entra al `log` (resolución de link)."
@@ -4933,6 +4942,9 @@ portadores:
     funcion: lib_blocks.verif_rows
     patron: 'verif_rows\('
     consumidores:
+      - modulo: scripts/bench_verify.py
+        estado: usa
+        motivo: "#704 — `sample` lee las filas del hermano por la puerta única."
       - modulo: scripts/lint.py
         estado: usa
         motivo: "`collect` la llama una vez por nota con bloque; los chequeos reciben las filas."
@@ -5484,3 +5496,27 @@ portadores:
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: "`rename_paper` ESCRIBE el bibcode nuevo en la extracción que mueve (#228); el campo es lo que reescribe, no la identidad con la que la busca (va por nombre de archivo)."
+
+  - issue: 707
+    regla: >-
+      Los alias de `versions[]` (D-19) se leen con una sola función: una entrada es un mapa
+      `{bibcode, …}` o un string (INV-53), y leer una sola de las dos formas pierde el alias en
+      silencio (medido: `proposals` tomaba `{'bi` como año del alias).
+    funcion: lib_config.version_bibcodes
+    patron: 'get\("versions"\)'
+    consumidores:
+      - modulo: scripts/prisma.py
+        estado: usa
+        motivo: "El alias de un paper ya contado no se cuenta de nuevo."
+      - modulo: scripts/proposals.py
+        estado: usa
+        motivo: "Los años de los alias indexan al dueño de una segunda mano."
+      - modulo: scripts/sweep_external.py
+        estado: usa
+        motivo: "La versión publicada que ya es alias no se vuelve a proponer."
+      - modulo: scripts/make_notes.py
+        estado: usa
+        motivo: "`outside_registry` cruza los alias; `consolidate` y `rename_paper` leen la lista cruda porque la re-escriben conservando cada entrada."
+      - modulo: scripts/lint.py
+        estado: usa
+        motivo: "`alias_con_nota` y las dos redes de identidad; el chequeo del eprint sólo mira si el campo está vacío."

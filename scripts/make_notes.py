@@ -1988,7 +1988,7 @@ def outside_registry(slug: str, kind: str, fms: dict | None = None) -> list | No
     sujetos = {slug, str(nombre), str(cfg.as_map(meta).get("concept") or slug)}
     out = []
     for stem, fm in _papers_del_sujeto(slug, kind, fms):
-        if stem in universo or {str(v) for v in cfg.as_list(fm.get("versions"))} & universo:
+        if stem in universo or cfg.version_bibcodes(fm) & universo:
             continue
         if cfg.note_read_for(fm, sujetos):        # #697: «read for this subject» is ONE rule (#574)
             out.append(stem)

@@ -492,3 +492,14 @@ def test_697_la_segunda_mano_de_un_sujeto_resta_su_drop_core(toy_vault):
     cfg.save_decisiones("gj_2", {"2021B": {"decision": "descartado", "motivo": "otra estrella",
                                            "fecha": "2026-01-01", "origen": "sujeto"}})
     assert pr.missing_owners("gj_2")[0] == []
+
+
+def test_707_el_ano_del_alias_en_forma_de_mapa_encuentra_al_dueno(toy_vault):
+    """#707 — `str(v)[:4]` sobre `{bibcode: 2009arXiv…}` daba `{'bi`: el dueño citado por el año del
+    preprint salía como ausente."""
+    _nota_con_segunda_mano("2021B", "Pepe, F.", 2021, ["Mayor et al. 2009"])
+    assert pr.missing_owners()[0], "precondición: sin la nota del dueño, falta"
+    (cfg.PAPERS / "2010M.md").write_text(
+        "---\nbibcode: 2010M\nfirst_author: Mayor, M.\nyear: 2010\n"
+        "versions:\n- bibcode: 2009arXiv0906.2780M\n---\n", encoding="utf-8")
+    assert pr.missing_owners()[0] == []

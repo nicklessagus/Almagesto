@@ -881,6 +881,13 @@ MIRROR_PLANET = ("P_days", "K_ms", "e", "mass_earth", "status")
 #     aparece DESPUÉS de que la mención y la cita ya cerraron es un comentario aparte, no una
 #     negación del `P_rot`. Por eso el negador se busca sólo hasta donde termina la mención o la
 #     cita, la que venga después (`limite` abajo) — no en la oración entera.
+#: #708 — ONE sentence splitter for `prot_documentado` and `gt_prose_conflicts`: the dot of the
+#: locator the vault asks for («Table 1, p. 5515», «Sec. 2») does not end a sentence. `_ORACION_RE`
+#: is another rule on purpose: it also cuts at «:» and only before a capital, over joined text.
+_SENTENCE_RE = re.compile(
+    r"(?<=[.;])" + "".join(rf"(?<!\b{a}\.)" for a in (
+        "p", "pp", "[Ss]ec", "[Ss]ect", "[Ff]ig", "[Ff]igs", "[Ee]q", "[Ee]qs", "[Tt]ab", "et al"))
+    + r"\s+|\n\s*\n")
 PROT_MENTION = re.compile(r"(?i)P[\s_${}\\]*(?:(?:rm|mathrm|text)[\s{]*)?rot(?![a-z])"
                           r"|per[ií]odo de rotaci[óo]n|rotation period")
 # Respaldo válido de un P_rot: un wikilink, o una marca de inferencia **con premisas**. La
@@ -966,7 +973,7 @@ def gt_prose_conflicts(prose: str, gt_letters: set) -> list:
     exactly that many letters — otherwise the sentence is dropped as not evaluable, never guessed."""
     out: list = []
     letras_previas: list = []
-    for oracion in re.split(r"(?<=[.;])\s+|\n\s*\n", prose or ""):
+    for oracion in _SENTENCE_RE.split(prose or ""):
         propias = GT_LETTER.findall(oracion) if GT_INTRO.search(oracion) else []
         if not (GT_AUTHORITY.search(oracion) and GT_VERB.search(oracion)):
             if propias:
@@ -993,7 +1000,7 @@ def prot_documentado(body: str) -> bool:
     """¿El cuerpo documenta un `P_rot` con respaldo? Por ORACIÓN: mención + cita (en cualquier
     orden) y sin negador que niegue esa mención en particular. Ver el comentario de arriba para el
     porqué de cada parte."""
-    for oracion in re.split(r"(?<=[.;])\s+|\n\s*\n", body):
+    for oracion in _SENTENCE_RE.split(body):
         m_mencion = PROT_MENTION.search(oracion)
         m_cita = PROT_CITE.search(oracion)
         if not (m_mencion and m_cita):
@@ -1434,8 +1441,7 @@ def check_identidad_duplicada(paper_fms: dict, ft_hash: dict, illegible_txt: lis
     identidad_dup: list = []
     alias_con_nota: list = []          # #229: listado como alias Y con nota propia — contradicción
     por_identidad: dict = {}
-    alias = {str(v.get("bibcode")) for fm_p in paper_fms.values()
-             for v in cfg.as_list(fm_p.get("versions")) if isinstance(v, dict) and v.get("bibcode")}
+    alias = {b for fm_p in paper_fms.values() for b in cfg.version_bibcodes(fm_p)}      # #707
     # #229 — la exención por alias es incondicional, y eso APAGA los dos detectores de identidad
     # sobre una nota viva: usar `versions[]` para decir «no son duplicados, se conservan los dos»
     # —lo contrario de lo que el campo significa en D-19— deja a la nota fuera de los dos chequeos,
@@ -1443,9 +1449,7 @@ def check_identidad_duplicada(paper_fms: dict, ft_hash: dict, illegible_txt: lis
     # O es un alias (y entonces NO debe haber nota) o es un trabajo distinto (y entonces NO va en
     # `versions[]`): la contradicción de schema es lo que bloquea, no la exención.
     for _a in sorted(alias & set(paper_fms)):
-        _quien = sorted(st for st, fm_p in paper_fms.items()
-                        if any(isinstance(v, dict) and str(v.get("bibcode")) == _a
-                               for v in cfg.as_list(fm_p.get("versions"))))
+        _quien = sorted(st for st, fm_p in paper_fms.items() if _a in cfg.version_bibcodes(fm_p))
         alias_con_nota.append(
             (_a, f"está listado en `versions[]` de {', '.join(_quien)} Y tiene su propia nota: o es "
                  f"un alias (y la nota no debería existir) o es otro trabajo (y no va en "
@@ -4280,7 +4284,10 @@ def check_star_note(stem: str, fm: dict, text: str, tags, names, alias_idx_cache
             pats = [rf"\*\*[^*\n]*\b{re.escape(l)}\b[^*\n]*\*\*",  # negrita (incl. **b/c/d**)
                     rf"\|\s*{re.escape(l)}\s*\|",               # celda de tabla
                     rf"_{re.escape(l)}\b",                       # subíndice $M_b$/$K_b$
-                    rf"\b{re.escape(l)}\s*\("]                   # "b (P=...)"
+                    rf"\b{re.escape(l)}\s*\(",                   # "b (P=...)"
+                    # #708: `b`, the form the vault writes; a bare `e` is the eccentricity
+                    (r"\b(?:planeta|se[ñn]al|candidata)\w*\s+`e`" if l == "e"
+                     else rf"`{re.escape(l)}`")]
             if not any(re.search(p, body) for p in pats):
                 incomplete.append((stem, f"planeta {l} en frontmatter pero no discutido en prosa"))
     return incomplete, indicador_sin_destino

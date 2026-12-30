@@ -5814,3 +5814,10 @@ pares y otro con 14 de ellos y la regla final. Los dos atribuyen a van Leeuwen (
 comparación), que la regla final resuelve como `propio`. Con la ronda del primero, el lint nombra L545 y
 L706, que toman el movimiento propio y no nombran a van Leeuwen. Es una fuente y una ficha: no mide la
 tasa de acierto del juez.
+
+## #707 / #708 — alias de `versions[]` y oraciones del lint (v1.417.0)
+
+Clon de la Tesis en `44d0f047`, antes y después. Lint: sólo se mueve «Campos incompletos», 13 → **9**
+(`61_vir` sin P_rot; `hd_20794` b y f; `kapteyn` c). `gt_prose_conflicts` da 0 en las 23 fichas con los dos
+partidores: el corte de más no escondía ninguna contradicción. `proposals`: dueños de segunda mano
+ausentes 874 → **873**, por un alias en forma de mapa.

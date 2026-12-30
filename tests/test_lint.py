@@ -990,6 +990,9 @@ def test_prot_citado_regex(linea, documentado):
     ("El P_rot no está medido [[2019A....1A]].", False),
     ("Falta el P_rot; ver [[2019A....1A]].", False),
     ("El P_rot es 34 d. Otra cosa [[2019A....1A]].", False),         # cita de OTRA oración
+    ("$P_{rot} = 32.1$ d (Table 1, p. 5515) [[2019A....1A]]", True),  # #708: «p. N» no corta
+    ("P_rot = 32 d (Sec. 2, Fig. 7; pp. 3-4) [[2019A....1A]]", False),  # el «;» sigue cortando
+    ("P_rot = 32 d según Yu et al. (Sect. 2) [[2019A....1A]]", True),
 ])
 def test_prot_documentado_por_oracion(texto, documentado):
     """#70: el ámbito es la ORACIÓN (mención + cita en cualquier orden, sin negador), no la línea.
@@ -6917,6 +6920,24 @@ def test_gt_prose_conflicts_marca_la_negacion_que_el_ground_truth_desmiente():
     """La otra dirección del cruce: la ficha dice que la autoridad NO lo lista y el JSON sí lo
     trae. Sin esta rama el detector sólo ve la mitad de los desacuerdos."""
     assert lint.gt_prose_conflicts("NEA no lista el planeta `e`.", {"e"}) != []
+
+
+def test_708_el_punto_del_localizador_no_esconde_la_contradiccion():
+    """#708 — «p. 5» partía la oración entre la autoridad y el planeta, y el conflicto no se veía."""
+    assert lint.gt_prose_conflicts("NEA (Fig. 2, p. 5) lista el planeta `e`.", {"b"}) != []
+
+
+@pytest.mark.parametrize("letra,prosa,discutido", [
+    ("f", "La órbita de `f` pasa por la zona habitable.", True),
+    ("e", "El ajuste deja libre `e` y sale 0,2.", False),              # la excentricidad
+    ("e", "La señal `e` sigue en 147 d.", True),
+])
+def test_708_la_letra_del_planeta_en_codigo_cuenta_como_discutida(toy_vault, capsys, letra, prosa, discutido):
+    mk_note(toy_vault.STARS, "test_star",
+            {"tags": ["star"], "P_rot_days": 1.0, "activity_indicators_expected": ["x"],
+             "planets": [{"letter": letra}]}, prosa + "\n")
+    _, out = run_lint(capsys)
+    assert (f"planeta {letra} en frontmatter pero no discutido" not in out) is discutido
 
 
 def test_gt_prose_conflicts_actualiza_las_letras_previas_en_cada_oracion():

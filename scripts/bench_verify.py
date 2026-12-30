@@ -3,6 +3,7 @@
 Uso:
     python scripts/bench_verify.py seed [--max N]     # arma build/verify_bench/{exam,key}.json
     python scripts/bench_verify.py score              # puntúa los veredictos → outputs/verify-bench-<fecha>.md
+    python scripts/bench_verify.py sample [--n N]     # sortea pares `soportada` para que los coteje una PERSONA
 
 `verify-citations` es juicio de LLM ("robusto pero no prueba"). Este benchmark le pone un número:
 `seed` toma pares (afirmación, [[bibcode]]) REALES de las notas verificables de la bóveda
@@ -44,6 +45,7 @@ import datetime as dt
 import glob
 import hashlib
 import json
+import random
 import re
 import sys
 from pathlib import Path
@@ -312,6 +314,51 @@ def cmd_score(modelo: str = "") -> int:
     return 0
 
 
+def sample_pairs() -> tuple[list, int]:
+    """`([(note, row, claim)], n_expired)` — every `soportada` row of the vault whose block is still in
+    its note (#704). `claim` is the whole block, not the table's extract."""
+    pares, vencidas = [], 0
+    for nota in cfg.note_paths(cfg.WIKI, "**/*.md"):
+        filas = [r for r in lb.verif_rows(nota) or [] if r.verdict == "soportada"]
+        if not filas:
+            continue
+        vigentes = {(p.bibcode, p.anchor): p.block.text
+                    for p in lb.note_pairs(nota, nota.read_text(encoding="utf-8"))}
+        for r in filas:
+            if (claim := vigentes.get((r.bibcode, r.anchor))) is None:
+                vencidas += 1
+            else:
+                pares.append((nota, r, claim))
+    return pares, vencidas
+
+
+def cmd_sample(n: int, semilla: str) -> int:
+    """Draw `n` verified pairs for a PERSON to check against the PDF (#704): every error rate measured
+    so far was judged by agents. The seed is printed, so the draw can be repeated."""
+    pares, vencidas = sample_pairs()
+    if n < 1 or not pares:
+        raise SystemExit(f"nada que sortear: {len(pares)} par(es) `soportada` vigentes, --n {n}.")
+    muestra = random.Random(semilla).sample(pares, min(n, len(pares)))
+    lines = [f"# Cotejo humano de citas verificadas — {dt.date.today().isoformat()}", "",
+             f"{len(muestra)} pares sorteados de {len(pares)} `soportada` vigentes "
+             f"({vencidas} vencidos quedan afuera) · semilla `{semilla}`.", "",
+             "Por cada par: abrí el PDF en el localizador y marcá si la fuente dice lo que dice la "
+             "nota. Al terminar, anotá en `docs/mediciones.md` (o en el `log`) cuántos se sostienen "
+             "sobre cuántos, con fecha y semilla.", ""]
+    for i, (nota, r, claim) in enumerate(muestra, 1):
+        slug = cfg.pdf_slug(cfg.note_stem(r.bibcode))
+        pdf = f"`{cfg.PDFS / slug / (cfg.note_stem(r.bibcode) + '.pdf')}`" if slug else "sin PDF en disco"
+        lines += [f"## {i}. {r.bibcode}", "", f"- Nota: `{nota.relative_to(cfg.WIKI)}`",
+                  f"- PDF: {pdf}", f"- Afirmación: {' '.join(claim.split())}",
+                  f"- Evidencia que anotó el juez: {r.evidence or '—'}",
+                  "- ¿Se sostiene?  [ ] sí  [ ] no  [ ] no se puede decidir — nota:", ""]
+    out = cfg.ROOT / "outputs" / f"verify-sample-{dt.date.today().isoformat()}.md"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text("\n".join(lines), encoding="utf-8")  # noqa: vault-write — destino `outputs/`, scratch regenerable (#137)
+    cfg.print_seguro(f"→ {out} · {len(muestra)} de {len(pares)} pares vigentes · semilla {semilla}")
+    return 0
+
+
 def main() -> int:
     cfg.stdout_tolerante()  # Tolera encoding no-UTF8 en argparse --help
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -324,7 +371,14 @@ def main() -> int:
                          help="qué modelo juzgó los pares (INV-75: el resultado se reporta atado a "
                               "su condición — corpus, modelo, fecha, muestra —, nunca como cifra "
                               "absoluta del framework). Sin él, el reporte dice «no declarado».")
+    p_sample = sub.add_parser("sample", help="sortear pares `soportada` para cotejo HUMANO (#704)")
+    p_sample.add_argument("--n", type=int, default=DEFAULT_MAX,
+                          help=f"cuántos pares (default {DEFAULT_MAX})")
+    p_sample.add_argument("--semilla", default=dt.date.today().isoformat(),
+                          help="semilla del sorteo (default: la fecha de hoy)")
     args = ap.parse_args()
+    if args.cmd == "sample":
+        return cmd_sample(args.n, args.semilla)
     return cmd_seed(args.max) if args.cmd == "seed" else cmd_score(args.modelo)
 
 
