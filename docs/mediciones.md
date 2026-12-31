@@ -5823,3 +5823,20 @@ partidores: el corte de más no escondía ninguna contradicción. `proposals`: d
 ausentes 874 → **873**, por un alias en forma de mapa — y esa fila resolvía a un paper **ajeno**: el cruce es
 por apellido y año, y Baik, Ben Arous y Péché 2005 tapaba a Baik y Silverstein 2004 (lo devolvió la
 Tesis). Desde v1.417.1 la celda que nombra dos autores descarta al candidato con otro `n_authors`.
+
+**Validación en la instancia (v1.417.1 contra v1.416.4, en copias):** cambian 70 de 4105 filas de segunda mano y
+en ninguna entra un dueño nuevo; dueños ausentes 874 → **877**. Límite: con dos autores en los dos lados no se
+distingue al segundo («Saar & Osten 1997» resuelve a Saar & Donahue 1997).
+
+## #704 — sorteo de pares verificados para cotejo humano (v1.417.1)
+
+33.570 pares `soportada` vigentes en la Tesis, 0 vencidos; la misma semilla repite el sorteo. En 1500 pares
+sorteados (524 notas), la afirmación está en la nota y en la línea indicada, y el PDF existe. ⚠ Mide la
+herramienta: la tasa de error del verify sigue **sin medir** hasta que una persona haga el cotejo.
+
+## #713 / #714 — lo excluido no se cosecha y lo leído no vuelve a triage (v1.416.3 / v1.416.4)
+
+Copias de la Tesis, v1.416.2 contra v1.416.4. **#713**, los 37 sujetos con extracción: 18 excluidas en 5
+sujetos, los otros 32 dan los mismos conteos; el código viejo recreaba 5 `.txt`, el nuevo **0**. **#714**,
+`eps_eri` contra ADS real: `2021RNAAS...5..155M`, con vista fechada, queda en `records` y no en `candidates`;
+ningún descartado del registro (107) vuelve. No medido en otro sujeto.

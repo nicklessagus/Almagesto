@@ -3509,7 +3509,7 @@
   {
    "number": 704,
    "title": "Medir la tasa de error del verify con un cotejo humano por muestreo",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 705,
@@ -3524,12 +3524,12 @@
   {
    "number": 707,
    "title": "versions[] se lee como lista de strings en outside_registry y en proposals: el alias en forma de mapa se pierde",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 708,
    "title": "El lint parte la oración en «p. N» y no ve la letra del planeta en código: falsos «sin P_rot» y «planeta no discutido»",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 709,

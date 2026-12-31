@@ -20,30 +20,4 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-## #707 — los alias de `versions[]` se leen con una sola función (v1.417.0)
-
-**Acción en la bóveda:** ninguna.
-
-**Cómo validar:** `proposals.py` antes y después (v1.417.1): la celda que nombra dos autores ya no
-resuelve a un paper con otro número de autores (Baik y Silverstein 2004, Anderson y Francis 2012,
-Redfield y Linsky 2002 salen como faltantes); el lint no cambia por esto.
-
-**Devolver si:** desaparece una propuesta cuyo dueño no está en la bóveda, o una fila pasa a otro dueño.
-
-## #708 — el lint lee «p. N» y la letra del planeta en código (v1.417.0)
-
-**Acción en la bóveda:** ninguna.
-
-**Cómo validar:** `lint.py` antes y después: «Campos incompletos» 13 → 9 (`61_vir`; `hd_20794` b y f;
-`kapteyn` c) y ninguna otra categoría cambia; las contradicciones con el ground-truth, iguales.
-
-**Devolver si:** una ficha sin P_rot citado o un planeta que la prosa no discute deja de reportarse.
-
-## #704 — sorteo de citas verificadas para cotejo humano (v1.417.0)
-
-**Acción en la bóveda:** ninguna. El cotejo lo hace el usuario cuando quiera; sin él no hay tasa medida.
-
-**Cómo validar:** `bench_verify.py sample --n 5` deja `outputs/verify-sample-<fecha>.md` con pares de
-filas `soportada` vigentes, el PDF existe, y la misma `--semilla` repite el sorteo.
-
-**Devolver si:** sale un par vencido o no `soportada`, o la afirmación no es la de la nota.
+_Sin issues abiertos: #704, #707, #708, #713 y #714 validados y cerrados por la instancia (2026-12-30)._
