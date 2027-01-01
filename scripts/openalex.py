@@ -48,11 +48,7 @@ SELECT = ("id,doi,title,publication_year,referenced_works,referenced_works_count
 HEADERS = {"User-Agent": f"Almagesto/{cfg.ALMAGESTO_VERSION} (academic literature vault)"}
 
 
-def _bare_doi(doi: str | None) -> str | None:
-    """`https://doi.org/10.1/a` → `10.1/a`, en minúsculas (OpenAlex normaliza así)."""
-    if not doi:
-        return None
-    return re.sub(r"^https?://(dx\.)?doi\.org/", "", doi.strip(), flags=re.I).lower()
+_bare_doi = cfg.bare_doi      # one definition (#717)
 
 
 def _apellido(work: dict) -> str | None:

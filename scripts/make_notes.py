@@ -2670,25 +2670,18 @@ def stamp_concept_rollup(slug: str, dest) -> bool:
 _DOI_ARXIV_RE = re.compile(r"^10\.48550/arxiv\.(.+)$")
 
 
-def identidad(fm: dict) -> tuple | None:
-    """La identidad del trabajo: `("arxiv", id)` o `("doi", id)`, o `None` si no declara ninguna.
+def identidades(fm: dict) -> list:
+    """Every identity the note declares: `[("arxiv", id), ("doi", id)]`, arXiv first (D-19).
 
-    `arxiv_id` primero porque es el que sobrevive al ciclo preprint→publicado (el DOI del preprint
-    y el del publicado suelen ser distintos, el arXiv id no cambia).
-
-    #114: un DOI DataCite `10.48550/arXiv.<id>` **es** un arXiv id disfrazado — es el que ADS le pone
-    al registro del preprint. Sin normalizarlo, el preprint queda con identidad `("doi", "10.48550/…")`
-    y no matchea al publicado aunque éste declare el mismo `arxiv_id`.
-    """
-    for campo, clave in (("arxiv_id", "arxiv"), ("doi", "doi")):
-        v = fm.get(campo)
-        if not v:
-            continue
-        v = str(v).strip().lower()
-        if clave == "doi" and (m := _DOI_ARXIV_RE.match(v)):
-            return ("arxiv", m.group(1))          # DOI DataCite → la identidad real es el arXiv id
-        return (clave, v)
-    return None
+    Two notes are the same work when they share ANY of them (#717): returning only the first one
+    made `{doi, arxiv_id}` and `{doi}` two different works. Both are normalised —URL and `doi:`
+    prefix, `arXiv:` prefix, `vN` suffix—, and a DataCite DOI `10.48550/arXiv.<id>` IS an arXiv id
+    (#114): it is the one ADS gives the preprint's record."""
+    arxiv = re.sub(r"^arxiv:|v\d+$", "", str(fm.get("arxiv_id") or "").strip().lower())
+    doi = cfg.bare_doi(str(fm.get("doi") or ""))
+    if doi and (m := _DOI_ARXIV_RE.match(doi)):
+        arxiv, doi = arxiv or re.sub(r"v\d+$", "", m.group(1)), None
+    return [(k, v) for k, v in (("arxiv", arxiv), ("doi", doi)) if v]
 
 
 def corpus_identities() -> dict:
@@ -2697,7 +2690,7 @@ def corpus_identities() -> dict:
     the promise «make_notes refuses to create the second note» has no rail in it."""
     out = {}
     for f in cfg.note_paths(cfg.PAPERS):
-        if (ident := identidad(cfg.split_fm(f.read_text(encoding="utf-8")))):
+        for ident in identidades(cfg.split_fm(f.read_text(encoding="utf-8"))):
             out.setdefault(ident, f.stem)
     return out
 
@@ -3424,7 +3417,7 @@ def write_paper_notes(slug: str, force: bool, theme: bool = False) -> None:
     for r in recs:
         bib = r["bibcode"]
         dest = cfg.PAPERS / f"{safe_name(bib)}.md"
-        if not dest.exists() and (ident := identidad(r)) and ident in ya_en_corpus:
+        if not dest.exists() and (ident := next((i for i in identidades(r) if i in ya_en_corpus), None)):
             otro = ya_en_corpus[ident]
             cfg.print_seguro(
                 f"  ⊘ {bib}: mismo trabajo que {otro} ({ident[0]}: {ident[1]}) — NO se crea una "
@@ -3645,8 +3638,9 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
     # AUD-469 — D-19 también en el carril off-ADS: un item de `sources:` con el DOI de una nota
     # que ya existe es el MISMO trabajo, y la segunda nota recién la veía el lint (bloqueante).
     # ponytail: re-escanea `papers/` por llamada con DOI; cachear si una ingesta off-ADS grande lo nota.
-    if (not dest.exists() and (ident := identidad({"doi": doi}))
-            and (otro := corpus_identities().get(ident))):
+    ya = corpus_identities() if doi and not dest.exists() else {}
+    if (ident := next((i for i in identidades({"doi": doi}) if i in ya), None)):
+        otro = ya[ident]
         cfg.print_seguro(
             f"  ⊘ {citekey}: mismo trabajo que {otro} ({ident[0]}: {ident[1]}) — NO se crea una "
             f"segunda nota (D-19). Si {otro} es su bibcode ADS: `triage.py <slug> "

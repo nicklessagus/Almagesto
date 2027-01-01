@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.418.1"
+ALMAGESTO_VERSION = "1.418.2"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -137,6 +137,13 @@ ARXIV_STAMP_RE = re.compile(r"arXiv:\s*(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d
                             re.I)
 ARXIV_STAMP_SCAN_CHARS = 4000     # piso: la marca está en el margen, y `pdftotext` la ubica donde
 ARXIV_STAMP_SCAN_PAGES = 2        # quiera dentro de la página — ver `arxiv_stamp`
+
+
+def bare_doi(doi: str | None) -> str | None:
+    """`https://doi.org/10.1/A` or `doi:10.1/A` → `10.1/a`: the form in which two DOIs compare."""
+    if not doi:
+        return None
+    return re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", doi.strip(), flags=re.I).lower()
 
 
 def arxiv_stamp(text: str) -> str | None:

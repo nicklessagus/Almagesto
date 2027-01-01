@@ -52,3 +52,15 @@ encabezado de la tabla y los datos de la fuente (`web`, `alcance`, `unidad_cita`
    sin `→corregida`. Es historia: se cuenta, no se reescribe.
 
 **Devolver si:** cambia el ancla de un par que nadie editó, o el número de pares de una nota.
+
+## #717 · v1.418.2 — dos notas con el mismo DOI son el mismo trabajo
+
+**Acción en la bóveda:** ninguna, salvo que el lint encuentre un duplicado: se consolida con el
+`--rename-paper` que imprime.
+
+**Qué entró:** comparten identidad dos notas que coinciden en `doi` **o** en `arxiv_id`, normalizados.
+
+**Cómo validarlo:** `python scripts/lint.py`, categoría `identidad_dup`. Cada hallazgo nuevo se abre: o es
+un duplicado de verdad, o uno de los dos campos está mal cargado.
+
+**Devolver si:** dos trabajos distintos comparten un DOI legítimo (capítulos bajo el DOI del libro).

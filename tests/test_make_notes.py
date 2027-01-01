@@ -3075,16 +3075,35 @@ def test_nota_offads_nace_sin_conteo_de_citas_no_con_cero(tmp_path, monkeypatch)
 
 # ── #114: el DOI DataCite de arXiv ES un arXiv id ────────────────────────────────────────────────
 
-def test_identidad_normaliza_el_doi_datacite_de_arxiv():
+def test_identidades_normaliza_el_doi_datacite_de_arxiv():
     """El registro del preprint trae `doi: 10.48550/arXiv.<id>`; el publicado, el mismo id en
     `arxiv_id`. Compararlos como strings distintos dejaba ciego al detector de duplicados."""
-    preprint = mn.identidad({"doi": "10.48550/arXiv.2605.28635"})
-    publicado = mn.identidad({"arxiv_id": "2605.28635", "doi": "10.1093/rasti/rzag038"})
-    assert preprint == publicado == ("arxiv", "2605.28635")
+    assert mn.identidades({"doi": "10.48550/arXiv.2605.28635"}) == [("arxiv", "2605.28635")]
+    assert mn.identidades({"arxiv_id": "2605.28635", "doi": "10.1093/rasti/rzag038"}) == [
+        ("arxiv", "2605.28635"), ("doi", "10.1093/rasti/rzag038")]
 
 
-def test_identidad_no_toca_un_doi_normal():
-    assert mn.identidad({"doi": "10.1093/rasti/rzag038"}) == ("doi", "10.1093/rasti/rzag038")
+@pytest.mark.parametrize("fm, esperado", [
+    ({"arxiv_id": "arXiv:2001.00001v2"}, [("arxiv", "2001.00001")]),
+    ({"arxiv_id": "astro-ph/0601001v1"}, [("arxiv", "astro-ph/0601001")]),
+    ({"doi": "https://doi.org/10.1/A"}, [("doi", "10.1/a")]),
+    ({"doi": "doi:10.1/A"}, [("doi", "10.1/a")]),
+    ({"doi": "10.48550/arXiv.2001.00001v3"}, [("arxiv", "2001.00001")]),
+    ({"doi": None, "arxiv_id": ""}, []),
+])
+def test_717_identidades_compara_la_forma_normalizada(fm, esperado):
+    assert mn.identidades(fm) == esperado
+
+
+def test_717_no_se_crea_la_segunda_nota_que_comparte_solo_el_doi(toy_vault, capsys):
+    # @inv INV-84
+    """#717 — the note on disk declares both ids; the newcomer only the DOI, written as a URL."""
+    _nota_paper(toy_vault, "2020ADS", extra="doi: 10.1051/x1\narxiv_id: '2001.00001'\n")
+    assert mn.corpus_identities() == {("arxiv", "2001.00001"): "2020ADS", ("doi", "10.1051/x1"): "2020ADS"}
+    mn.write_web_paper_note("2020Autor", slug="ica", concept="ica", title="X", first_author="Autor",
+                            year=2020, doi="https://doi.org/10.1051/X1")
+    assert not (toy_vault.PAPERS / "2020Autor.md").exists()
+    assert "mismo trabajo que 2020ADS" in capsys.readouterr().out
 
 
 # ── #115: consolidar cuando existen LAS DOS notas ────────────────────────────────────────────────

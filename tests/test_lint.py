@@ -12497,3 +12497,14 @@ def test_697_pdf_y_txt_entre_slugs_resuelven_como_pdf_slug_y_txt_slug(toy_vault)
     assert Path(lint.pdfs_on_disk()["2020X"]).parent.name == cfg.pdf_slug("2020X") == "ica"
     import lib_blocks as lb
     assert lint.scan_fulltext()[3]["2020X"] == lb.sha10("copia de ica " * 50)
+
+
+def test_717_el_mismo_doi_bloquea_aunque_una_sola_declare_arxiv_id(toy_vault):
+    # @inv INV-84
+    """#717 — the identity was ONE key with arXiv first, so these two never met. Sharing both keys
+    is still one finding, and different works give none."""
+    a = {"doi": "10.1051/x1", "arxiv_id": "2001.00001"}
+    dup = lambda b: lint.check_identidad_duplicada({"A": a, "B": b}, {}, [])[0]
+    assert [s for s, _m in dup({"doi": "https://doi.org/10.1051/X1"})] == ["A, B"]
+    assert len(dup({"doi": "10.1051/x1", "arxiv_id": "2001.00001v2"})) == 1
+    assert dup({"doi": "10.1051/x2", "arxiv_id": "2001.00002"}) == []

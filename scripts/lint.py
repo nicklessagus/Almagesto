@@ -1477,10 +1477,12 @@ def check_identidad_duplicada(paper_fms: dict, ft_hash: dict, illegible_txt: lis
     for stem_p, fm_p in sorted(paper_fms.items()):
         if stem_p in alias:
             continue
-        if (ident := mn.identidad(fm_p)):
+        for ident in mn.identidades(fm_p):
             por_identidad.setdefault(ident, []).append(stem_p)
+    vistos: list = []                  # #717: el par que comparte las DOS claves sale una vez
     for (clave, valor), stems in sorted(por_identidad.items()):
-        if len(stems) > 1:
+        if len(stems) > 1 and not any(set(stems) <= v for v in vistos):
+            vistos.append(set(stems))
             identidad_dup.append(
                 (", ".join(stems), f"comparten {clave} `{valor}` → es el MISMO trabajo con dos "
                                    f"notas; dejá una canónica: `python scripts/make_notes.py "
