@@ -19,10 +19,10 @@ Para *cómo* operar ver `CLAUDE.md`; para el historial ver `vault/wiki/log.md`; 
 
 ## Próximos pasos
 
-1. Definir el objetivo con el skill `setup` (se lo pedís al agente en palabras; genera/afina
-   `vault/config/objective.yaml` con su `relevance.facets` — editable a mano si preferís).
-2. Poner el token ADS en `vault/config/ads_dev_key` (o la variable `ADS_DEV_KEY`).
+1. Poner el token ADS en `vault/config/ads_dev_key` (o la variable `ADS_DEV_KEY`).
    Token gratis en <https://ui.adsabs.harvard.edu/user/settings/token>.
+2. Definir el objetivo con el skill `setup` (se lo pedís al agente en palabras; genera/afina
+   `vault/config/objective.yaml` con su `relevance.facets` — editable a mano si preferís).
 3. Agregar tu primera estrella a `vault/config/stars.yaml` (o un tema a `vault/config/themes.yaml`)
    y correr el skill `ingest-star` / `ingest-theme`.
 

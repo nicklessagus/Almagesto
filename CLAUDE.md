@@ -242,7 +242,7 @@ extracción.
 `python scripts/make_notes.py <slug>` (idempotente, cirugía: no toca la prosa); el lint reporta como
 backlog la tabla desactualizada **nombrando los stems**. `## Métodos aplicados…` lleva **una fila
 por MÉTODO** (clave normalizada, variantes al lado) y colapsa la cola en un `<details>` que
-**declara cuántos quedan adentro** (#273). `## Papers` —`Bibcode | Año | Origen | Estado`— lleva en el encabezado **los dos números** (universo · sintetizados acá), y el **estado**
+**declara cuántos quedan adentro** (#273). `## Papers` —`Bibcode | Título | Año | Origen | Estado`— lleva en el encabezado **dos números** (universo · sintetizados acá), y el **estado**
 dice cuán lejos llegó cada paper (`sin extraer` → `extraído, no sintetizado` →
 `sintetizado`, o `sintetizado sin vista del sujeto` si no hay vista fechada, #574). En un concepto
 es la **unión** de `methods` y `thesis_links`, con *Entró por* (D-24), y **las mismas dos garantías** (#300).

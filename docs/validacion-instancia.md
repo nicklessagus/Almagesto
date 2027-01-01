@@ -30,8 +30,8 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 **Cómo validarlo:**
 1. Con Claude Code: una extracción y una verificación de una fuente, con el prompt nuevo. Tiene que abrir
    el PDF y devolver el JSON como antes.
-2. Con OpenCode y un modelo local con visión: que liste los skills una sola vez, y la misma extracción y
-   verificación. Anotar modelo, contexto y resultado; actualizar el «probado sólo con» de
+2. Con pi y el modelo local con visión: que liste los skills una sola vez, y la misma extracción y
+   verificación, una corrida por prompt. Anotar modelo, contexto y resultado; actualizar el «probado sólo con» de
    `docs/agentes.md` y del README.
 
 **Devolver si:** Claude Code deja de ver el PDF, o un agente carga los skills duplicados.
@@ -83,3 +83,10 @@ seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos 
 índice y `alcance`), y repetir la extracción ciega: el agente no tiene que abrir la nota del paper.
 
 **Devolver si:** el agente igual abre la nota, o un libro sale «leelo entero».
+
+## #723 · v1.419.1 — documentación de uso al día
+
+**Acción en la bóveda:** ninguna (sólo documentación).
+
+**Cómo validarlo:** leer `README.md`, `docs/ingesta.md` y `docs/operacion.md` como alguien que llega de cero;
+lo que no coincida con lo que hacés todos los días, se devuelve.

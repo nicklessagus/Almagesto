@@ -70,7 +70,7 @@ flowchart LR
 > otras disciplinas** que el trabajo astro usa (análisis de datos, estadística, machine learning,
 > procesos gaussianos, signal processing) cuya bibliografía canónica vive **fuera de ADS** (el eje
 > tema/concepto y la capa de calidad son agnósticos de disciplina, así que la cadena los soporta
-> igual): se declaran en `themes.yaml` con `source: web \| local-pdfs \| local-pdfs+web` + su lista `sources:` y entran
+> igual): se declaran en `themes.yaml` con `source: web`, `local-pdfs` o `local-pdfs+web` + su lista `sources:` y entran
 > a `vault/raw/` desde snapshots web + PDFs locales. Lo que **no** hace falta es enumerarlas a ciegas:
 > `scripts/discover.py` (#104) barre **ADS + arXiv + OpenAlex** y suma el *descubrimiento anclado* —
 > las referencias de la mitad astro del propio tema, rankeadas por cuántos de esos papers las citan—;
@@ -84,7 +84,7 @@ flowchart LR
 Los scripts no dependen de ningún agente. Las operaciones que leen y escriben las hace uno que pueda
 correr comandos y **ver páginas de PDF**. Está probado **sólo con Claude Code**; las instrucciones y los
 skills quedan también donde los buscan otros (`AGENTS.md`, `.agents/skills/`). Qué necesita cada
-operación, y cómo usar OpenCode, Codex, Gemini CLI o un modelo local:
+operación, y cómo usar pi, OpenCode, Codex, Gemini CLI o un modelo local:
 [`docs/agentes.md`](docs/agentes.md).
 
 ## Instanciar (crear tu bóveda)
@@ -102,6 +102,7 @@ git lfs install                             # PDFs por git-lfs
                                             #   origin. Se pasa por comando al traer mejoras:
                                             #   git -c merge.ours.driver=true merge upstream/main
 git remote add upstream https://github.com/nicklessagus/Almagesto.git  # de acá traés mejoras del framework
+python -m venv .venv && source .venv/bin/activate   # Python 3.12 o más nuevo
 pip install -r requirements.txt
 echo "TU_TOKEN" > vault/config/ads_dev_key  # token ADS (gratis, gitignored)
 ```
@@ -110,7 +111,8 @@ echo "TU_TOKEN" > vault/config/ads_dev_key  # token ADS (gratis, gitignored)
 > clone` directo y el detalle por OS: ver [`docs/operacion.md`](docs/operacion.md). El token ADS es
 > gratis en <https://ui.adsabs.harvard.edu/user/settings/token>.
 
-Después **definí el objetivo pidiéndoselo al agente**: no hace falta escribir YAML ni regex a mano. El
+Después abrí tu agente **en la raíz del repo** (con Claude Code: `claude`) y **definí el objetivo
+pidiéndoselo**: no hace falta escribir YAML ni regex a mano. El
 skill `setup` traduce tu foco (en palabras) a `relevance.facets` (los buckets que deciden qué paper es
 *core*), lo **prueba contra ADS** y te muestra el corte para que lo apruebes:
 
@@ -214,8 +216,7 @@ cuadro, la prosa destilada de los papers y los **tres** roll-ups que el ingest m
 `## Métodos aplicados a esta estrella`): son tablas estampadas, no bloques Dataview —
 un agente que abre el `.md` tiene que ver los **resultados**, no el código de una query cuyo plugin
 ni siquiera está versionado.
-La captura es de una instancia de julio: el schema creció desde entonces (ver el backlog de capturas
-en `vault/STATUS.md`).
+La captura es de una instancia de julio: el schema creció desde entonces.
 
 <p align="center">
   <img src="docs/assets/obsidian-ficha.png" width="740"
@@ -256,14 +257,15 @@ descripción, o el usuario con `/<nombre>`). Encapsulan la cadena mecánica + el
 | `ingest-star` | "bajá/ingestá/agregá la estrella X" | Corre la cadena mecánica (orquestador `ingest_star.py`) y hace la extracción LLM de los papers clave + síntesis + bookkeeping. Incluye la **compuerta de triage** del citation chaining: el candidato que sólo *menciona* al sujeto no se baja sin juicio (`triage.py`). |
 | `ingest-theme` | "investigá a fondo el tema X" | Como ingest-star pero por TEMA: query ADS por keywords → concept durable en `concepts/`. Soporta temas off-ADS (opt-in) vía `source: web\|local-pdfs\|local-pdfs+web` + `sources:` en `themes.yaml`. |
 | `append-knowledge` | "agregale este paper a la ficha X", "sumá este PDF al concept Y" | Pliega **una fuente puntual** (bibcode / PDF / URL) a una ficha/concepto **existente**: plomería mínima + extracción enfocada + síntesis a la nota viva. No crea entidades ni barre por query. |
-| `test-hypothesis` | "hipótesis: …", "evidencia a favor/contra de …" | Testea un supuesto **durable** contra el fulltext y responde con veredicto citado; **a pedido del usuario** lo archiva en `concepts/hypotheses/`, taggea papers con `thesis_links` y declara la postura de
-cada uno en la tabla de evidencia de la hipótesis (D-21). |
+| `test-hypothesis` | "hipótesis: …", "evidencia a favor/contra de …" | Testea un supuesto **durable** contra el fulltext y responde con veredicto citado; **a pedido del usuario** lo archiva en `concepts/hypotheses/`, taggea papers con `thesis_links` y declara la postura de cada uno en la tabla de evidencia de la hipótesis (D-21). |
 | `query-corpus` | búsqueda/pregunta general (no hipótesis) | Responde contra índice + frontmatter + fulltext; archiva en `vault/wiki/queries/` **sólo si el usuario lo pide**. |
 | `verify-citations` | cierre de toda operación con prosa `[[bibcode]]` | Chequea, afirmación por afirmación, que la fuente respalde el claim: **un subagente por fuente**, que lee ese PDF y nada más, y juzga todos los pares que la citan. Las correcciones las aplica un solo escritor serial (`scripts/apply_fixes.py`), que rechaza lo ambiguo en vez de adivinar. |
 | `find-contradictions` | "buscá contradicciones", "¿qué papers discrepan sobre X?" | Barre un eje (estrella/parámetro o concepto) y confirma desacuerdos claim↔claim **entre** papers → propone `disputes` (con una posición por fuente, y un marcador propio cuando quien arbitra es la NASA) para que apruebes. |
 | `maintain` | "actualizá X", "borrá el paper Y", "renombrá el slug", "re-clasificá" | Mantiene entidades **ya ingestadas**: refrescar con papers nuevos, borrar/renombrar limpio, re-clasificar tras cambiar `relevance.facets`, resolver backlog del lint. |
 | `audit-note` | "auditá la ficha de X", "¿esta ficha es confiable?" | Auditoría **a pedido** de UNA nota (ficha, concepto, hipótesis o query): siete frentes en paralelo —la nota contra sí misma, contra su cadena y contra el mundo declarado, con la prueba de escribir el pseudocódigo desde la nota—, corrección serial volviendo a la fuente y re-verificación de lo tocado. Caro por diseño; nunca es paso de cierre. Lo que no cierra queda **marcado en la nota** (`⚠verificar en el PDF`). |
-| `auditar` | "auditá el repo", "revisá que la doc sea coherente con el código" | Auditoría del **framework**, no de la bóveda: gates deterministas primero, después subagentes por frente (doc↔doc, doc↔código, contrato↔tests, promesas sin implementación), verificación adversaria de cada hallazgo y un artefacto acumulativo con IDs estables (`docs/internal/auditoria.md`). No arregla ni borra tests. |
+
+Para quien desarrolla el framework hay además `auditar` (doc contra código, contrato contra tests), que vive en
+`tools/auditar/` y no se activa en un clon: ver su cabecera.
 
 ## Verify: todo claim tiene fuente
 
@@ -392,6 +394,8 @@ seguir leyendo los papers centrales de tu tema.
 - **Operación día a día**: dependencias completas, layout del repo, scripts sueltos, traer mejoras
   del framework (`upstream`/`merge=ours`), portabilidad entre máquinas, Obsidian:
   [`docs/operacion.md`](docs/operacion.md)
+- **Cómo se seleccionan los papers y quién llena cada campo de la ficha**:
+  [`docs/ingesta.md`](docs/ingesta.md) · **qué revisa el lint**: [`docs/lint.md`](docs/lint.md)
 - **Traer una versión nueva a una bóveda ya instanciada** (qué revisar en tu contenido, no sólo en
   el código): [`docs/migracion-instancia.md`](docs/migracion-instancia.md)
 - **Schema del agente** (frontmatter, reglas, operaciones): [`CLAUDE.md`](CLAUDE.md) · estado en

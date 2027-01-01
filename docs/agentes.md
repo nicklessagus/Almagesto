@@ -34,6 +34,7 @@ original. En Windows, git los crea sólo con `core.symlinks=true` y el modo desa
 | Agente | Instrucciones | Skills | Qué configurar |
 |---|---|---|---|
 | Claude Code | `CLAUDE.md` | `.claude/skills/` | nada |
+| pi | `AGENTS.md` | `.agents/skills/` (pide confiar en la carpeta) | el modelo en `~/.pi/agent/models.json`, con `"input": ["text", "image"]`: sin eso no consta que reciba las páginas. Sin subagentes propios: una corrida `pi -p` por prompt |
 | OpenCode | `AGENTS.md` | las dos carpetas | el modelo; con Ollama detecta los locales solo |
 | Codex | `AGENTS.md` | `.agents/skills/` | `project_doc_max_bytes = 131072` en `~/.codex/config.toml`: el default (32 KiB) **corta el archivo** |
 | Gemini CLI | `GEMINI.md` por default | `.agents/skills/` | `"context": {"fileName": "AGENTS.md"}` en `.gemini/settings.json` |

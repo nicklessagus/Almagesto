@@ -120,7 +120,7 @@ no verde. Detalle y ratchets en `tests/README.md`; el resumen operativo:
    (`tests/test_backends_schema.py`), no con prosa en N docstrings.
 3. **Doble vs real** — un doble de test no se escribe a ojo: o deriva de la función real, o hay un
    test de paridad (regla de método 2).
-4. **Nadie sin ejecutar** — `pytest tests/poblada/test_cobertura.py -m poblada` (~11 s): una función
+4. **Nadie sin ejecutar** — `pytest tests/poblada/test_cobertura.py -m poblada` (~12 min): una función
    que la suite nunca corre no está "mal probada", está **sin mirar**. Mismo alcance que la 1.
 5. **La doc es ejecutable** — `tests/test_docs_ejecutables.py`: todo test, script y config que la
    documentación nombra existe, y todo comando de skill compila.

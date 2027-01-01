@@ -19,7 +19,7 @@ justo cuando más sirve.
 
 | Tier | Qué corre | Comando | Presupuesto |
 |---|---|---|---|
-| **0** — siempre (default, CI en cada push) | todo `tests/*.py` | `python -m pytest tests/ -q` | ~11 s (referencia, sin gate — ver abajo) |
+| **0** — siempre (default, CI en cada push) | todo `tests/*.py` | `python -m pytest tests/ -q` | ~2 min con `-n 6` (referencia, sin gate — ver abajo) |
 | **1** — `poblada` (nightly / pre-release) | `tests/poblada/` sobre corpus sintético (~900 notas) | `python -m pytest tests/ -m poblada -q` | ~91 s (referencia, sin gate) |
 | **2** — `instancia` (sólo en la máquina del usuario; gate del deploy) | invariantes sobre una instancia REAL | `ALMAGESTO_INSTANCIA=/ruta/a/la/instancia python -m pytest tests/ -m instancia -q` | ≤ 60 s |
 | todos | los tres | `ALMAGESTO_INSTANCIA=... python -m pytest tests/ -m "" -q` | ≤ 3 min |
@@ -58,7 +58,7 @@ del paralelismo.
 > el techo como trámite. Misma doctrina que la categoría **⛔ No evaluado** del lint: un veredicto que
 > el instrumento no puede sostener no sale como veredicto.
 
-Requiere `pytest` (dev-only, no está en `requirements.txt`; los scripts no lo necesitan).
+Requiere `pytest` (en `requirements.txt`, sección de desarrollo; los scripts no lo necesitan).
 
 ## Principios de diseño
 
@@ -119,14 +119,16 @@ Requiere `pytest` (dev-only, no está en `requirements.txt`; los scripts no lo n
    agente de tests (paso 2) y **la vuelve a auditar el árbitro** (paso 5), sin confiar en el
    reporte. Un requisito que ningún test verifica es un deseo, no un contrato. Medido en el primer
    lote: 26 tests y **tres requisitos sin cubrir** — y el peor lo había **reportado por escrito el
-   implementador** sin que el árbitro actuara. El protocolo completo —incluidos el porqué medido, la trampa del `.pyc` al mutar y la
-   forma de repartir una tanda grande— está en `vault/STATUS.md`, *Protocolo de fixes*.
+   implementador** sin que el árbitro actuara. El protocolo completo está en
+   `docs/playbook-spec-tests.md`.
    ⚠ Corolario que ya mordió dos veces: **los asserts de contenido del lint van contra el archivo
    de reporte, no contra stdout** — la última línea de stdout es la ruta del reporte, que vive bajo
    el tmpdir de pytest, **cuyo nombre es el del test**, así que cualquier substring del nombre del
    test matchea sin que el lint haya reportado nada.
 
 ## Layout
+
+Los principales; cada archivo que no figura dice qué cubre en la primera línea de su docstring.
 
 | Archivo | Cubre | Estrategia |
 |---|---|---|
@@ -276,7 +278,7 @@ que ejerza la rama verdadera, no aflojar el gate.
 | 1 | Tests que **pasan por construcción** | `python tools/mutar.py --diff` (o `<archivo>`) |
 | 2 | Promesas de **schema compartido** que son sólo prosa | `tests/test_backends_schema.py` (tier 0) |
 | 3 | Un **doble** con distinto contrato que la función real | test de paridad al lado del doble |
-| 4 | Funciones que **nadie ejecuta** | `pytest tests/poblada/test_cobertura.py -m poblada` (~11 s) |
+| 4 | Funciones que **nadie ejecuta** | `pytest tests/poblada/test_cobertura.py -m poblada` (~12 min) |
 | 5 | La **doc afirmando cosas del código** | `tests/test_docs_ejecutables.py` (tier 0) |
 | 6 | Un script que **pisa lo que ya escribió** | correr dos veces y hashear `vault/**/*.md` (ver abajo) |
 | 7 | Un símbolo **nuevo con nombre en castellano** | `tests/test_idioma_codigo.py` (tier 0) |

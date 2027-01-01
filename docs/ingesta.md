@@ -5,12 +5,12 @@
 > cuántos papers se parte y cuántos llegan a la ficha—, **las dos ingestas lado a lado**, y **campo
 > por campo quién llena la ficha y de dónde sale cada cosa**.
 >
-> Describe el estado **vigente**. Lo propuesto y no implementado va al final, en *Backlog abierto*.
+> Describe el estado **vigente**.
 
 ## 1. El embudo
 
-Un ingest no procesa todo lo que ADS devuelve. Se angosta en cinco escalones, y sólo uno de ellos
-es visible en el stdout de la corrida:
+Un ingest no procesa todo lo que ADS devuelve. Se angosta por escalones, y casi ninguno
+se ve en el stdout de la corrida (`prisma.py <slug>` los cuenta):
 
 ```
 n_found  (lo que ADS dice que hay)
@@ -20,7 +20,7 @@ n_found  (lo que ADS dice que hay)
          └─ SÓLO los core se bajan         ← fetch_arxiv.main · make_notes.write_paper_notes
             └─ candidatos del chaining     ← no se bajan hasta que los juzgues (triage)
                └─ los que el PDF falló     ← build/<slug>/missing_pdf.json → sin fulltext
-                  └─ "papers clave"        ← la extracción LLM (criterio no definido, #62)
+                  └─ los que se leyeron    ← la extracción LLM (todos, o un subconjunto declarado)
                      └─ ejes en disputa    ← el contraste cross-paper (#72)
                         └─ lo que llegó a la ficha  ← la síntesis (red: #75)
 ```
@@ -38,7 +38,7 @@ fulltext**, no sobre todo el universo.
 | Core / no-core | `classify()` | regex `relevance.facets` + doctype + `require`/`min_facets` | no |
 | Recall extra | chaining, glifo, `--sweep` | grafo de citas anclado al sujeto; full-text | ranking del sweep: **sí** |
 | Triage | **vos / el LLM** | título+abstract, pertinencia al sujeto | no |
-| Extracción | **el LLM** | "papers clave" — sin definir | no |
+| Extracción | **vos** | `triage.py --prioridad` ordena; `--extraccion todos\|subconjunto --reason` declara el recorte (#62, D-13) | ordena: no |
 
 Las dos decisiones que importan —qué es core y qué es pertinente— son **ciegas a las citas**. Éstas
 sólo ordenan. El chaining corre en **las dos direcciones** (`references()` hacia atrás,
@@ -97,11 +97,7 @@ para letras con lookalikes conocidos, y marca los papers `via: glyph`.
 ## 2. Las dos ingestas
 
 > El orden canónico de la cadena vive en el header de `scripts/ingest_star.py` (y en
-> `cfg.CADENA_ESTRELLA`): este diagrama es una **vista**, no la fuente de verdad. ⚠ Hasta el
-> 2026-08-24 la contradecía —ponía `extract_fulltext` **antes** de `make_notes` y omitía
-> `check_retractions`—, y no era cosmético: `extract_fulltext` llama a `make_notes.stamp_fulltext`,
-> que **devuelve `False` si la nota todavía no existe**. El diagrama enseñaba un orden en el que ese
-> paso no hacía nada.
+> `cfg.CADENA_ESTRELLA`): este diagrama es una **vista**, no la fuente de verdad.
 
 ```mermaid
 flowchart TD
@@ -147,13 +143,12 @@ Diferencias que importan:
 | Clave de cita | bibcode ADS | bibcode, o sintética `AAAA+Autor` |
 | Destino | `wiki/stars/<slug>.md` | `wiki/concepts/<area>/<concept>.md` |
 | Retro-linkeo | seeds `stars` add-only | seeds `thesis_links` + retro-tag por grep de aliases |
-| Matriz método×estrella | se toca | **no** se toca |
+| Matriz método×estrella | se re-estampa | se re-estampa (`methods` nuevos) |
 
 El **modo off-ADS** existe para métodos de otras disciplinas (estadística, ML) al servicio del foco
 astro, cuya bibliografía canónica vive fuera de ADS.
 
-⚠ **Actualizado el 2026-08-27 (issue #143).** Acá decía *"sin query no hay descubrimiento … y por eso
-`busquedas` queda vacía"*, y desde #104 eso es falso — justo para la feature más grande del rango:
+Cómo se descubren sus fuentes (#104):
 
 - Un tema off-ADS **mixto** con `query:` poblada corre el **descubrimiento ADS completo** (misma
   lente, mismas puertas de D-26) y **sí** escribe `busquedas`. Sólo con `extra_core:` y sin
@@ -181,7 +176,7 @@ Tres capas con **estatus epistémico distinto**, y el disclaimer de cabecera exi
 flowchart LR
     NEA["NEA + SIMBAD<br/>raw/ground_truth/slug.json"] -->|determinista| FM["FRONTMATTER<br/>auditable"]
     ADS["metadata ADS"] -->|determinista| FM
-    PAP["fulltext de los papers"] -->|juicio LLM| PROSA["CUERPO<br/>síntesis a revisar"]
+    PAP["PDF de los papers"] -->|juicio LLM| PROSA["CUERPO<br/>síntesis a revisar"]
     PAP -->|juicio LLM| FML["frontmatter LLM<br/>methods, disputes, indicadores"]
     FML -.-> FM
 ```
@@ -201,9 +196,11 @@ flowchart LR
 | cuerpo | `## Inventario por eje` | **LLM** | el paso de **contraste**: qué dice cada paper sobre cada eje en disputa (sin columna "valor adoptado") |
 | cuerpo | `## Resumen` | **LLM** | síntesis de los papers, apoyada en el inventario, con `[[bibcode]]` |
 | cuerpo | `## Huecos` | **LLM** | qué falta para que la ficha alcance sola |
-| cuerpo | `## Papers`, `## Planetas`, `## Métodos aplicados` | script (tablas **estampadas**) | los tres roll-ups son materializados desde 1.35.0 (D-10/D-11, INV-81) — se re-estampan con `make_notes.py <slug>` |
+| cuerpo | `## Papers`, `## Planetas`, `## Métodos aplicados` | script (tablas **estampadas**) | se re-estampan con `make_notes.py <slug>` (D-10/D-11, INV-81) |
+| cuerpo | `## Indicadores de actividad esperados` | script (estampada) | `activity_indicators_expected`, con link al concepto de cada uno (#250) |
+| cuerpo | `## Datos públicos` | script (estampada) | `data_availability` de las notas de paper (#424) |
 | cuerpo | `## Excluidos por el filtro` | script | snapshot de los no-core, top por citas |
-| cuerpo | `## Verificación de citas` | **LLM** | salida de `verify-citations`, **con fecha** |
+| cuerpo | `## Verificación de citas` | script (`write_verif_sidecar.py`) | el resumen con fecha de `verify-citations`; la tabla par por par vive en el hermano `<nota>.verif.md` (#344) |
 
 En la nota de **concepto** la tabla es más corta porque **no hay ground-truth**: frontmatter
 `name` / `aliases` / `tags` / `confidence`, y todo lo demás (`## Síntesis`, `## Inventario por eje`,
@@ -255,44 +252,3 @@ tema (ADS y off-ADS) escriben el mismo bloque.
   de la cadena; si su bibcode no aparece citado en ninguna ficha ni concepto, esa extracción se
   perdió. El lint lo reporta como backlog. Se cierra sintetizándolo, o declarando `no_sintetizado:
   [{sujeto, motivo}]` (por sujeto, #553; el escalar bloquea) en su nota cuando la regla de poda manda dejarlo fuera de la prosa.
-
-## 5. Backlog abierto
-
-Esta ingesta tiene huecos conocidos y numerados; el detalle de cada uno está en su issue.
-
-⚠ **Revisado el 2026-08-27 (issue #142).** Esta sección listaba **catorce** issues ya cerrados
-—#63, #78, #79, #80, #82, #83, #85, #86, #87, #88, #89, #90, #91, #92— mientras el encabezado de
-este documento promete describir *"el estado **vigente**"*. Un doc que se anuncia como vigente y
-lista deuda saldada manda a re-implementar lo hecho: era el drift v1.36→1.67 concentrado en un solo
-archivo. Cada cierre se verificó contra el código, no contra el issue.
-
-| Tema | Issue | Estado |
-|---|---|---|
-| Qué papers leer (criterio de la extracción) cuando el core es enorme | #62 | **abierto** — hay escotilla, no criterio: `triage.py <slug> --prioridad` ordena la cola (por facetas del objetivo, #87, y agrupada por puerta de D-26, #126) y `--extraccion todos\|subconjunto --reason` **declara** el recorte. Lo que falta es el criterio en sí |
-
-**Cerrados desde la última revisión** (con dónde vive cada uno, para que no se re-propongan):
-
-| Issue | Cerrado en |
-|---|---|
-| #63 · persistir los veredictos `aparente` de find-contradictions | `lib_config.load_no_disputas` / `save_no_disputa` (INV-125) |
-| #78 · tema mixto sólo off-ADS-first | `ingest_theme.main` — `if meta.get("query")` (INV-123) |
-| #79 · sesgo de edad en el orden por citas | `query_ads.RECENT_SORT`, la segunda pasada por fecha al truncar |
-| #80 · libros: `pending` y unidad de cita | `cfg.PENDING_OK` (4 valores) · `cfg.UNIDAD_CITA_OK` |
-| #82 · aliases desde SIMBAD, con checkpoint | `fetch_ground_truth` → `_simbad_aliases` + categoría del lint |
-| #83 · `setup` no propone facetas | `query_ads.propose_facets` (INV-124) |
-| #85 · el `fq` de la lente astro hardcodeado | `query_ads.search_fq()` |
-| #86 · registro sin abstract | `query_ads` marca y cuenta `sin_abstract` |
-| #87 · facetas matcheadas sin usar | `triage.py --prioridad` |
-| #88 · el `--sweep` no deja rastro | `cfg.save_barrido` → `barridos: []` (acumulativo) |
-| #89 · el aceptado sin motivo ni origen | `extra_core` como lista de mapas `{bibcode, via, motivo[, fecha]}` (D-58; `lib_config.load_extra_core` exige los tres primeros —el `motivo` por `declared_motive`: ni `true` ni el `<…>` del snippet, #623—, `fecha` es opcional y el snippet la estampa) |
-| #90 · core sin PDF no se marca en su nota | lint: *paper relevante sin fuente en disco* |
-| #91 · veredictos sin resolver bajo un encabezado que certifica | lint: `verif_sin_resolver` (bloqueante, INV-117) |
-| #92 · las keywords no llegan a la nota | `make_notes.stamp_keywords` (D-17) |
-
-**Dos patrones transversales**, que valen más que los issues sueltos: (a) #86/#88/#89/#90 escriben
-los cuatro al registro versionado → **una tanda de schema, no cuatro migraciones**; (b) #79 acumula
-cuatro ocurrencias del mismo orden por citas (truncamiento, ranking del sweep, apéndice de excluidos,
-listado del triage), y sólo la primera es server-side — **las cuatro están hechas**: las dos
-primeras en 1.12.0, y el apéndice (`make_notes.excluded_table`) y el listado del triage
-(`triage.py`, la cola de candidatos) ordenan hoy con la misma política única,
-`lib_config.sort_by_citation_rate` (citas/año).

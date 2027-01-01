@@ -48,8 +48,9 @@ para ingestar. En Windows, los comandos de shell corren en Git Bash o WSL.
 | `vault/wiki/matrices/method_star.md` | Matriz método × estrella — **estampada** desde la extracción (`make_notes.py --restamp-matrix`, #429; no se edita a mano). Fila = método por clave normalizada, columna = ficha de `stars/`, celda = los `[[bibcode]]` de los papers de esa estrella que lo declaran en `methods`. El `—` significa «ningún paper de esa estrella **en este corpus** lo declara», y por eso la sección declara su alcance: es una afirmación negativa (D-34). ⚠ **No** espeja `methods_applied.literature` (ese campo lo cura el agente y no tiene clave de join con `methods`). |
 | `vault/wiki/index.md` | Catálogo de la wiki (se actualiza en cada operación). |
 | `vault/wiki/log.md` | Registro append-only de operaciones. |
-| `vault/config/stars.yaml` · `vault/config/themes.yaml` | Estrellas / temas de la bóveda (nombres canónicos + alias). |
+| `vault/config/stars.yaml` · `vault/config/themes.yaml` | Estrellas / temas de la bóveda (nombres canónicos + alias). El schema de un tema está en `vault/config/themes.example.yaml` (#376). |
 | `vault/config/ads_dev_key` | Token NASA ADS — **GITIGNORED** (nunca se commitea). |
+| `vault/config/mailto` | Opcional, **GITIGNORED**: tu dirección para OpenAlex, Crossref y Unpaywall (o `ALMAGESTO_MAILTO`). Sin ella no sale ninguna y funcionan igual. |
 | `vault/config/registro/_red.yaml` | **Cuándo se miró afuera por última vez** (retracciones, correcciones, versiones, ground-truth, snapshot web, citas-puerta2) **y qué NO se pudo mirar** (`no_evaluados`, #172). Lo escribe `python scripts/sweep_external.py`, la pasada de red unificada. |
 | `vault/config/registro/<slug>.yaml` | **Registro de ingesta por sujeto (se commitea).** `busquedas` (lista, **acumulativa**: una entrada por corrida; D-28: el universo es la unión): la escribe `query_ads` con `fecha`, `query` efectiva, **`fq`** resuelto (#238/#295; la pantalla lo imprime siempre con procedencia, #354), `rows`, **`traidos`** (#458: ADS topea en 2000 por request y `query_ads` pagina), `n_found`, `n_total`, `n_nuevos`/`n_ya_estaban`, `n_core`, `n_candidates`, `n_dropped`, `truncated`, `almagesto_version`, **`bibcodes`** y **`lente`** (contra la que se detecta la lente desincronizada). `cadena`: qué pasos corrieron, con fecha y versión. `decisiones`: qué descartaste y por qué, en los dos carriles (candidatos del triage y fuentes declaradas de un tema off-ADS). |
 | `build/` · `outputs/` | **GITIGNORED** — intermedios de ingesta y reportes de lint. |
@@ -326,32 +327,9 @@ python scripts/triage.py <slug> --drop-core <bib> --reason "…"  # ⛔ borra PD
                                     #   (paper, sujeto). La decisión queda versionada; el artefacto no
 ```
 
-⚠ **#166 · flags que existían sólo en su propio `--help`.** El barrido de la auditoría 2026-08-27
-encontró **18** banderas de `argparse` que ningún documento del repo nombraba — la peor,
-`fetch_web --force-note`, cuya propia ayuda dice *"PISA la extracción LLM"*. Un flag destructivo sin
-mención fuera de su `--help` no tiene dónde declararse como escotilla, que es justamente lo que este
-bloque arregla. Las otras quedan cubiertas por los bloques de arriba (`--prioridad`, `--drop-core`,
-`--accept-source`, `--theme`/`--topics`/`--resolve` de `discover.py`,
-`extract_fulltext --ocr`, `trace_invariants --check`) o son de
-conveniencia (`--max`, `--paper`, `--out`, `--accessed`, `--json`,
-`--root`): la lista completa está en el issue.
-⚠ **Y la promesa se cumple sólo acá (re-medido el 2026-09-04):** `discover.py --seed <topic_id>`
-(el ranking por citas dentro de un topic de OpenAlex) y `make_notes.py --web … --pending
-{paywall|scan|unextractable|adquisicion} --reason "<motivo>"` (la fuente no conseguida, #80) no
-los nombra ningún otro documento: este párrafo es su única mención fuera del `--help`.
-`discover.py` declara **siete** banderas (`--theme --topics --seed --seed-terms --rows
---rows-por-termino --resolve`; #293/#294 sumaron `--seed-terms` y `--rows-por-termino`), no tres.
-#673 sacó tres perillas sin registro o que desviaban un artefacto: `--min-citadores` de `discover.py`
-(el corte del anclaje no quedaba en el registro, la falla de #210: queda fijo en 2),
-`--out-dir` de `extraction_prompt.py` (mandaba la extracción, no regenerable, fuera de
-`vault/raw/extraccion/<slug>`) y `--out` de `citation_index.py` (nadie leía un índice construido en
-otro lado).
-#678 sacó `--limit` de `fetch_pdf.py` y `fetch_arxiv.py`: una corrida parcial dejaba un residuo
-(`missing_pdf.json`) que nada registraba como parcial (H-05). Toda corrida es completa; la
-cadena es idempotente.
-`contrast.py --corto` y `contrast.py --limite` **se retiraron** (AUD-287): eran el opt-in que
-reintroducía el corte dentro de la cita que #314 midió, y ningún skill los usaba — `contrast.py`
-imprime cada valor entero, siempre.
+Dos modos que sólo se nombran acá: `discover.py --seed <topic_id>` (el ranking por citas dentro de un topic de
+OpenAlex) y `make_notes.py --web … --pending {paywall|scan|unextractable|adquisicion} --reason "<motivo>"`
+(la fuente no conseguida, #80).
 
 **Backfills** (re-estampados deterministas e idempotentes):
 
@@ -514,24 +492,9 @@ solo:
 - **El token ADS (`vault/config/ads_dev_key`):** gitignored, nunca se commitea. Es lo primero que
   falta al clonar en otra máquina: ponelo de nuevo ahí (o exportá `ADS_DEV_KEY`).
 
-Lo que **sí** viaja desde 1.9.0 y antes no: el **registro de ingesta** (`vault/config/registro/<slug>.yaml`).
-Hasta 1.8.x había dos cosas atrapadas en `build/` que no eran regenerables:
-
-- **el juicio de curación** — qué descartaste y **por qué**: el candidato del citation chaining, y
-  también la fuente declarada de un tema off-ADS que evaluaste y dejaste afuera
-  (`triage.py <slug> --drop-source <clave> --reason "…"`). Un
-  `ads.json` sí se regenera (se le vuelve a pedir a ADS); tu decisión sobre título+abstract, no. En
-  otra máquina el triage te re-proponía todo lo descartado, sin el motivo, y había que rehacer el
-  trabajo. (Asimetría que lo delataba: los candidatos **aceptados** ya persistían en config
-  versionada, vía `extra_core`; los rechazados no.)
-- **el registro de la búsqueda** — la query efectiva, la fecha, los límites y los conteos. Sin eso no
-  hay forma de saber **sobre qué universo de papers afirma una ficha**, que es lo que cualquier
-  revisión sistemática está obligada a dejar asentado.
-
-Consecuencia práctica: el lint ya no da un **falso limpio** en una máquina sin `build/`. Antes los
-chequeos de *triage pendiente* y *corpus truncado* recorrían `build/` y, si no estaba, reportaban 0
-sin haber mirado nada; ahora caen al registro y reportan el snapshot **con su fecha**, aclarando que
-no es el conteo vigente.
+Lo que **sí** viaja es el **registro de ingesta** (`vault/config/registro/<slug>.yaml`): qué se descartó y por
+qué, y cada búsqueda con su query, fecha y conteos. Es lo que no se puede regenerar, y por eso en una máquina
+sin `build/` el lint reporta *triage pendiente* y *corpus truncado* desde el registro, con su fecha.
 
 **El `.txt` no siempre es la versión publicada.** Cuando el PDF vino de arXiv, el texto completo es
 el del **eprint**, que en un `v1` pre-referato puede traer valores y secciones distintos de los del
@@ -539,9 +502,8 @@ paper publicado que identifica el bibcode. La nota de cada paper lo registra en 
 (`eprint | ads | publisher | web`, más `eprint_version` cuando se conoce), y `null` significa
 **desconocido**, no "publicado". Importa al citar: ante una diferencia numérica entre lo que dice la
 ficha y lo que dice el `.txt`, con `pdf_source: eprint` lo primero que hay que descartar es que sean
-dos versiones del mismo paper. Un corpus bajado antes de la versión 1.10.0 se completa sin re-bajar
-nada: `python scripts/extract_fulltext.py <slug>` lee la marca que arXiv estampa en el texto que ya
-está en disco.
+dos versiones del mismo paper. Si falta, `python scripts/extract_fulltext.py <slug>` lo lee de la marca que
+arXiv estampa en el texto, sin re-bajar nada.
 
 Sin rutas absolutas hardcodeadas: los scripts resuelven el root del repo desde `__file__`
 (`scripts/lib_config.py`), no asumen `cwd` ni `/home/...`.
@@ -556,10 +518,8 @@ grafo lleno de nodos ajenos a la bóveda (reportes de lint de `outputs/`, README
 
 1. Obsidian → **"Open folder as vault"** → elegir la carpeta **`vault/`** del repo.
 2. *(Opcional)* Instalar/activar el plugin **Dataview** (Settings → Community plugins → Browse →
-   "Dataview" → Install + Enable). **Los roll-ups de las fichas ya no lo necesitan**: desde 1.35.0
-   `## Papers`, `## Planetas` y `## Métodos aplicados` son tablas **estampadas** (D-10/D-11), para
-   que un agente que abre el `.md` vea los resultados y no el código de una query. El plugin sólo
-   hace falta si vos escribís queries propias en tus notas.
+   "Dataview" → Install + Enable). **Las fichas no lo necesitan**: sus tablas están
+   **estampadas** (D-10/D-11). El plugin sólo hace falta si vos escribís queries propias en tus notas.
 
 La config compartible del vault se commitea (`vault/.obsidian/app.json`, `core-plugins.json`,
 `community-plugins.json`, `graph.json`); lo volátil por máquina (`workspace.json`, `cache`), el
