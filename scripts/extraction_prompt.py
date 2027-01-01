@@ -691,7 +691,7 @@ imprime el comando de curación listo para pegar — la decisión de sacar el pa
 usuario, porque el paper puede ser core de OTRO sujeto.
 
 **`data_availability`: los datos que ESTE paper publica** (#424) —la sección *Data availability*, una nota
-al pie, un catálogo del CDS/VizieR—: su `doi` o su `url`, qué son (`que`) y dónde lo dice
+al pie, un catálogo del CDS/VizieR—: su `doi`, su `url` o los dos, qué son (`que`) y dónde lo dice
 (`localizador`). Va acá y no en `ground_truth`. Datos de otros que el paper usa no entran; si no publica
 ninguno, lista vacía.
 

@@ -5857,3 +5857,10 @@ título de `retracted` y las poblaciones. **#719** (simulado): dos citas sin mar
 marcadas → exit 0. **#720:** la bóveda no tiene enlaces con ruta, así que esa rama queda sin caso real.
 **#722:** 648 fuentes, ninguna cae al `.txt`; el fan-out no se corrió. **#724:** extracción de `2026Peroux`
 repetida: el agente no abrió la nota y trae 39 filas contra 20 de la previa, con todos sus números.
+
+## #725, #726 — truncación tapada y datos publicados (v1.419.2, v1.420.0, 2027-01-01)
+
+Validados por la instancia. **#725:** sin `build/`, `ica-ruido` sale truncado con fecha 2026-11-11
+(7039 / 2000) y es el único de 37 registros que cambia. **#726:** la extracción repetida de `2026Peroux` puso
+el DOI en `data_availability` y dejó `role` vacío; cosechar dos veces no duplica y las 7 notas que ya traían
+el campo no cambian.

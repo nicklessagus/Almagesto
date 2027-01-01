@@ -46,22 +46,12 @@ seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos 
 
 **Devolver si:** un paso de un skill falla o deja un bloqueante.
 
-## #725 · v1.419.2 — la corrida que no consultó ADS no tapa la truncación
+## #727 · v1.420.1 — el `role` vacío que el lector contestó no es deuda
 
-**Acción en la bóveda:** ninguna. Trae también la corrección de #724 para las notas con `sin_abstract_motivo`.
+**Acción en la bóveda:** ninguna.
 
-**Cómo validarlo:** sin `build/`, `lint.py` reporta `ica-ruido` truncado con fecha 2026-11-11, igual que con
-`build/`. El prompt de `1901Pearson`, `1933Hotelling` y `2012Naik` dice que la fuente no tiene abstract.
+**Cómo validarlo:** «Campos incompletos» baja de 10 a 7: salen `2026Peroux`, `2026arXiv260103244T` y
+`2023spi..conf...22M`, cuyas extracciones traen `"role": []`. Las dos últimas se leyeron antes de que el prompt
+permitiera el vacío: mirar si alguna merece un rol.
 
-**Devolver si:** aparece un «triage pendiente» de una búsqueda vieja que ya se juzgó.
-
-## #726 · v1.420.0 — la extracción pide los datos que publica el paper
-
-**Acción en la bóveda:** mover a `data_availability` de `2026Peroux` el DOI que quedó en `ground_truth`, y
-decidir su `role` (puede ir vacío).
-
-**Cómo validarlo:** repetir la extracción de `2026Peroux`: el DOI de la colección sale en
-`data_availability` y, al cosechar, aparece en la nota sin tocar lo demás. Las 7 notas que ya lo traen no
-cambian al re-cosechar.
-
-**Devolver si:** el lector mete datos de otros, o el cosechador duplica una entrada.
+**Devolver si:** deja de contarse una nota que nadie leyó.

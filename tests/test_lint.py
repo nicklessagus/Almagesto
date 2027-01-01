@@ -12601,3 +12601,18 @@ def test_725_la_corrida_que_no_consulto_no_tapa_la_truncacion(toy_vault):
     sana = {"fecha": "2027-01-01", "n_found": 0, "truncated": False}
     assert lint.check_registro_fallback("ica", {"busquedas": [real, sana]}) == ([], []), \
         "una consulta que devolvió 0 sí midió"
+
+
+@pytest.mark.parametrize("extracciones, deuda", [
+    ([], True), ([{"role": []}], False), ([{"role": ["arbitro"]}], True), ([{}], True),
+    ([{"role": []}, {"role": ["aplicacion"]}], True), ([{"bibcode": "2026PX", "role": []}], True)])
+def test_727_el_role_vacio_que_el_lector_contesto_no_es_deuda(toy_vault, extracciones, deuda):
+    """#727 — the stub is born with `role: []`, so only the stored extraction tells «nobody filled it»
+    from «read, and none fits» (a data release, an instrument manual)."""
+    d = cfg.EXTRACCION / "s"
+    d.mkdir(parents=True, exist_ok=True)
+    for i, data in enumerate(extracciones):      # the identity is the `bibcode` INSIDE (#374)
+        (d / f"e{i}.json").write_text(json.dumps({"bibcode": "2026P", **data}), encoding="utf-8")
+    mk_note(toy_vault.PAPERS, "2026P", {"tags": ["paper"], "bibcode": "2026P", "methods": ["m"], "role": []}, "")
+    hall = [m for s, m in lint.collect().por_clave("incomplete").items if s == "2026P" and "sin `role`" in m]
+    assert bool(hall) is deuda

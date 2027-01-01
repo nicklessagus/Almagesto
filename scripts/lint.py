@@ -5323,6 +5323,14 @@ def check_paper_pending(stem: str, fm: dict, aceptados: dict | None = None) -> t
     return version_publicada, pending_srcs, vocabulario_cerrado, preprint_aceptado
 
 
+def role_answered_empty(stem: str, fm: dict) -> bool:
+    """A reader answered that NO role fits: every stored extraction that carries `role` has it empty
+    (#727). The note cannot tell it —the stub is born with `role: []` too—; the extraction can."""
+    dichos = [d["role"] for d in lq._extraction_index().get(str(fm.get("bibcode") or stem), [])
+              if isinstance(d.get("role"), list)]
+    return bool(dichos) and not any(dichos)
+
+
 def check_paper_role(stem: str, fm: dict, thesis_refs: dict, method_refs: dict) -> tuple:
     """`(vocabulario_cerrado, incomplete)` — `role`, the closed vocabulary that makes «contrast two papers»
     defined at all (#73).
@@ -5345,7 +5353,7 @@ def check_paper_role(stem: str, fm: dict, thesis_refs: dict, method_refs: dict) 
             vocabulario_cerrado.append((stem, f"[role · papers] `role: {r}` no está en el vocabulario "
                                     f"({'/'.join(ROLES)}) → typo: el rol queda mudo para el "
                                     f"contraste cross-paper"))
-    if fm.get("methods") and not roles:
+    if fm.get("methods") and not roles and not role_answered_empty(stem, fm):
         incomplete.append((stem, "paper extraído sin `role` (fundacional/aplicacion/arbitro) "
                                  "→ sin rol, contrastarlo contra otro no está definido"))
     for tl in fm.get("thesis_links") or []:

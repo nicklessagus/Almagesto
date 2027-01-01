@@ -1330,7 +1330,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
 - `incomplete` — **Campos incompletos.** No bloquean; el conteo vigente es el de los sitios que
   pueblan `incomplete` en `lint.py`, no una lista en prosa (#147). Hoy: `P_rot` sin documentar en la prosa (el frontmatter nulo no es hallazgo,
   #70); `activity_indicators_expected` vacío; planeta del frontmatter no discutido en la prosa (la letra en código cuenta, #708); paper
-  core sin `methods` (sin extraer); paper extraído sin `role`; `unidad_cita` de documento largo sin
+  core sin `methods` (sin extraer); paper extraído sin `role` (salvo que su extracción traiga `"role": []`: el lector contestó que ninguno
+  corresponde, #727); `unidad_cita` de documento largo sin
   `alcance` (#80); paper relevante sin fuente en disco (#90: es core y no hay qué leer); ficha sin su
   `raw/ground_truth/<slug>.json` (el barrido del espejo #70 lo maneja el JSON: sin archivo, nadie
   vigila la ficha — es "la garantía no corrió acá", no "hay una violación"); un
