@@ -3610,6 +3610,16 @@
    "number": 724,
    "title": "Los prompts de extracción y verificación mandan a buscar afuera lo que podrían decir",
    "state": "OPEN"
+  },
+  {
+   "number": 725,
+   "title": "Una corrida sin consulta a ADS tapa en el registro que el corpus está truncado",
+   "state": "OPEN"
+  },
+  {
+   "number": 726,
+   "title": "La extracción no pide data_availability, y el DOI de los datos termina en otro campo",
+   "state": "OPEN"
   }
  ]
 }

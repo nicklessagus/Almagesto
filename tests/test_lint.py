@@ -12587,3 +12587,17 @@ def test_720_un_dato_de_otro_tipo_es_un_hallazgo_y_no_un_traceback(toy_vault):
                  encoding="utf-8")
     cfg.OBJECTIVE_YAML.write_text("name: x\nrelevance: texto\n", encoding="utf-8")
     assert any("mass_earth" in m for _s, m in lint.collect().por_clave("mass_issues").items)
+
+
+def test_725_la_corrida_que_no_consulto_no_tapa_la_truncacion(toy_vault):
+    """#725 — measured on `ica-ruido`: the run of 2026-12-29 brought only declared papers
+    (`n_found: null`) and its `truncated: false` hid the 7039/2000 of the last real search."""
+    real = {"fecha": "2026-11-11", "n_found": 7039, "traidos": 2000, "rows": 2000, "truncated": True,
+            "truncated_glyph": 1, "n_candidates": 3}
+    muda = {"fecha": "2026-12-29", "n_found": None, "truncated": False, "n_candidates": 0}
+    tp, tc = lint.check_registro_fallback("ica", {"busquedas": [real, muda]})
+    assert len(tp) == 1 and len(tc) == 2 and all("2026-11-11" in m for _s, m in tp + tc)
+    assert lint.check_registro_fallback("ica", {"busquedas": [muda]}) == ([], [])
+    sana = {"fecha": "2027-01-01", "n_found": 0, "truncated": False}
+    assert lint.check_registro_fallback("ica", {"busquedas": [real, sana]}) == ([], []), \
+        "una consulta que devolvió 0 sí midió"

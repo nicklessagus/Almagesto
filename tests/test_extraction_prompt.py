@@ -913,3 +913,13 @@ def test_724_el_prompt_dice_si_el_abstract_esta_y_no_manda_abrir_la_nota(toy_vau
     monkeypatch.setattr(cfg, "pdf_slug", lambda *_a: None)
     assert "No abras la nota" not in ep.build_prompt("test_star", "2026P", "Estrella Test", []), \
         "sin PDF, la nota ES la fuente"
+
+
+def test_724_la_fuente_sin_abstract_declarada_no_se_manda_a_transcribir(toy_vault):
+    """#724 — with `sin_abstract_motivo` the placeholder is the right state: «fill it, transcribed
+    from the PDF» ordered to fabricate one (three 1901-2012 notes of a real vault)."""
+    from conftest import mk_note
+    mk_note(cfg.PAPERS, "1901P", {"bibcode": "1901P", "tags": ["paper"],
+                                  "sin_abstract_motivo": "el artículo de 1901 no trae abstract"},
+            f"# x\n\n## Abstract\n{cfg.ABSTRACT_PLACEHOLDER}\n")
+    assert "no tiene** abstract" in ep._abstract_note("1901P") and "vacío" in ep._abstract_note("1901P")

@@ -1486,6 +1486,9 @@ portadores:
     funcion: harvest_views.transcribed_note
     patron: 'sin_abstract'
     consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: fuera-de-alcance
+        motivo: "#724 — lee si la nota declara que la fuente no tiene abstract, para no mandar a transcribirlo."
       - modulo: scripts/make_notes.py
         estado: fuera-de-alcance
         motivo: >-
@@ -3290,6 +3293,9 @@ portadores:
     funcion: lib_config.declared_motive
     patron: 'get\("(sin_bibtex|sin_abstract_motivo|sin_conclusiones|pending_motivo|corpus_sin_probe)"\)|(\bget\("motivo"\)|\bmotivo|\breason)( or "")?\)?\.strip\(\)|if not (motivo|reason)\b'
     consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: usa
+        motivo: "#724 — lee si la nota declara que la fuente no tiene abstract, para no mandar a transcribirlo."
       - modulo: scripts/query_ads.py
         estado: usa
         motivo: "`cero_verdadero` (#589) se lee con `declared_motive` (AUD-607)."

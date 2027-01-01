@@ -2954,10 +2954,14 @@ def check_registro_fallback(slug: str, reg: dict) -> tuple:
     having looked at anything — a «clean» that did not mean clean. The snapshot is not the living
     truth, so it is reported WITH its date and saying the scratch is missing: a dated figure beats
     an invented zero.
+
+    #725 — the snapshot is the last run that ASKED ADS: one of only `extra_core` stores `n_found: null`
+    and its `truncated: false` measured nothing (D-43), but hid the truncation of the real search.
     """
     triage_pending: list = []
     truncated_corpora: list = []
-    bs = [x for x in cfg.as_list(reg.get("busquedas")) if isinstance(x, dict)]
+    bs = [x for x in cfg.as_list(reg.get("busquedas"))
+          if isinstance(x, dict) and x.get("n_found", 0) is not None]
     b = bs[-1] if bs else {}
     fecha = b.get("fecha") or "s/f"
     if b.get("n_candidates"):

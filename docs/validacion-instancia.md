@@ -90,3 +90,12 @@ seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos 
 
 **Cómo validarlo:** leer `README.md`, `docs/ingesta.md` y `docs/operacion.md` como alguien que llega de cero;
 lo que no coincida con lo que hacés todos los días, se devuelve.
+
+## #725 · v1.419.2 — la corrida que no consultó ADS no tapa la truncación
+
+**Acción en la bóveda:** ninguna. Trae también la corrección de #724 para las notas con `sin_abstract_motivo`.
+
+**Cómo validarlo:** sin `build/`, `lint.py` reporta `ica-ruido` truncado con fecha 2026-11-11, igual que con
+`build/`. El prompt de `1901Pearson`, `1933Hotelling` y `2012Naik` dice que la fuente no tiene abstract.
+
+**Devolver si:** aparece un «triage pendiente» de una búsqueda vieja que ya se juzgó.

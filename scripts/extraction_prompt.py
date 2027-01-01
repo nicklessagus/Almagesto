@@ -318,6 +318,8 @@ def _abstract_note(bibcode: str) -> str:
     note carries the previous views, and reading them ends the independence of this one."""
     nota = cfg.PAPERS / f"{cfg.note_stem(bibcode)}.md"
     text = nota.read_text(encoding="utf-8") if nota.exists() else ""
+    if cfg.declared_motive(cfg.split_fm(text).get("sin_abstract_motivo")):
+        return "la fuente **no tiene** abstract (está declarado en la nota): dejalo **vacío**"
     if "\n## Abstract" in text and not cfg.abstract_pending(text):
         return "la nota **ya lo trae** (viene del catálogo y es la capa auditable): dejalo **vacío**"
     return "la nota **no lo tiene**: llenalo, transcrito del PDF"
