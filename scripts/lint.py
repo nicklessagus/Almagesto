@@ -1402,9 +1402,10 @@ def check_prosa_retractada(anchor_bodies: dict, paper_fms: dict) -> tuple:
         if stem_n in ("log", "index"):
             continue
         texto_n = cfg.solo_prosa(lb.body_and_offset(texto_n)[0])
-        for stem_r in sorted(retracted_stems):
-            for m in re.finditer(r"\[\[" + re.escape(stem_r) + r"(?:\|[^\]]*)?\]\]([^\n]*)", texto_n):
-                destino = (prosa_retractada_marcada if m.group(1).lstrip().startswith(RETRACTED_MARK)
+        for stem_r in sorted(retracted_stems - {stem_n}):          # its own note is not a citation
+            for m in cfg.wikilink_re(stem_r).finditer(texto_n):    # #719: `[[bib#sección]]` too
+                resto = texto_n[m.start():].split("\n", 1)[0].partition("]]")[2]
+                destino = (prosa_retractada_marcada if resto.lstrip().startswith(RETRACTED_MARK)
                            else prosa_retractada)
                 destino.append(
                     (stem_n, f"cita [[{stem_r}]] (RETRACTADO) — "
@@ -4897,8 +4898,9 @@ def check_paper_retractions(stem: str, fm: dict) -> tuple:
     """`(retracted, corrections)` — lo que `check_retractions.py` estampó en la nota (#52/D-47).
 
     Extracted from the paper sub-block of `lint.collect` by #396; the blocks compute and the caller
-    accumulates. A retraction invalidates the source and BLOCKS; a correction does not —the paper is
-    still citable— but it is the signal that most directly AGES a number already extracted.
+    accumulates. A retraction invalidates the source: what blocks is the citation left without its mark
+    (`check_prosa_retractada`, #719), and the paper stays listed. A correction does not invalidate it
+    but is the signal that most directly AGES a number already extracted.
     """
     retracted: list = []
     corrections: list = []
@@ -7492,8 +7494,13 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         if in_dir(f_, "stars") or in_dir(f_, "concepts") or in_dir(f_, "queries"):
             _body, _off = lb.body_and_offset(t_)
             found["localizador_solo_pagina"] += check_page_only_locator(basename(f_)[:-3], _body, _off, _idx598)
+    # D-47 · #719 — paper notes cite other papers too; re-read only if the vault has a retraction
+    _citan = dict(anchor_bodies)
+    if found["retracted"]:
+        _citan |= {str(f): f.read_text(encoding="utf-8") for f in cfg.note_paths(cfg.PAPERS)
+                   if f.stem in paper_fms}
     found["prosa_retractada"], found["prosa_retractada_marcada"] = check_prosa_retractada(
-        anchor_bodies, paper_fms)                                          # D-47
+        _citan, paper_fms)
     found["gt_cambiado"], found["gt_cambiado_marcado"], _gt_marca = check_ground_truth_movido()
     (found["identidad_dup"], found["alias_con_nota"], alias, ya_reportados,
      _id_incompletos) = check_identidad_duplicada(paper_fms, ft_hash, illegible_txt)   # D-19
@@ -7592,11 +7599,11 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('not_evaluated', '⛔ No evaluado: el chequeo no pudo correr (hecho del ENTORNO, no de la bóveda — cuenta para el exit)', SEV_BLOQUEANTE, tuple(found['not_evaluated'])),
         Categoria('broken', 'Wikilinks rotos (página faltante)', SEV_BLOQUEANTE, tuple(found['broken']), poblacion='notas'),
         Categoria('fm_broken', '⛔ Frontmatter no parseable o con forma inválida (la nota evade los chequeos de su tipo)', SEV_BLOQUEANTE, tuple(found['fm_broken']), poblacion='notas'),
-        Categoria('retracted', '⛔ Papers RETRACTADOS citados (frontera dura: fuente no válida)', SEV_BLOQUEANTE, tuple(found['retracted']), poblacion='papers'),
+        Categoria('retracted', 'Papers RETRACTADOS en la bóveda: lo que frena es la cita sin `⛔retractada` (D-47, backlog)', SEV_BACKLOG, tuple(found['retracted']), poblacion='papers'),
         Categoria('gt_cambiado', 'Ground-truth que cambió bajo la prosa, sin marcar (backlog)', SEV_BACKLOG, tuple(found['gt_cambiado']), poblacion='ground_truth_cambios'),
         Categoria('gt_cambiado_marcado', f'Ground-truth cambiado, prosa marcada con `{GT_STALE_MARK}` (visible, no destruida)', SEV_BACKLOG, tuple(found['gt_cambiado_marcado']), poblacion='ground_truth_cambios'),
-        Categoria('prosa_retractada', '⛔ Prosa que cita una fuente RETRACTADA sin marcar', SEV_BLOQUEANTE, tuple(found['prosa_retractada']), poblacion='entidades'),
-        Categoria('prosa_retractada_marcada', 'Prosa sostenida por fuente retractada, marcada (visible, no destruida)', SEV_BACKLOG, tuple(found['prosa_retractada_marcada']), poblacion='entidades'),
+        Categoria('prosa_retractada', '⛔ Prosa que cita una fuente RETRACTADA sin marcar', SEV_BLOQUEANTE, tuple(found['prosa_retractada']), poblacion='verificables'),
+        Categoria('prosa_retractada_marcada', 'Prosa sostenida por fuente retractada, marcada (visible, no destruida)', SEV_BACKLOG, tuple(found['prosa_retractada_marcada']), poblacion='verificables'),
         Categoria('orphans', 'Notas huérfanas (sin links entrantes)', SEV_BLOQUEANTE, tuple([(o, '') for o in orphans]), poblacion='notas'),
         Categoria('corrections', 'Papers con corrección publicada (erratum/corrigendum/EoC) — revisar los valores extraídos de ellos (backlog, el paper sigue siendo citable)', SEV_BACKLOG, tuple(found['corrections']), poblacion='papers'),
         Categoria('contradictions', 'Contradicciones ground-truth ↔ ficha', SEV_BLOQUEANTE, tuple(found['contradictions']), poblacion='ground_truth'),

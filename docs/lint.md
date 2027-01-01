@@ -66,7 +66,8 @@ Deben quedar en **0**:
   por elemento de su tipo.
 - `retracted` — **Papers retractados** (flag `retracted`, lo estampa `scripts/check_retractions.py` vía Crossref;
   la cadena de ingest chequea sólo el slug con `--slug`, el barrido completo es la pasada periódica
-  de `maintain`): una fuente retractada citada rompe la frontera dura.
+  de `maintain`). Backlog (#719): la nota se sigue listando; lo que **bloquea** es su cita sin marcar
+  (`prosa_retractada`).
 - `orphans` — **Páginas huérfanas.** Un auto-link (`[[x]]` dentro de `x`) no es entrante (AUD-500).
   ⚠ Ni el `index.md` (#249) ni la matriz `method_star` cuentan como link entrante: los dos se
   estampan por verdad de disco y listan todo, así que contarlos dejaba el detector en 0 permanente —
@@ -154,7 +155,8 @@ Deben quedar en **0**:
   `versions[]` con nota propia** (#229).
 - `infer_sin_premisas` — **Marca `inferencia` sin premisas** (D-42: sin al menos un `[[bibcode]]` no hay nada que
   auditar). El énfasis markdown alrededor de la palabra no cambia nada (#276).
-- `prosa_retractada` · `prosa_retractada_marcada` — **Fuente retractada citada en prosa sin la marca `⛔retractada`** (D-47, `prosa_retractada`):
+- `prosa_retractada` · `prosa_retractada_marcada` — **Fuente retractada citada en prosa sin la marca `⛔retractada`** (D-47, `prosa_retractada`), en
+  fichas, conceptos, queries y notas de otros papers:
   con la marca pasa a **su propia categoría backlog** (`prosa_retractada_marcada`, *«visible, no
   destruida»*) — no existe severidad «informativa» (AUD-207).
 - `bibtex_sin_fuente` — **`bibtex` sin `bibtex_source`** (#397, `bibtex_sin_fuente`): una entrada de cita **sin

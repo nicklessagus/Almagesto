@@ -9,7 +9,7 @@
 ## ⛔ Frontmatter no parseable o con forma inválida (la nota evade los chequeos de su tipo) (0)
 > sobre 89 notas de `vault/wiki/`
 
-## ⛔ Papers RETRACTADOS citados (frontera dura: fuente no válida) (0)
+## Papers RETRACTADOS en la bóveda: lo que frena es la cita sin `⛔retractada` (D-47, backlog) (0)
 > sobre 60 notas de `papers/`
 
 ## Ground-truth que cambió bajo la prosa, sin marcar (backlog) (0)
@@ -19,10 +19,10 @@
 > sobre 0 ground-truth con `_cambios` estampado por `sweep_external` — los 3 sin la marca NO se miran (#442: un snapshot re-bajado a mano no la lleva; `sweep_external` la estampa)
 
 ## ⛔ Prosa que cita una fuente RETRACTADA sin marcar (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 86 notas que deben verificación (fichas, conceptos, queries y papers)
 
 ## Prosa sostenida por fuente retractada, marcada (visible, no destruida) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 86 notas que deben verificación (fichas, conceptos, queries y papers)
 
 ## Notas huérfanas (sin links entrantes) (2)
 > sobre 89 notas de `vault/wiki/`

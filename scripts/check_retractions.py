@@ -101,7 +101,7 @@ def split_note(text: str) -> tuple[dict | None, str]:
 
 
 def stamp_retraction(path, retraction: dict) -> None:
-    """`retracted: true` + `retraction{...}`: la fuente deja de ser válida (bloqueante en el lint)."""
+    """`retracted: true` + `retraction{...}`: la fuente deja de ser válida (el lint bloquea su cita sin marcar)."""
     # @inv INV-33
     cfg.stamp_fm_fields(path, {"retracted": True, "retraction": retraction})
 

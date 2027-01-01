@@ -94,7 +94,7 @@ python check_sources.py <slug> --firmar <key> --campo author|year|title --motivo
                                     #   #463: cuando el equivocado es el CATÁLOGO (y no el repo), imprime
                                     #   el bloque `metadata_revisada` listo para pegar en ese item de
                                     #   `sources:` — propone y NO escribe; baja el bloqueante a declarado
-python check_retractions.py         # Crossref → marca `retracted` (bloqueante) y `corrections`
+python check_retractions.py         # Crossref → marca `retracted` (bloquea la cita sin `⛔retractada`) y `corrections`
                                     #   (erratum/corrigendum/EoC: backlog) (red); la cadena usa --slug <slug>,
                                     #   sin --slug barre TODA la bóveda (pasada periódica, skill maintain)
 python fetch_bibtex.py --slug <slug> # #397: ÚLTIMO paso de la cadena — el BibTeX OFICIAL de cada

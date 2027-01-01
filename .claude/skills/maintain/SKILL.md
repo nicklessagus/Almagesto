@@ -388,8 +388,8 @@ el barrido completo es tarea periódica (p. ej. mensual, o al cerrar una tanda d
 ```bash
 python scripts/check_retractions.py            # toda la bóveda vía Crossref (red)
 ```
-Si marca alguno (`retracted: true` en la nota; el lint lo vuelve **bloqueante**): revisar cada
-afirmación que cita ese paper (quitar la cita o reflejar la retracción), `log`, commit.
+Si marca alguno (`retracted: true` en la nota): el lint **bloquea** cada cita sin marcar. Revisá la
+afirmación y marcá `[[bibcode]] ⛔retractada`, o bajala a lo que otra fuente sostenga; `log`, commit.
 
 La misma pasada estampa las **correcciones no-retractantes** (#52): `corrections: [{type,
 notice_doi, date, source}]` para cada `erratum` / `corrigendum` / `expression-of-concern` que

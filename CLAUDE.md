@@ -446,8 +446,8 @@ resuelve, no promedia. Vocabulario **cerrado** y bloqueante.
   **regla de poda**—. Motivo **obligatorio**; sin ella, el lint lo reporta como *extraído pero no
   sintetizado*. Su par **pendiente** en un tema: `cola_tema: [{tema, fecha, motivo}]` (#558).
 - `retracted: true` + `retraction{type,notice_doi,date,source}`: lo estampa
-  `scripts/check_retractions.py` (Crossref) y el lint lo surface como **bloqueante** (fuente no
-  válida).
+  `scripts/check_retractions.py` (Crossref). El lint lista y **bloquea** su cita sin
+  `⛔retractada` (#719).
 - `corrections: [{type,notice_doi,date,source}]` (#52): la corrección **no retractante** (`erratum` /
   `corrigendum` / `expression-of-concern`). **No** invalida el paper —sigue citable, por eso es
   **backlog**— pero es la señal que más directamente **envejece un número ya extraído**: al verla,

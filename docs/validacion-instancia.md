@@ -73,3 +73,12 @@ un duplicado de verdad, o uno de los dos campos está mal cargado.
 y `extraction_prompt.py <slug> <bib>` rehúsan con el comando, y `lint.py` da lo mismo que en el repo con PDFs.
 
 **Devolver si:** rehúsan sobre un PDF bajado, o el lint del clon difiere.
+
+## #719 · v1.418.4 — marcar la cita a un retractado desbloquea
+
+**Acción en la bóveda:** ninguna (no hay papers retractados hoy).
+
+**Cómo validarlo:** en un clon, `retracted: true` en un paper citado: el lint sale 1 y nombra cada cita;
+con `⛔retractada` pegado a todas, sale 0 y las lista.
+
+**Devolver si:** una cita sin marcar no aparece, o marcada sigue frenando.

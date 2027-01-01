@@ -251,13 +251,14 @@ def test_huerfanas_solo_conceptos_sueltos(toy_vault, capsys):
     assert "- suelta" in out
 
 
-def test_paper_retractado_bloquea(toy_vault, capsys):
+def test_719_el_paper_retractado_se_lista_y_sin_citas_no_bloquea(toy_vault, capsys):
     # @inv INV-33
+    """#719 — it blocked by existing: marking the citation, what the doc orders, unlocked nothing."""
     mk_note(toy_vault.PAPERS, "2020retR...1..1R",
             {"tags": ["paper"], "retracted": True,
              "retraction": {"type": "retraction", "date": "2021-05-01"}}, "")
     rc, out = run_lint(capsys)
-    assert rc == 1
+    assert rc == 0
     assert "RETRACTADOS" in out and "retraction (2021-05-01)" in out
 
 
@@ -2928,6 +2929,18 @@ def test_cita_marcada_no_bloquea_y_se_lista(toy_vault, capsys):
     rc, rep = run_lint_reporte(capsys)
     linea = [l for l in rep.splitlines() if l.startswith("## Prosa sostenida por fuente retractada")]
     assert linea and linea[0].endswith("(1)")
+    assert rc == 0, "#719: la marca que la doc manda usar tiene que desbloquear"
+
+
+def test_719_la_cita_desde_OTRA_nota_de_paper_y_con_seccion_tambien_bloquea(toy_vault, capsys):
+    # @inv INV-93
+    """#719 — before, the note's existence blocked and hid these two: a paper note that leans on the
+    retracted one, and `[[bib#sección]]`. The retracted paper's own note is not a citation."""
+    mk_note(toy_vault.PAPERS, "2019retR...1..1R", RETRACTADO, "Ver [[2019retR...1..1R]].\n")
+    mk_note(toy_vault.PAPERS, "2020otrO...1..1O", {"tags": ["paper"], "bibcode": "2020otrO...1..1O"},
+            "Toma el período de [[2019retR...1..1R#Tabla 2]].\n")
+    hall = lint.collect().por_clave("prosa_retractada")
+    assert [s for s, _m in hall.items] == ["2020otrO...1..1O"]
 
 
 def test_marca_no_se_confunde_con_prosa(toy_vault, capsys):
