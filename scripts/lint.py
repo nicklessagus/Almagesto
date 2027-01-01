@@ -5250,10 +5250,7 @@ def check_data_availability(stem: str, fm: dict) -> list:
             filas.append((stem, f"`data_availability[{i}]` no es un mapa: se espera "
                                 f"`{{doi|url, que, localizador}}` (#424)"))
             continue
-        faltan = [k for k in ("que", "localizador") if not cfg.signature_text(d, k)]
-        if not cfg.signature_text(d, "doi") and not cfg.signature_text(d, "url"):
-            faltan.insert(0, "doi|url")
-        if faltan:
+        if faltan := cfg.data_pointer_gaps(d):
             filas.append((stem, f"`data_availability[{i}]` sin {', '.join(f'`{k}`' for k in faltan)}"
                                 f" → sin `doi|url` no hay qué seguir, sin `que` es un link y no un "
                                 f"dato, y sin `localizador` la afirmación no se puede chequear "

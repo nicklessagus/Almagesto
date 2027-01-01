@@ -618,6 +618,7 @@ Escribí el resultado en `{out}` y devolvé el mismo JSON en **un solo bloque** 
  "ground_truth":[{{"que":"","valor":"","linea":"","regimen":"","segunda_mano":null}}],
  "ejes":{ejes},"lente":{lente_pedida},
  "aporte":"","hueco":"","salvedades":[],
+ "data_availability":[{{"doi":"","url":"","que":"","localizador":""}}],
  "abstract":"","abstract_es":"","conclusiones":"","conclusiones_es":""}}
 
 Sin comas finales: tiene que parsear con `json.loads`. El nombre del archivo lleva el bibcode
@@ -688,6 +689,14 @@ independent components»* del tensor de tensiones—, poné ese nombre en `refut
 reclamo es FALSO». Nadie borra nada por tu cuenta: el cosechador lo **registra** en la vista y te
 imprime el comando de curación listo para pegar — la decisión de sacar el paper del sujeto es del
 usuario, porque el paper puede ser core de OTRO sujeto.
+
+**`data_availability`: los datos que ESTE paper publica** (#424) —la sección *Data availability*, una nota
+al pie, un catálogo del CDS/VizieR—: su `doi` o su `url`, qué son (`que`) y dónde lo dice
+(`localizador`). Va acá y no en `ground_truth`. Datos de otros que el paper usa no entran; si no publica
+ninguno, lista vacía.
+
+**`role` puede ir vacío** (`[]`): si el documento no introduce un método, no lo aplica a un caso ni
+arbitra —una entrega de datos, el manual de un instrumento—, no lo fuerces (#726).
 
 {temas_nota}
 **`fuente` dice de qué construiste la vista.** `pdf` es el caso normal. Poné **`abstract`** si el

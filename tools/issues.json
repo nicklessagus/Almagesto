@@ -3584,12 +3584,12 @@
   {
    "number": 719,
    "title": "Marcar la cita a un paper retractado no desbloquea el lint",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 720,
    "title": "El lint publica ceros y deja pasar notas que no miró",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 721,
@@ -3599,17 +3599,17 @@
   {
    "number": 722,
    "title": "El benchmark de verificación no mide el proceso real",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 723,
    "title": "Documentación de uso desactualizada: README, ingesta, operación y tests",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 724,
    "title": "Los prompts de extracción y verificación mandan a buscar afuera lo que podrían decir",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 725,

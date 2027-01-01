@@ -923,3 +923,10 @@ def test_724_la_fuente_sin_abstract_declarada_no_se_manda_a_transcribir(toy_vaul
                                   "sin_abstract_motivo": "el artículo de 1901 no trae abstract"},
             f"# x\n\n## Abstract\n{cfg.ABSTRACT_PLACEHOLDER}\n")
     assert "no tiene** abstract" in ep._abstract_note("1901P") and "vacío" in ep._abstract_note("1901P")
+
+
+def test_726_el_prompt_pide_los_datos_publicados_y_admite_role_vacio(toy_vault):
+    """#726 — nobody asked for it, so the DOI of a data release ended as a `ground_truth` row."""
+    p = ep.build_prompt("test_star", "2026P", "Estrella Test", [])
+    assert '"data_availability":[{"doi":"","url":"","que":"","localizador":""}]' in p
+    assert "`role` puede ir vacío" in p

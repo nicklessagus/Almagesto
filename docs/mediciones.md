@@ -5849,3 +5849,11 @@ cobertura ≥ 0,60); ninguno conserva hoy el mismo par, así que se perdió el r
 vivo. **#717:** 0 duplicados en 659 papers; sembrando una gemela sólo con DOI, el código viejo detecta 0 de 482
 y el nuevo 482 de 482. **#718:** en un clon sin `git lfs pull`, 34.431 pares vencidos falsos → 0; el hash del
 puntero coincide con el del PDF en los 928.
+
+## #719, #720, #722, #723, #724 — retractados, lint, benchmark, documentación y prompts (v1.418.4 a v1.419.1, 2027-01-01)
+
+Validados por la instancia con los PDFs reales. Lint v1.418.3 contra v1.419.1: mismos hallazgos; cambian el
+título de `retracted` y las poblaciones. **#719** (simulado): dos citas sin marcar → exit 1, nombradas;
+marcadas → exit 0. **#720:** la bóveda no tiene enlaces con ruta, así que esa rama queda sin caso real.
+**#722:** 648 fuentes, ninguna cae al `.txt`; el fan-out no se corrió. **#724:** extracción de `2026Peroux`
+repetida: el agente no abrió la nota y trae 39 filas contra 20 de la previa, con todos sus números.

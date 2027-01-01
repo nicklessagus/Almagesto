@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.419.2"
+ALMAGESTO_VERSION = "1.420.0"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -3016,6 +3016,15 @@ def bibtex_fields(entry: str) -> dict:
             valor = valor[1:-1]
         out[campo] = valor.strip()
     return out
+
+
+def data_pointer_gaps(d) -> list:
+    """What a `data_availability` entry lacks to be followed and checked (#424): `doi|url`, `que`,
+    `localizador`. ONE definition for the lint, which reports it, and the harvester (#726)."""
+    if not isinstance(d, dict):
+        return ["doi|url", "que", "localizador"]
+    return ([] if signature_text(d, "doi") or signature_text(d, "url") else ["doi|url"]) + [
+        k for k in ("que", "localizador") if not signature_text(d, k)]
 
 
 def stamp_fm_fields(path, fields: dict) -> bool | None:

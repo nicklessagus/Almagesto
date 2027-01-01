@@ -36,26 +36,6 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 **Devolver si:** Claude Code deja de ver el PDF, o un agente carga los skills duplicados.
 
-## #719 · v1.418.4 — marcar la cita a un retractado desbloquea
-
-**Acción en la bóveda:** ninguna (no hay papers retractados hoy).
-
-**Cómo validarlo:** en un clon, `retracted: true` en un paper citado: el lint sale 1 y nombra cada cita;
-con `⛔retractada` pegado a todas, sale 0 y las lista.
-
-**Devolver si:** una cita sin marcar no aparece, o marcada sigue frenando.
-
-## #720 · v1.418.5 — lo que el lint no miró no sale en verde
-
-**Acción en la bóveda:** ninguna esperada; si aparece un enlace roto con ruta o una nota sin `tags`, se
-corrige.
-
-**Cómo validarlo:** `lint.py` antes y después: los conteos no cambian, salvo hallazgos nuevos en `broken`,
-`fm_broken` o `schema_incompleto`, que se abren uno por uno. Cambia la población publicada («sobre N …») de
-cinco categorías.
-
-**Devolver si:** un hallazgo nuevo bloquea una nota que está bien.
-
 ## #721 · v1.418.6 — los pasos de los skills dejan la bóveda bien
 
 **Acción en la bóveda:** mirar si quedó alguna vista cuyo sujeto es la propia clave de la nota
@@ -66,31 +46,6 @@ seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos 
 
 **Devolver si:** un paso de un skill falla o deja un bloqueante.
 
-## #722 · v1.418.7 — el benchmark mide el proceso real
-
-**Acción en la bóveda:** ninguna. Los números anteriores no se comparan con los nuevos.
-
-**Cómo validarlo:** `python scripts/bench_verify.py seed --max 10`: cada par de `exam.json` trae `fuente` con un
-`.pdf`. Correr el fan-out entero es a pedido (cuesta lecturas) y es lo que después sirve para comparar modelos.
-
-**Devolver si:** un par con PDF en disco sale con el `.txt`.
-
-## #724 · v1.419.0 — el prompt dice lo que el lector iba a buscar afuera
-
-**Acción en la bóveda:** ninguna.
-
-**Cómo validarlo:** generar el prompt de `2026Peroux` (7 páginas: «leelo entero») y el de un libro (sigue por
-índice y `alcance`), y repetir la extracción ciega: el agente no tiene que abrir la nota del paper.
-
-**Devolver si:** el agente igual abre la nota, o un libro sale «leelo entero».
-
-## #723 · v1.419.1 — documentación de uso al día
-
-**Acción en la bóveda:** ninguna (sólo documentación).
-
-**Cómo validarlo:** leer `README.md`, `docs/ingesta.md` y `docs/operacion.md` como alguien que llega de cero;
-lo que no coincida con lo que hacés todos los días, se devuelve.
-
 ## #725 · v1.419.2 — la corrida que no consultó ADS no tapa la truncación
 
 **Acción en la bóveda:** ninguna. Trae también la corrección de #724 para las notas con `sin_abstract_motivo`.
@@ -99,3 +54,14 @@ lo que no coincida con lo que hacés todos los días, se devuelve.
 `build/`. El prompt de `1901Pearson`, `1933Hotelling` y `2012Naik` dice que la fuente no tiene abstract.
 
 **Devolver si:** aparece un «triage pendiente» de una búsqueda vieja que ya se juzgó.
+
+## #726 · v1.420.0 — la extracción pide los datos que publica el paper
+
+**Acción en la bóveda:** mover a `data_availability` de `2026Peroux` el DOI que quedó en `ground_truth`, y
+decidir su `role` (puede ir vacío).
+
+**Cómo validarlo:** repetir la extracción de `2026Peroux`: el DOI de la colección sale en
+`data_availability` y, al cosechar, aparece en la nota sin tocar lo demás. Las 7 notas que ya lo traen no
+cambian al re-cosechar.
+
+**Devolver si:** el lector mete datos de otros, o el cosechador duplica una entrada.

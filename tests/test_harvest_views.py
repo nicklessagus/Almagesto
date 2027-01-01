@@ -2732,3 +2732,24 @@ def test_713_la_cosecha_saltea_lo_excluido_del_sujeto(toy_vault, capsys):
     assert "polisemia" in capsys.readouterr().out
     cfg.save_decisiones("test_star", {BIB: {**dec, "decision": cfg.ANULADA}})
     assert hv.harvest("test_star")["cosechadas"] == 1
+
+
+def test_726_los_datos_publicados_se_agregan_sin_pisar(toy_vault, capsys):
+    """#726 — add-only by DOI/URL, idempotent, and an entry nobody can follow is named, not stored."""
+    dest = mk_note(cfg.PAPERS, "2026P", {"bibcode": "2026P", "tags": ["paper"], "data_availability": [
+        {"doi": "10.1/A", "que": "escrito a mano", "localizador": "p. 2"}]}, "# x\n\ncuerpo\n")
+    data = {"data_availability": [
+        {"doi": "https://doi.org/10.1/a", "url": "", "que": "otra glosa", "localizador": "p. 9"},
+        {"doi": "", "url": "https://x.org/d", "que": "espectros", "localizador": "p. 7"},
+        {"doi": "10.1/sin", "url": "", "que": "sin lugar", "localizador": ""}]}
+    cuerpo = dest.read_text(encoding="utf-8").split("\n---\n", 1)[1]
+    assert hv.merge_data_pointers(dest, data) is True
+    assert "sin localizador" in capsys.readouterr().out
+    texto = dest.read_text(encoding="utf-8")
+    assert cfg.split_fm(texto)["data_availability"] == [
+        {"doi": "10.1/A", "que": "escrito a mano", "localizador": "p. 2"},
+        {"url": "https://x.org/d", "que": "espectros", "localizador": "p. 7"}]
+    assert texto.split("\n---\n", 1)[1] == cuerpo, "el cuerpo no se toca"
+    assert hv.merge_data_pointers(dest, data) is False and dest.read_text(encoding="utf-8") == texto
+    assert hv.merge_data_pointers(dest, {"data_availability": [
+        {"doi": "", "url": "", "que": "", "localizador": ""}]}) is False, "el esqueleto sin llenar"

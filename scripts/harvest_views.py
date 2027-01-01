@@ -899,6 +899,29 @@ def bring_fulltext(slug: str, bibcode: str, *, dry_run: bool = False) -> bool:
     return True
 
 
+def merge_data_pointers(dest, data: dict) -> bool:
+    """Add to the note the public data its paper publishes (`data_availability`, #424/#726).
+
+    Add-only: a dataset already in the note —same DOI or URL— is not touched, whoever wrote it. An
+    entry that cannot be followed or checked is named and left out: the extraction keeps it."""
+    actuales = cfg.as_list(cfg.split_fm(dest.read_text(encoding="utf-8")).get("data_availability"))
+
+    def ref(d):
+        """What identifies a dataset: its bare DOI, or its URL."""
+        return (cfg.bare_doi(cfg.signature_text(d, "doi")) or cfg.signature_text(d, "url")
+                if isinstance(d, dict) else None)
+    vistos, nuevos = {ref(d) for d in actuales}, []
+    for d in cfg.as_list(data.get("data_availability")):
+        if faltan := cfg.data_pointer_gaps(d):
+            cfg.print_seguro(f"  ⚠ {dest.stem}: entrada de `data_availability` sin "
+                             f"{', '.join(faltan)}: no se agrega (#424)")
+        elif ref(d) not in vistos:
+            vistos.add(ref(d))
+            nuevos.append({k: cfg.signature_text(d, k) for k in ("doi", "url", "que", "localizador")
+                           if cfg.signature_text(d, k)})
+    return bool(nuevos) and bool(cfg.stamp_fm_fields(dest, {"data_availability": actuales + nuevos}))
+
+
 def harvest(slug: str, *, theme: bool = False, force: bool = False,
             paper: str | None = None, dry_run: bool = False) -> dict:
     """Cosecha las extracciones de `slug` —o sólo la de `paper`—. Devuelve los contadores.
@@ -1146,6 +1169,8 @@ def harvest(slug: str, *, theme: bool = False, force: bool = False,
                                      f"un método que el paper nombre — no se publica (#404)")
             if valores and mn.merge_frontmatter_list(dest, campo, valores):
                 toco = True
+        if merge_data_pointers(dest, data):
+            toco = True
         # #213 — la salvedad estructurada que NO resiste su propio chequeo no se publica, y se
         # GRITA: es una afirmación fabricada sobre el artefacto, justo en la sección que el
         # consumidor lee para saber cuánto confiar. ⚠ No se rechaza la extracción entera (a
