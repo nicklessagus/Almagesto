@@ -93,3 +93,13 @@ corrige.
 cinco categorías.
 
 **Devolver si:** un hallazgo nuevo bloquea una nota que está bien.
+
+## #721 · v1.418.6 — los pasos de los skills dejan la bóveda bien
+
+**Acción en la bóveda:** mirar si quedó alguna vista cuyo sujeto es la propia clave de la nota
+(`vistas: [{sujeto: 2006Smith, tipo: theme}]` en `2006Smith.md`): se saca la entrada y su sección.
+
+**Cómo validarlo:** la próxima vez que archives una query, agregues un PDF a un tema o borres un paper,
+seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos extra.
+
+**Devolver si:** un paso de un skill falla o deja un bloqueante.

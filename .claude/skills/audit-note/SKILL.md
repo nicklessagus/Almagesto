@@ -245,7 +245,7 @@ sección también pasan por ahí (`despues_de`, `mover`; #578), nunca a mano.
 sin verificar —el ancla se movió— y toda cita que la corrección haya agregado es un **par nuevo**:
 correr `verify-citations` sobre **ese subconjunto**. No sobre la nota entera: sobre lo que cambió.
 
-**Y antes del fan-out, `python scripts/contrast.py --preflight` (#490):** tres clases de defecto
+**Y antes del fan-out, `python scripts/contrast.py --validar <nota>` (#323) y `--preflight` (#490):** tres clases de defecto
 del corrector son decidibles sobre las líneas AGREGADAS —negativa o superlativa (fuera de `##
 Huecos` y de un blockquote), cita que su extracción contradice, `role` que el paper no declara—, sin
 gastar un subagente. Medido: 14 defectos introducidos, `lint` 0, fan-out a ciegas 11. ⚠ No
@@ -296,7 +296,6 @@ el sufijo `· re-anclado AAAA-MM-DD` en el encabezado (#499) — no una línea a
 ### 5. Cerrar
 
 ```bash
-python scripts/contrast.py --validar <ruta-de-la-nota>   # #323: las citas contra la extracción, antes del verify
 python scripts/lint.py --cierre <slug>                    # estrella o tema
 python scripts/lint.py --cierre                           # hipótesis o query (el slug rehúsa, rc 2)
 ```

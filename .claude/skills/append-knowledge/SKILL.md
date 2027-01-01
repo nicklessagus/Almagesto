@@ -59,7 +59,7 @@ Progreso del append de <fuente> → <destino>:
      por el usuario): `python scripts/replace_pdf.py <bib> <pdf> --source <s> --slug <slug>
      --reason "…"` (#513).
    - **(ii) PDF off-ADS** a un tema con `source` off-ADS → agregar el item a `sources:` de la
-     entrada del tema (`key` + `pdf` + metadata) y `python scripts/ingest_theme.py <slug>` (sólo
+     entrada del tema (`key`, `pdf`, `pdf_source`, metadata, y **`via` y `motivo`, obligatorios**) y `python scripts/ingest_theme.py <slug>` (sólo
      procesa lo nuevo; deja nota con `pdf` linkeado y fulltext extraído).
      ⛔ **La metadata (`key`, `author`, `title`, `year`, `doi`) sale del documento, no de memoria
      (#392):** `pdftotext -f 1 -l 1 <pdf> -` antes de escribir el item, y el `.bib`/`.xlsx` que
@@ -72,8 +72,8 @@ Progreso del append de <fuente> → <destino>:
      `source` de la entidad) → usar las piezas sueltas: `python scripts/fetch_web.py <slug> <key>
      <url> --concept <concept> …` (URL), o copiar el PDF a `vault/raw/pdfs/<slug>/<key>.pdf` +
      `extract_fulltext.py <slug>` + `python scripts/make_notes.py --web <key> --slug-hint <slug>
-     [--concept <concept>] --title … --author … --year …` (PDF). Para una **estrella** no hay seed
-     automático: completar `stars: [<nombre>]` en el frontmatter de la nota durante la extracción.
+     [--concept <concept>] --title … --author … --year …` (PDF). Para una **estrella**, sin
+     `--concept`: `--slug-hint` siembra `stars` y su vista (#721).
 
 3. **Extracción LLM enfocada en el eje del destino.** Leer SÓLO la fuente nueva — **el PDF**
    (`vault/raw/pdfs/<slug>/<clave>.pdf`, #205), ubicando con `grep -n` sobre su `.txt` en qué parte

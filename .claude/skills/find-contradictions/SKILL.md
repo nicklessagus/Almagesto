@@ -86,7 +86,7 @@ Juntar, para el eje elegido, qué afirma **cada** paper sobre **cada** hecho:
 > los resultados — quedarse con una sola pierde la mitad.
 >
 > ⚠ **Mirá el estado de cada fuente ACÁ, en el andamiaje** (no en el fan-out: el subagente del paso 2
-> tiene prohibido leer otra cosa que los dos `.txt`, y esto vive en el frontmatter de la nota):
+> tiene prohibido leer otra cosa que los dos PDF, y esto vive en el frontmatter de la nota):
 > `retracted: true` → el paper **sale del corpus**, no se disputa (frontera dura; el lint ya lo
 > bloquea). `corrections:` (corrigendum) → puede explicar una diferencia de valor sin que haya
 > desacuerdo: leé el aviso antes de comparar. `pdf_source: eprint` → ese `.txt` es el **preprint**,
@@ -264,7 +264,7 @@ Reglas del carril, que el propio `save_no_disputa` hace cumplir:
 ### 5. Verificar, lint, cierre
 - **verify-citations** sobre la nota. Mira el **cuerpo**, no `disputes[]` (#716): cada posición de un
   paper tiene que estar también en la prosa o la tabla, con su `[[bibcode]]`, o nadie la verifica.
-- `python scripts/lint.py --cierre` (0 bloqueante — atención a *ref de una posición sin paper destino* y a
+- `python scripts/lint.py --cierre <slug>` (sin slug en hipótesis o query; 0 bloqueante — atención a *ref de una posición sin paper destino* y a
   *disputes mal formadas*: una disputa con **una sola** posición no es un desacuerdo, es una
   afirmación, y va a la prosa citada; el bibcode
   discrepante tiene que existir como nota).

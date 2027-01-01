@@ -72,7 +72,8 @@ repetido** una vez por página **no es un fallo de descarga** — el `ADS_PDF` b
 escaneo **sin capa de texto** cuya única capa es la marca de agua de ADS. Lo agarra la **densidad por
 página** del umbral (#50; antes pasaba como "extraído" porque el poco texto que hay *es* legible) →
 dispara el OCR como cualquier escaneo. Si te topás con un `.txt` viejo así, re-extraé con
-`python scripts/extract_fulltext.py <slug> --ocr --force`. Caso medido: Baranne+1996, 378 bytes →
+`python scripts/extract_fulltext.py <slug> --bibcode <bib> --ocr --force` (sin `--bibcode` pasa por OCR
+todo el slug). Caso medido: Baranne+1996, 378 bytes →
 77 KB por OCR (`fulltext_source: ocr`).
 
 ## Cuándo NO insistir: un 0 no prueba ausencia

@@ -65,7 +65,7 @@ Progreso del ingest del tema <tema>:
      query y reconfirmar. **No** bajar PDFs hasta que apruebe query y corpus (#529). (`--probe`
      recibe la query cruda, así que corre sin que el tema exista todavía en `themes.yaml` —
      `--theme <slug>` recién funciona después del paso d.)
-   - **c1. Para un tema de método, re-corré el probe con la lente del tema, después del paso d:**
+   - **c1. Para un tema de método, re-corré el probe con la lente del tema, después de 1b** (sin `facet:` rehúsa):
      `python scripts/query_ads.py <slug> --theme --probe` (la query sale de `query:`; se puede pasar
      otra como argumento). Sin `--theme`, el preview clasifica con la lente **global**, que D-26
      declara *activamente dañina* para un tema de método — y no es «menos preciso»: es el veredicto
@@ -84,9 +84,8 @@ Progreso del ingest del tema <tema>:
      es imposible y `query_ads` lo reporta (`⛔ core SIN ninguna puerta`).
      **Y si el tema es de otra disciplina, mirá el `search_fq` (#295).** Es la mitad **más
      restrictiva** del filtro (acota server-side, antes de traer nada) y sale del **objetivo** salvo
-     que el tema declare el suyo: en una bóveda astro, un tema de estadística o signal processing se
-     busca sobre un universo que excluye su literatura **por construcción**, y ninguna `facet:`
-     puede recuperarla. Medido: 306 resultados con `database:astronomy` contra 6946 sin él, y
+     que el tema declare el suyo: un tema de estadística se busca sobre un universo que excluye
+     su literatura, y ninguna `facet:` puede recuperarla. Medido: 306 resultados con `database:astronomy` contra 6946 sin él, y
      `title:"noisy ICA"` en **cero** bajo el fq. Se declara `search_fq:` en la entrada del tema
      (`null` = no acotar, a propósito). ⚠ No es un permiso para sacarlo en `objective.yaml`: sin fq
      el top por citas de esa misma query es software de genómica y guías de cardiología.
@@ -524,7 +523,7 @@ Qué cambia respecto del flujo ADS de arriba:
 - **Sin ADS (si `query:` queda en null):** se saltean `query_ads.py`, `fetch_arxiv.py`, `fetch_pdf.py` y `fetch_ground_truth.py`. En
   `vault/config/themes.yaml` la entrada lleva `query: null`, el switch **`source: web | local-pdfs |
   local-pdfs+web`** y la bibliografía **declarada** en la lista `sources:` (cada item: `key`
-  AAAA+Autor + `url` o `pdf` + `title/author/year/venue/n_authors/doi` opcionales; ver header del YAML); el resto
+  AAAA+Autor, `url` o `pdf`, **`via` y `motivo` obligatorios**, y la metadata; ver `themes.example.yaml`); el resto
   del schema igual (`title`, `area`, `concept`, `aliases`). Con eso, **el mismo comando del paso 2**
   (`python scripts/ingest_theme.py <slug>`) orquesta todo: stub del concept, `fetch_web.py` por cada `url`,
   copia de cada `pdf` a `vault/raw/pdfs/<slug>/<key>.pdf` (nota con el campo `pdf` ya linkeado) y
@@ -554,7 +553,7 @@ Qué cambia respecto del flujo ADS de arriba:
     verificable por `verify-citations`). **Además crea el stub `vault/wiki/papers/<clave>.md`** (salvo
     `--no-note`). Requiere Node/npm (`npx defuddle`, JS-only; valida `<clave>` contra `BIBCODE_RE`,
     idempotente salvo `--force`). **Sin Node:** traer con `WebFetch`/`deep-research`, guardar el snapshot a
-    mano (mismo encabezado) y stubbear la nota con `python scripts/make_notes.py --web <clave> --url … --concept …`.
+    mano (mismo encabezado) y stubbear la nota con `python scripts/make_notes.py --web <clave> --url … --slug-hint <slug> --concept …`.
 - **Fuente no-conseguible (fallback — paywall / escaneo / mojibake):** si una fuente no se puede
   obtener (sin copia libre) o su PDF no rinde texto usable (escaneo sin capa de texto, fuentes sin
   ToUnicode → `extract_fulltext` avisa "ILEGIBLE"; con `tesseract` instalado **cae solo a OCR** y el

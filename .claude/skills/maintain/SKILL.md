@@ -54,7 +54,7 @@ Progreso del refresh de <entidad>:
    juzgarlos por título+abstract (aceptado → `extra_core` + re-correr; descartado → `--drop` con
    motivo; dudoso → al usuario). Ver paso 2c del skill `ingest-star`.
 2. **Identificar lo nuevo:** `git status` sobre `vault/wiki/papers/` muestra los stubs recién creados. Leer
-   **sólo esos** fulltext y hacer su extracción (methods/`role`/thesis_links/P·K/indicadores).
+   el **PDF** de sólo esos (#205) y hacer su extracción (methods/`role`/thesis_links/P·K/indicadores).
    **Es una vista del sujeto que se está refrescando (#188)**, no «la extracción del paper»:
    la nota declara `vistas: [{sujeto, tipo, fecha, txt, lente, fuente}]` y lleva su `## Vista — <sujeto>`.
    Armá el prompt con `python scripts/extraction_prompt.py <slug> <bibcode> [--theme]` y cosechá
@@ -125,7 +125,8 @@ Y el lint tiene la red del otro lado: **capas colgadas** (registro / `raw/pdfs` 
    grep -rn "<bibcode-o-slug>" vault/wiki/                    # wikilinks, thesis_links, disputes[].posiciones[].ref, matriz
    ```
 2. Borrar el/los archivo(s): la nota (`papers/<bib>.md` o `stars/<slug>.md`), su PDF
-   (`vault/raw/pdfs/<slug>/…`) y fulltext (`vault/raw/fulltext/<slug>/…`). Si es una estrella/tema entero,
+   (`vault/raw/pdfs/<slug>/…`), fulltext (`vault/raw/fulltext/<slug>/…`), su hermano `<nota>.verif.md` y su
+   extracción (`vault/raw/extraccion/<slug>/<bib>*.json`): si queda, `contrast.py` la sigue sirviendo. Si es una estrella/tema entero,
    también su entrada en `stars.yaml`/`themes.yaml`, su `ground_truth/<slug>.json` y su
    `vault/config/registro/<slug>.yaml` (registro de búsqueda + decisiones de triage del sujeto).
 3. **Reparar los colgados:** quitar/re-apuntar cada `[[wikilink]]`, `thesis_links`,
@@ -182,7 +183,7 @@ p. ej. volviste obligatoria la faceta del eje para frenar el ruido del chaining)
    (la lista completa: son pocos y son la decisión real) de los **stubs** (sólo el conteo)— y los
    que **entran** sin nota, por vía. Sin esto la decisión es a ciegas: "342 notas salen del core"
    suena catastrófico hasta ver que 338 son stubs del chaining y sólo 4 tenían trabajo encima.
-1. Re-correr `python scripts/query_ads.py <slug>` (temas: `python scripts/query_ads.py <slug> --theme`) para cada
+1. Re-correr `python scripts/query_ads.py <slug>` (temas: `… <slug> --theme`, más `--extra-only` si `query: null`; un off-ADS puro no aplica) para cada
    estrella/tema afectado → re-clasifica con la regla nueva (regenera `build/<slug>/ads.json`).
 2. **Papers que dejaron de ser core:** decidir con el usuario a partir del dry-run del paso 0 —
    curarla con `extra_core` o sacarla (`--drop-core`, sub-modo B). No borrar en silencio.
@@ -267,9 +268,8 @@ martes cualquiera no frena nada útil; el gate es el cierre de la operación que
   el puntero de búsqueda se estampe ahora que hay dónde.
 - **Papers sin `pdf_source`** (#57 — corpus ingestado antes de 1.10.0: no se sabe si el `.txt`
   salió del eprint o del publicado, y ese caveat es el que evita que `verify-citations` "corrija"
-  una nota hacia un v1 pre-referato). Migración one-shot: **el lint tampoco la surface** —`null` es
-  un estado legítimo (fuente desconocida), así que una categoría permanente sería ruido— →
-  **backfill sin re-bajar nada**:
+  una nota hacia un v1 pre-referato). Lo lista el lint (`pdf_sin_procedencia`, #415). Si el
+  PDF lo trajiste vos, declaralo en `sources:`/`extra_core`; si no, **sin re-bajar nada**:
   `python scripts/extract_fulltext.py <slug>` re-estampa el campo leyendo la marca de arXiv del
   `.txt` que ya está en disco. Lo que quede en `null` es **desconocido**, no "publicado".
 - **Cobertura** (concepto/hipótesis sin ninguna cita) → agregar las citas que faltan.
@@ -424,9 +424,8 @@ Al resolver: la cita alterada se corrige **copiándola del JSON de extracción**
 `.txt` contradice (#333) no bloquea: manda a abrir la página, o a pegar la marca
 `⚠verificar en el PDF` que el propio comando arma (#341).
 
-⚠ En `log.md` no se edita: una entrada refutada se **marca** `⚠ corregido <fecha> → <entrada nueva>`
-(#238) y el barrido la cuenta como *declarada y resuelta*; y una entrada que **cita** una cita
-defectuosa para explicarla la pone en un **blockquote**, que es mención y no afirmación (#387).
+⚠ El `log.md` no afirma citas (#391): la cita va a su nota, y si una entrada necesita mostrarla va en un
+**blockquote**, que es mención (#387).
 
 ## G. Pasada periódica de REVALIDACIÓN (a pedido) — modo revalidación de `verify-citations`
 

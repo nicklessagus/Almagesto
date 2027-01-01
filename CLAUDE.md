@@ -846,7 +846,7 @@ Una fuente concreta para una ficha/concepto que **ya existe**: plomería mínima
 síntesis y cierre estándar. **No crea entidades ni barre por query lo nuevo**. Detalle en el skill.
 
 ### Query / hipótesis (pregunta → respuesta; archivar SÓLO si el usuario lo pide)
-1. Para búsqueda general o test de hipótesis: `grep` sobre `vault/raw/fulltext/`, leé los hits, sintetizá
+1. Búsqueda general o test de hipótesis: `grep` sobre `vault/raw/fulltext/`, leé el PDF, sintetizá
    con citas `[[bibcode]]` y **respondé en el chat**.
 2. **No archivar por default.** Persistir una query (`queries/<x>.md`) o una hipótesis
    (`concepts/hypotheses/`) es **decisión explícita del usuario** — sin pedido, la respuesta vive

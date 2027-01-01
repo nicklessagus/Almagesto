@@ -3646,6 +3646,10 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
             f"segunda nota (D-19). Si {otro} es su bibcode ADS: `triage.py <slug> "
             f"--promote-source {shlex.quote(citekey)} --bibcode {shlex.quote(otro)}`")
         return False
+    # #721 — a loose off-ADS source can belong to a STAR: the slug says so, and it gets its claim
+    estrella = None if concept else next((n for n, m in cfg.load_stars().items()
+                                          if slug and isinstance(m, dict) and m.get("slug") == slug), None)
+    sujeto = concept or estrella
     bibstem = venue or (urlparse(url).netloc if url else None)   # venue: dominio web por default
     if accessed is None and url and not pending:
         # fuente web sin fecha explícita: reusar la `retrieved` del snapshot en disco (#34 — la
@@ -3673,7 +3677,7 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
         "source_url": url,           # fuente web off-ADS (provenance); null para fuente PDF
         "accessed": accessed,        # fecha del snapshot — bibliografía web ("Retrieved <fecha>")
         "bibstem": bibstem,
-        "stars": [],
+        "stars": [estrella] if estrella else [],
         "facets": [],
         "keywords": [],                      # off-ADS: no hay keywords de catálogo que copiar
         "methods": [],                       # poblar con extracción LLM
@@ -3700,8 +3704,8 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
         # línea no sirve y la fuente NO entra entera.
         **({"unidad_cita": unidad_cita} if unidad_cita and unidad_cita != "linea" else {}),
         **({"alcance": alcance} if alcance else {}),
-        # #188 · off-ADS el sujeto es SIEMPRE un tema (es el modo opt-in de ingest-theme).
-        "vistas": [{"sujeto": concept or citekey, "tipo": "theme"}],
+        # #721 · sin concepto ni estrella no hay sujeto, y una vista de la propia clave no se cierra
+        "vistas": [{"sujeto": sujeto, "tipo": "theme" if concept else "star"}] if sujeto else [],
         "confidence": "medium",
         "tags": ["paper", "web" if url else "local-pdf"],   # tipo de fuente off-ADS (findability)
         "generator": f"Almagesto v{cfg.ALMAGESTO_VERSION}",   # provenance
@@ -3729,7 +3733,7 @@ def write_web_paper_note(citekey: str, *, url: str | None = None, slug: str | No
 ## Abstract
 {cfg.ABSTRACT_PLACEHOLDER}
 
-{vista_block(concept or citekey)}"""
+{vista_block(sujeto) if sujeto else ""}"""
     cfg.write_text_atomic(dest, body)
     cfg.print_seguro(f"  papers: {dest.name} escrito (stub off-ADS)")
     return True
@@ -3818,7 +3822,7 @@ def main() -> int:
     ap.add_argument("--theme", action="store_true",
                     help="el slug es un TEMA de vault/config/themes.yaml: genera concept en vez de ficha de estrella")
     ap.add_argument("--url", help="(--web) URL fuente del snapshot")
-    ap.add_argument("--slug-hint", dest="slug_hint", help="(--web) tema al que pertenece, para el puntero al .txt")
+    ap.add_argument("--slug-hint", dest="slug_hint", help="(--web) tema o estrella al que pertenece: puntero al .txt y, si es una estrella, `stars` y su vista")
     ap.add_argument("--concept", help="(--web) concept destino → thesis_links")
     ap.add_argument("--title", help="(--web) título de la fuente")
     ap.add_argument("--author", help="(--web) primer autor")

@@ -79,7 +79,7 @@ padre-hijo de un hub/radio.
 > suelen ser imágenes): ante un 0, o se **corrobora** por otra vía (papers que lo citan, PDF/tabla
 > abiertos) o se reporta **inconcluso**, no ausencia.
 
-2. **Leer los hits** (los `.txt`, no el PDF) y clasificar cada paper: **apoya / desafía / método**.
+2. **Leer los hits en el PDF** (el `.txt` ubica, #205) y clasificar cada paper: **apoya / desafía / método**.
    Ser honesto: buscar activamente contraejemplos, no solo confirmación. La postura **de cada
    paper** se anota junto con **la cita textual que la sostiene** (frase + nº de página del PDF):
    sin cita no es evidencia, es opinión — y es lo que hace que la tabla del paso 4 sea verificable.
@@ -134,7 +134,7 @@ Los pasos 4–9 corren **sólo si el usuario pide archivar**:
 
    | Paper | Postura | Qué dice (cita textual) | L | Régimen |
    |---|---|---|---|---|
-   | `[[2019Zechmeister]]` | apoya | "the chromatic index correlates with…" | 412 | HARPS, M enanas |
+   | `[[2019Zechmeister]]` | apoya | "the chromatic index correlates with…" | p. 4 | HARPS, M enanas |
 
    Por qué acá y no en el paper: la postura **depende de la tesis** —un paper puede tocar varias— y
    como escalar suelto en la nota del paper es **un veredicto sin evidencia que `verify-citations`
@@ -159,7 +159,7 @@ Los pasos 4–9 corren **sólo si el usuario pide archivar**:
    | Qué | Es | ¿Verificable? |
    |---|---|---|
    | cada **fila de evidencia** | cita textual + nº de **página del PDF** | **sí**, pasa por `verify-citations` |
-   | el **veredicto global** | agregar N filas en una conclusión → juicio del agente | **no** → va marcado `(inferencia de [[b1]], [[b2]])` |
+   | el **veredicto global** | agregar N filas en una conclusión → juicio del agente | sus **premisas** sí; la conclusión, no → va marcado `(inferencia de [[b1]], [[b2]])` |
 
    La primera es la mayor parte del contenido y es transcripción con respaldo; el segundo es una
    línea y va marcada como lo que es — **con sus premisas nombradas**: una `inferencia` pelada la
@@ -174,18 +174,17 @@ Los pasos 4–9 corren **sólo si el usuario pide archivar**:
 
 6. **Bookkeeping**: re-estampar `vault/wiki/index.md` (`make_notes.py --restamp-index`) y appendear a `vault/wiki/log.md`.
 
-7. **Verificar citas**: correr el skill `verify-citations` sobre la nota de hipótesis (y, si tocaste
+7. **Verificar citas**: primero el cruce barato, `python scripts/contrast.py --validar
+   vault/wiki/concepts/hypotheses/<slug-hipotesis>.md` (#323); después, correr el skill `verify-citations` sobre la nota de hipótesis (y, si tocaste
    prosa con citas en otra ficha/concepto, sobre eso también). Chequea afirmación por
    afirmación contra el fulltext (cita textual + nº de **página del PDF** obligatorios (#205); sin respaldo
    textual ⇒ no-soportada). Resolver cada no-soportada/contradice (bajar, reasignar cita, o marcar
    `inferencia`) y dejar el bloque `## Verificación de citas`. **Las filas de la tabla de evidencia
    son pares como cualquier otro** y entran al fan-out: la postura de cada paper tiene que reflejar
-   lo que el texto **realmente** dice, y ahí es donde se comprueba. El veredicto global no entra —
-   está marcado `inferencia`, que es justamente la declaración de que no hay fuente que lo diga.
+   lo que el texto **realmente** dice, y ahí es donde se comprueba. Del veredicto global entra un
+   par por premisa; la conclusión no se juzga.
 
-8. **Chequeo de salud**: correr `python scripts/contrast.py --validar vault/wiki/concepts/hypotheses/<slug-hipotesis>.md`
-   (#323: el cruce barato de las citas contra la extracción, antes de pagar el verify) y después
-   `python scripts/lint.py --cierre` antes de commitear (#121). **Sin slug**: `--cierre <slug>`
+8. **Chequeo de salud**: correr `python scripts/lint.py --cierre` antes de commitear (#121). **Sin slug**: `--cierre <slug>`
    acota a un sujeto de `stars.yaml`/`themes.yaml` y con el slug de una hipótesis **rehúsa** (rc 2,
    `entidad desconocida`); una nota de `concepts/hypotheses/` nunca entra a ese alcance, así que el
    cierre de una hipótesis es el **global**. Debe quedar en **0**

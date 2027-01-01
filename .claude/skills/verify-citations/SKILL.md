@@ -723,7 +723,7 @@ legítima.
 verificar* que reporta son exactamente los pares que la corrección dejó sin respaldo. Llegar acá con
 esos números en rojo significa que la operación no terminó.
 
-Correr `python scripts/lint.py --cierre` (0 en lo bloqueante; la **fuga de implementación** es WARN a revisar a
+Correr `python scripts/lint.py --cierre <slug>` (sin slug en hipótesis o query; 0 en lo bloqueante; la **fuga de implementación** es WARN a revisar a
 mano, y resolvé las **citas no verificables** del corpus que chequeás). Si el usuario pidió archivar/commitear, `git add` de los archivos **específicos**
 y commit descriptivo; **preguntar antes de `push`**. Appendear a `vault/wiki/log.md` (resumen del chequeo:
 cuántas soportadas/corregidas).

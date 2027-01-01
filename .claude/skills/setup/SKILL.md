@@ -144,7 +144,7 @@ papers). Este skill lo hace **el agente**, y lo **valida contra papers reales** 
      sólo mueve el recall de una faceta que ya existe. Decir cuál de las dos se está proponiendo.
    - Mostrar el corte final al usuario y **confirmar** antes de dar por cerrado.
    - Si **no hay token ADS** cargado (`vault/config/ads_dev_key` o `ADS_DEV_KEY`): saltar el preview,
-     dejar el borrador y avisar que la regla se afina sola en el primer `ingest` (que ya previsualiza).
+     dejar el borrador y avisar que la regla **quedó sin probar**: cargar el token y correr `--probe` antes del primer ingest.
 
 5. **Frontera dura (regla #0, ver `CLAUDE.md`).** El objetivo describe **de qué trata** la bóveda y
    **qué papers son core** — **nunca** a quien la consume, ni parámetros/dials/decisiones de

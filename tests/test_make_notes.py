@@ -5775,3 +5775,17 @@ def test_el_roll_up_de_estrella_cuenta_el_reclamo_por_alias(toy_vault):
     write_yaml(cfg.STARS_YAML, {"tau Ceti": {"slug": "tau_ceti", "aliases": ["HD 10700"]}})
     mk_note(cfg.PAPERS, "2020T", {"bibcode": "2020T", "tags": ["paper"], "stars": ["hd  10700"]}, "")
     assert [s for s, _ in mn._papers_del_sujeto("tau_ceti", "star")] == ["2020T"]
+
+
+@pytest.mark.parametrize("slug, concept, stars, vistas", [
+    ("test_star", None, ["Estrella Test"], [{"sujeto": "Estrella Test", "tipo": "star"}]),
+    ("ica", "ica", [], [{"sujeto": "ica", "tipo": "theme"}]),
+    ("otro", None, [], [])])
+def test_721_la_fuente_off_ads_nace_con_un_sujeto_que_existe(toy_vault, slug, concept, stars, vistas):
+    """#721 — without a concept the view was born for the citekey itself, `tipo: theme`: a claim
+    nobody can read, next to the good one, forever in the backlog."""
+    mn.write_web_paper_note("2006Smith", slug=slug, concept=concept, title="X", first_author="Smith", year=2006)
+    texto = (toy_vault.PAPERS / "2006Smith.md").read_text(encoding="utf-8")
+    fm = cfg.split_fm(texto)
+    assert (fm["stars"], fm["vistas"]) == (stars, vistas)
+    assert texto.count("\n## Vista — ") == len(vistas)

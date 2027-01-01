@@ -30,7 +30,7 @@ usar `test-hypothesis`).
    grep -ril "<términos>" vault/raw/fulltext/                # qué papers
    grep -in  "<términos>" vault/raw/fulltext/<slug>/<bib>.txt # contexto en uno
    ```
-   Leer los `.txt` relevantes (no los PDFs).
+   El `.txt` **ubica**; lo que vas a citar se lee en el **PDF**, con su página (#205).
 
 > **Cómo grepear el `.txt` — rigen las convenciones de `verify-citations` (canónicas allá, acá sólo
 > el puntero):** el `.txt` de `pdftotext -layout` **entrelaza las dos columnas en la misma línea
@@ -61,13 +61,12 @@ usar `test-hypothesis`).
    no deseadas). Si la pregunta parece valer re-preguntarla (p. ej. el pipeline va a cambiar),
    **ofrecer** archivarla. Si el usuario acepta: guardar en `vault/wiki/queries/<slug>.md` cumpliendo
    el estándar de ficha (autosuficiente, búsqueda reproducible —el grep usado—, citas `[[bibcode]]`)
-   y actualizar `vault/wiki/log.md`.
+   y actualizar `vault/wiki/log.md`. **Linkeala desde la ficha o el concepto** que la motivó: sin eso es
+   huérfana y bloquea (el `index.md` no cuenta).
 
-5. **Verificar citas (si se archivó en `vault/wiki/`)**: correr el skill `verify-citations` sobre la nota
-   archivada — chequea afirmación por afirmación contra la fuente (#205: el **PDF**, con cita
-   textual + nº de **página** obligatorios y la fila anclada `pdf:<sha10>`; el `.txt` sólo ubica con
-   `grep`, y queda como fuente citada por línea únicamente en la fuente **web**; sin respaldo
-   textual ⇒ no-soportada). Resolver cada no-soportada/contradice
+5. **Verificar citas (si se archivó en `vault/wiki/`)**: primero el cruce barato,
+   `python scripts/contrast.py --validar <nota>` (#323), y después el skill `verify-citations` sobre la
+   nota. Resolver cada no-soportada/contradice
    (bajar la afirmación a lo que dice la fuente, reasignar la cita al bibcode correcto, o marcar
    `inferencia`) y dejar el bloque `## Verificación de citas` en la nota.
 
