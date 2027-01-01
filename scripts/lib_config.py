@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.418.2"
+ALMAGESTO_VERSION = "1.418.3"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -1026,6 +1026,32 @@ def _quoted_scalar_end(lines: list, i: int) -> int | None:
     return None
 
 
+def lfs_oid(data: bytes) -> str | None:
+    """The sha256 of the real content when `data` is a git-lfs pointer, else `None` (#718)."""
+    if not data.startswith(b"version https://git-lfs"):
+        return None
+    m = re.search(rb"^oid sha256:([0-9a-f]{64})", data, re.M)
+    return m.group(1).decode() if m else None
+
+
+def unfetched_pdf(bibcode: str, prefiere: str | None = None) -> str | None:
+    """The refusal when this source's PDF is a git-lfs pointer, or `None` (#718).
+
+    A clone without `git lfs pull` has a three-line text file where the PDF goes: it exists, so every
+    «is there a PDF?» said yes and the reader was sent to read it. Not a hole of the vault — the PDF
+    is one command away— so it refuses instead of falling back to the abstract."""
+    stem = note_stem(bibcode)
+    if (slug := pdf_slug(stem, prefiere)) is None:
+        return None
+    path = PDFS / slug / f"{stem}.pdf"
+    with path.open("rb") as f:
+        if lfs_oid(f.read(1024)) is None:
+            return None
+    rel = path.relative_to(ROOT).as_posix()
+    return (f"`{rel}` es un puntero de git-lfs, no el PDF: no está bajado. Corré "
+            f"`git lfs pull --include {shlex.quote(rel)}` (o `git lfs pull` para todos).")
+
+
 def previous_blob_sha10(path) -> tuple:
     """`(sha10, motivo)` of the version of `path` BEFORE its last modification in git (#441).
 
@@ -1062,9 +1088,8 @@ def previous_blob_sha10(path) -> tuple:
         return None, f"no se pudo leer la versión anterior ({e.__class__.__name__})"
     if anterior is None:
         return None, f"`git show {commit[:10]}^:{rel}` falló: no se pudo leer la versión anterior"
-    m = re.search(rb"^oid sha256:([0-9a-f]{64})", anterior, re.M)
-    if m:
-        return m.group(1)[:10].decode(), ""
+    if oid := lfs_oid(anterior):
+        return oid[:10], ""
     import hashlib
     return hashlib.sha256(anterior).hexdigest()[:10], ""
 

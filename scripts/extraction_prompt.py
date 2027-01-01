@@ -716,6 +716,9 @@ def main() -> int:
     hay_pdf = (cfg.ROOT / pdf_rel).exists()
     hay_txt = (cfg.ROOT / txt_rel).exists()
     nota = cfg.PAPERS / f"{cfg.note_stem(args.bibcode)}.md"
+    if motivo := cfg.unfetched_pdf(args.bibcode, args.slug):
+        cfg.print_seguro(f"⛔ {motivo}")
+        return 1
     if not hay_pdf and not nota.exists():
         # #334 — sólo la SEGUNDA mitad pasa por `make_notes_cmd`: el sujeto habitual de este
         # generador es un tema, y sin `--theme` el comando no corre. ⛔ `fetch_pdf` toma el slug

@@ -10,6 +10,8 @@ va aparte en tu `CLAUDE.md`, sin contradecir esto.
 - **Se confirma en el PDF** (`vault/raw/pdfs/**/<bibcode>.pdf`), en el localizador que declara la nota
   (`§3.1`, `Ec. 4`, `Tabla 2`, `p. 7`), y se cita **el localizador visto**: sección, ecuación, figura,
   tabla o página (la unidad del original sobrevive al paso preprint → editor, #500).
+- **Si el PDF es un archivo de tres líneas que empieza con `version https://git-lfs`, no está bajado**:
+  `git lfs pull --include "vault/raw/pdfs/<slug>/<bibcode>.pdf"` en el repo de la bóveda (#718).
 - **El `.txt` de `vault/raw/fulltext/` sirve para ubicar, no para citar**: pierde fórmulas, tablas-imagen
   y figuras sin avisar; un `grep` vacío no prueba que la fuente no lo diga. (Excepción: fuente web,
   donde el `.txt` es la captura.)

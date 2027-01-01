@@ -868,3 +868,18 @@ def test_648_el_prompt_nombra_las_formas_implicitas_de_comparar():
     implícitas de comparar con el corpus, no sólo la explícita."""
     p = ep.build_prompt("tau_ceti", "2017AJ....154..135F", "tau Ceti", ALIASES, UNA_COLUMNA)
     assert "(#648)" in p and "ninguna otra fuente" in p and "uno posterior" in p
+
+
+def test_718_un_puntero_de_lfs_rehusa_y_no_manda_a_leerlo(toy_vault, monkeypatch, capsys):
+    """#718 — the file exists, so the prompt ordered «read the PDF» about three lines of text."""
+    import sys
+    from conftest import mk_note
+    mk_note(cfg.PAPERS, "2020X", {"bibcode": "2020X", "tags": ["paper"]}, "# x\n")
+    d = toy_vault.PDFS / "test_star"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "2020X.pdf").write_bytes(b"version https://git-lfs.github.com/spec/v1\noid sha256:"
+                                  + b"ab" * 32 + b"\nsize 9\n")
+    monkeypatch.setattr(sys, "argv", ["extraction_prompt.py", "test_star", "2020X"])
+    assert ep.main() == 1
+    salida = capsys.readouterr().out
+    assert "git lfs pull" in salida and "Leé el PDF" not in salida

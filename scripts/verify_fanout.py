@@ -163,6 +163,9 @@ def write_round(nota: Path, out_dir: Path, fuentes: list | None = None,
     text = nota.read_text(encoding="utf-8")
     todos = by_source(lb.note_pairs(nota, text))
     modo, grupos = scoped_sources(nota, text, todos, fuentes, solo_nuevos, anclas, fixes)
+    if sin_bajar := [m for bib in grupos if (m := cfg.unfetched_pdf(bib))]:   # #718
+        raise ScopeError(f"{len(sin_bajar)} fuente(s) sin bajar — no se generó ningún prompt:\n  "
+                         + "\n  ".join(sin_bajar))
     (out_dir / "prompts").mkdir(parents=True, exist_ok=True)
     sin_archivo = []
     for bib, pares in grupos.items():

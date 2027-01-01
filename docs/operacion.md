@@ -501,11 +501,13 @@ funcionalidad del framework? Abrí un *issue* o *pull request* en Almagesto, o m
 ## Portabilidad (usar el repo en varias máquinas vía git)
 
 El núcleo del flujo es portable: el texto completo (`vault/raw/fulltext/**/*.txt`) se commitea, así que
-`grep`/lectura/escritura de `vault/wiki/` (las operaciones *query*, *test-hypothesis*, *verify*, *lint* y la
-extracción LLM) funcionan **sin dependencias externas ni LFS**. Qué **no** viaja por diseño:
+buscar con `grep`, leer y escribir `vault/wiki/` y correr el *lint* funcionan **sin LFS**. La **extracción**,
+*verify* y toda confirmación de un dato leen el **PDF** (#205) y necesitan `git lfs pull`. Qué **no** viaja
+solo:
 
-- **PDFs (`vault/raw/pdfs/**`, git-lfs):** sin `git lfs pull` quedan como punteros. No hace falta para
-  re-consultar el corpus (el fulltext ya está commiteado); sólo para re-extraer texto o ingestar nuevo.
+- **PDFs (`vault/raw/pdfs/**`, git-lfs):** sin `git lfs pull` quedan como punteros de texto. Los scripts
+  que mandan a leer un PDF rehúsan y dicen el comando (#718); uno solo se baja con
+  `git lfs pull --include "vault/raw/pdfs/<slug>/<bibcode>.pdf"`.
 - **Datos crudos (FITS/PKL):** gitignored (`*.fits`, `*.pkl`). Cada ficha apunta a ellos con
   `data_local` (ruta local a los datos crudos de la estrella). Ese puntero es **machine-local**.
 - **`build/`, `outputs/`:** gitignored (intermedios regenerables). Los scripts los recrean solos.

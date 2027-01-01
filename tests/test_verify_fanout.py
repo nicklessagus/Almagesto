@@ -25,6 +25,7 @@ NOTA = ("---\ntags: [concept]\n---\n\n# X\n\n"
 def _fuentes_con_pdf(monkeypatch):
     """Las fuentes de estos tests tienen PDF salvo que el test diga lo contrario (#595)."""
     monkeypatch.setattr(vf.cfg, "pdf_slug", lambda bib, *a, **k: "s")
+    monkeypatch.setattr(vf.cfg, "unfetched_pdf", lambda bib, *a: None)
 
 
 def _nota(tmp_path):
@@ -359,3 +360,11 @@ def test_716_el_prompt_lleva_los_datos_de_la_fuente(toy_vault, monkeypatch):
     mk_note(toy_vault.PAPERS, "2022Web", {"tags": ["paper"], "source_url": "https://x.org", "pdf": None})
     web = "\n".join(vf.source_lines("2022Web"))
     assert "2022Web.txt" in web and ".pdf" not in web
+
+
+def test_718_con_una_fuente_sin_bajar_no_se_genera_ningun_prompt(tmp_path, monkeypatch, capsys):
+    """#718 — refuses BEFORE writing: a partial round would be paid and then rejected."""
+    monkeypatch.setattr(vf.cfg, "unfetched_pdf", lambda b, *a: "bajalo" if b == "2021B" else None)
+    out = tmp_path / "r1"
+    assert vf.main([str(_nota(tmp_path)), "--out", str(out)]) == 2
+    assert "1 fuente(s) sin bajar" in capsys.readouterr().out and not out.exists()

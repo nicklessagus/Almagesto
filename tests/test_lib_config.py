@@ -4984,3 +4984,20 @@ def test_712_pending_candidates_resta_lo_decidido_y_devuelve_lo_anulado(toy_vaul
     data = {"candidates": [{"bibcode": b} for b in "ABCD"] + ["no mapa"]}
     assert [c["bibcode"] for c in cfg.pending_candidates("s", data)] == ["C", "D"]
     assert cfg.pending_candidates("s", None) == []
+
+
+def test_718_un_puntero_de_lfs_no_es_un_pdf_y_hashea_como_el_contenido(toy_vault):
+    """#718 — the pointer exists on disk, so every «is there a PDF?» said yes; and its own bytes
+    hashed as another source, which expired every verified pair of a clone without LFS."""
+    import hashlib
+    import lib_blocks as lb
+    real = b"%PDF-1.4 contenido"
+    oid = hashlib.sha256(real).hexdigest().encode()
+    d = toy_vault.PDFS / "s"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "2020A.pdf").write_bytes(b"version https://git-lfs.github.com/spec/v1\noid sha256:" + oid + b"\nsize 18\n")
+    (d / "2020B.pdf").write_bytes(real)
+    motivo = cfg.unfetched_pdf("2020A")
+    assert "git lfs pull --include" in motivo and "raw/pdfs/s/2020A.pdf" in motivo
+    assert cfg.unfetched_pdf("2020B") is None and cfg.unfetched_pdf("2020SinPdf") is None
+    assert lb.bytes_hash(d / "2020A.pdf") == lb.bytes_hash(d / "2020B.pdf")

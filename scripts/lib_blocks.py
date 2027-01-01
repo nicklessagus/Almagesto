@@ -414,8 +414,12 @@ def bytes_hash(path: Path) -> str:
     pares es una PAGINA del PDF, no una linea del `.txt`. Hashear el `.txt` ahi hace dos cosas malas
     y ninguna buena: se dispara en falso si el `.txt` se re-extrae (la fuente real no se movio) y no
     vigila el archivo del que sale la cita.
+
+    #718 — a git-lfs pointer hashes as the PDF it stands for (its `oid` IS that sha256): without it,
+    a clone with no `git lfs pull` read every verified pair as expired by source.
     """
-    return sha10(Path(path).read_bytes())
+    data = Path(path).read_bytes()
+    return (cfg.lfs_oid(data) or "")[:10] or sha10(data)
 
 
 def block_anchor(text: str, intro: str | None = None) -> str:

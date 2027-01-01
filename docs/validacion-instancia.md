@@ -64,3 +64,12 @@ encabezado de la tabla y los datos de la fuente (`web`, `alcance`, `unidad_cita`
 un duplicado de verdad, o uno de los dos campos está mal cargado.
 
 **Devolver si:** dos trabajos distintos comparten un DOI legítimo (capítulos bajo el DOI del libro).
+
+## #718 · v1.418.3 — un puntero de git-lfs no es un PDF
+
+**Acción en la bóveda:** ninguna. `docs/consumidores.md` cambió: los repos que lo copian se actualizan.
+
+**Cómo validarlo:** en un clon sin los PDFs (`GIT_LFS_SKIP_SMUDGE=1 git clone …`): `verify_fanout.py <nota>`
+y `extraction_prompt.py <slug> <bib>` rehúsan con el comando, y `lint.py` da lo mismo que en el repo con PDFs.
+
+**Devolver si:** rehúsan sobre un PDF bajado, o el lint del clon difiere.
