@@ -330,3 +330,32 @@ def test_635_con_la_ruta_RELATIVA_de_la_nota_tambien(toy_vault, tmp_path, monkey
     monkeypatch.chdir(vf.cfg.WIKI)
     m = vf.write_round(Path("papers/2019Own.md"), tmp_path / "r1")
     assert m["pares"] == 1 and m["fuentes"] == {"2019Own": 1}, m
+
+
+def test_716_la_fila_llega_con_lo_que_la_introduce_y_su_encabezado(tmp_path):
+    """#716 — `| 1000 | 0.10 |` alone says nothing: the judge needs the caption and the columns."""
+    nota = tmp_path / "x.md"
+    nota.write_text("---\ntags: [concept]\n---\n\n# X\n\nError de ICA según [[2020A]], Tabla 1:\n\n"
+                    "| N | error |\n|---|---|\n| 500 | 0.20 |\n| 1000 | 0.10 |\n", encoding="utf-8")
+    vf.write_round(nota, tmp_path / "r1")
+    texto = (tmp_path / "r1" / "prompts" / "2020A.md").read_text(encoding="utf-8")
+    par = texto.split("| 1000 | 0.10 |")[0].rsplit("### Par", 1)[1]
+    assert "Lo introduce: Error de ICA según [[2020A]], Tabla 1:" in par
+    assert "Encabezado de la tabla: | N | error |" in par
+    assert "Lo introduce" not in texto.split("### Par")[1], "el párrafo que cita no hereda nada"
+
+
+def test_716_el_prompt_lleva_los_datos_de_la_fuente(toy_vault, monkeypatch):
+    """#716 — a web source is read from its capture, and the scope of a long document reaches its
+    judge; a source that declares nothing gets no line."""
+    from conftest import mk_note
+    mk_note(toy_vault.PAPERS, "2020A", {"tags": ["paper"], "pdf_source": "eprint",
+                                        "unidad_cita": "pagina", "alcance": "caps. 6 y 15"})
+    largo = "\n".join(vf.source_lines("2020A"))
+    assert "2020A.pdf" in largo and "`pdf_source: eprint`" in largo
+    assert "`unidad_cita: pagina`" in largo and "`alcance: caps. 6 y 15`" in largo
+    assert len(vf.source_lines("2021B")) == 1, "sin nota ni datos no hay segunda línea"
+    monkeypatch.setattr(vf.cfg, "pdf_slug", lambda bib, *a, **k: None)
+    mk_note(toy_vault.PAPERS, "2022Web", {"tags": ["paper"], "source_url": "https://x.org", "pdf": None})
+    web = "\n".join(vf.source_lines("2022Web"))
+    assert "2022Web.txt" in web and ".pdf" not in web

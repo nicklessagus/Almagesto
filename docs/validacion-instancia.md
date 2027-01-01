@@ -35,3 +35,20 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
    `docs/agentes.md` y del README.
 
 **Devolver si:** Claude Code deja de ver el PDF, o un agente carga los skills duplicados.
+
+## #716 · v1.418.1 — la cadena de verify no pierde contradicciones y el juez recibe contexto
+
+**Acción en la bóveda:** ninguna. Desde ahora la ronda 1 se escribe **antes** de corregir.
+
+**Qué entró:** `write_verif_sidecar --fixes` empareja la fila también contra el texto que el fix reemplazó,
+y toda fila que se pierde sale nombrada. El prompt de cada juez lleva lo que introduce la fila, el
+encabezado de la tabla y los datos de la fuente (`web`, `alcance`, `unidad_cita`, `eprint`).
+
+**Cómo validarlo:**
+1. `verify_fanout.py <nota> --out build/x/verif/prueba` sobre una ficha con tablas y una fuente larga o
+   web: abrir un prompt y ver que la fila se entiende sola.
+2. En la próxima corrección real que **saque** texto: `contradice→corregida` en el hermano.
+3. ¿Hubo contradicciones perdidas antes? `git log -p -- '*.verif.md'`: filas `contradice` que desaparecen
+   sin `→corregida`. Es historia: se cuenta, no se reescribe.
+
+**Devolver si:** cambia el ancla de un par que nadie editó, o el número de pares de una nota.

@@ -57,16 +57,52 @@ def by_source(pairs: list) -> dict:
     return out
 
 
+def source_lines(bibcode: str) -> list:
+    """What the judge has to know about ITS source, read from the paper note (#716).
+
+    A web source has no PDF by design and its `.txt` is the capture (AUD-204); `alcance`,
+    `unidad_cita` and `eprint` change what counts as an omission, a locator or a discrepancy. The
+    rules are in `juez.md`; here go only the values, which the judge cannot know."""
+    nota = cfg.PAPERS / f"{cfg.note_stem(bibcode)}.md"
+    fm = cfg.split_fm(nota.read_text(encoding="utf-8")) if nota.exists() else {}
+    if fm.get("source_url") and cfg.pdf_slug(bibcode) is None:
+        out = [f"Leés SÓLO esta fuente. Es una fuente **web**: se lee y se cita por línea su captura "
+               f"(`vault/raw/fulltext/**/{bibcode}.txt`); no hay PDF."]
+    else:
+        out = [f"Leés SÓLO esta fuente, del PDF (`vault/raw/pdfs/**/{bibcode}.pdf`); el `.txt` sirve "
+               f"para ubicar con `grep`, no para citar."]
+    datos = [f"`{k}: {fm[k]}`" for k in ("unidad_cita", "alcance") if fm.get(k)]
+    if fm.get("pdf_source") == "eprint":
+        datos.append("`pdf_source: eprint`")
+    return out + ([f"La nota de la fuente declara {' · '.join(datos)}."] if datos else [])
+
+
+def table_header(text: str, block) -> str:
+    """The header row of the table a `fila` block belongs to, or `""` (#716)."""
+    if block.kind != "fila":
+        return ""
+    lineas, i = text.splitlines(), block.first_line - 1
+    while i > 0 and lineas[i - 1].lstrip("> ").startswith("|"):
+        i -= 1
+    return lineas[i].strip() if i != block.first_line - 1 else ""
+
+
 def prompt_for(nota: Path, bibcode: str, pares: list, out_dir: Path) -> str:
     """The prompt of ONE verifier: its pairs, the fence, the output path, and where the rules are."""
     partes = [f"# Verificación de citas — fuente `{bibcode}` · nota `{nota.name}`", "",
               f"Antes de juzgar, leé las reglas del juez en `{JUEZ}`: la fuente, el veredicto y su "
-              f"evidencia, la condición y su clase, la completitud y los claims multi-cláusula. Leés SÓLO esta fuente, del PDF "
-              f"(`vault/raw/pdfs/**/{bibcode}.pdf`); el `.txt` sirve para ubicar con `grep`, no para "
-              f"citar.", "",
+              f"evidencia, la condición y su clase, la completitud y los claims multi-cláusula.",
+              *source_lines(bibcode), "",
               f"Pares a juzgar: {len(pares)}. Cada uno vuelve con su `ancla` tal cual.", ""]
+    text = nota.read_text(encoding="utf-8") if nota.exists() else ""
     for i, p in enumerate(pares, 1):
-        partes += [f"### Par {i} · ancla `{p.anchor}`", "", p.block.text.strip(), ""]
+        partes += [f"### Par {i} · ancla `{p.anchor}`", ""]
+        # #716 — a row or an item inherits its source and its meaning from what introduces it
+        if p.block.intro:
+            partes += [f"Lo introduce: {lb.normalize_ws(p.block.intro)}", ""]
+        if cab := table_header(text, p.block):
+            partes += [f"Encabezado de la tabla: {cab}", ""]
+        partes += [p.block.text.strip(), ""]
         # #618 · AUD-565 — the skill promises the judge checks only the PREMISE here; the judge
         # only knows it if the prompt says so (D-42: the combination is what no source says).
         if any(bibcode in lb._bibcodes(m) for m in lb.inference_marks(p.block.text)):

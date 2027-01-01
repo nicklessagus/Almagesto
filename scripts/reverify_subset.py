@@ -40,8 +40,9 @@ import lib_config as cfg         # noqa: E402
 from verify_fanout import by_source   # noqa: E402 — one grouping for both fan-outs (#100, #675)
 
 
-def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
-    """`(pairs a correction rewrote, [(bibcode, n) of fixes that matched no pair])` (#646).
+def touched_pairs(pares: list, fix_dir: Path) -> tuple[dict, list]:
+    """`({pair a correction rewrote: the text it replaced}, [(bibcode, n) of fixes that matched no
+    pair])` (#646; the old text is what lets a row find a pair that lost the wrong part, #716).
 
     A replacement fix from source B rewrote the block(s) of its `nuevo`: the pair (that block, B) is
     the claim the correction was about, whatever verdict its row had. A `_fusionados` fix speaks for
@@ -56,7 +57,7 @@ def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
     fixes, _rech = apply_fixes.load_fixes(fix_dir)
     # the originals a hand-merged fix replaced were skipped by `apply`: same rule, same key
     fusion = {apply_fixes.claim_key(x[2], x[5], x[6]) for x in fixes if x[0] == apply_fixes.MERGED}
-    tocadas, sin_par = set(), []
+    tocadas, sin_par = {}, []
     for bib, n, old, new, _ret, after, verb in fixes:
         if bib != apply_fixes.MERGED and apply_fixes.claim_key(old, after, verb) in fusion:
             continue
@@ -69,7 +70,7 @@ def touched_pairs(pares: list, fix_dir: Path) -> tuple[set, list]:
         # a `bibcode` that is no source of the block (a hand-written corrector keyed by the note's
         # slug, the one a `retira` took out) does not say WHICH pair it fixed: all of them, like `_fusionados`
         hits = hits or bloques
-        tocadas |= hits
+        tocadas.update({h: old for h in hits})
         if not hits:
             sin_par.append((bib, n))
     return tocadas, sin_par
@@ -88,7 +89,7 @@ def classify(nota: Path, text: str, fixes: Path | None = None) -> dict:
     it — the verifier also asks for corrections on supported rows (locator, completeness), and a
     correction changes what the claim says."""
     pares = lb.note_pairs(nota, text)
-    tocadas, fixes_sin_par = touched_pairs(pares, fixes) if fixes else (set(), [])
+    tocadas, fixes_sin_par = touched_pairs(pares, fixes) if fixes else ({}, [])
     filas = lb.verif_rows(nota)
     if filas is None:
         # D-43: a note with no block (or with the pre-1.54.0 template) is NOT "zero expired pairs".
@@ -98,7 +99,7 @@ def classify(nota: Path, text: str, fixes: Path | None = None) -> dict:
                 "corregidas": [], "fixes_sin_par": fixes_sin_par}
     # #673 — the threshold is `match_rows_to_pairs`'s default, the ONE the writers apply too: a
     # flag here reported a partition that `--reanclar` and the scoped round never applied.
-    asignado, sin_fila, huerfanas = lb.match_rows_to_pairs(pares, filas)
+    asignado, sin_fila, huerfanas = lb.match_rows_to_pairs(pares, filas, replaced=tocadas)
     # #539 — la fila corregida por un veredicto que exigía acción NO se re-ancla: va a re-verificar
     # aunque la cobertura pase el umbral. Sigue emparejada (no es huérfana), sólo no se lleva.
     # #646 — tampoco la que un fix reescribió, tenga el veredicto que tenga (el ancla ya movida:

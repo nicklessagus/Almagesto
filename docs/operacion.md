@@ -372,7 +372,7 @@ un agente todavía puede escribir bloquea en su categoría natural, con su salid
 
 **La cadena de `verify-citations`** (paso de cierre de toda operación que escriba prosa con
 `[[bibcode]]`; el procedimiento vive en el skill — acá los cinco scripts, en el orden en que corren:
-generar → barrera → aplicar → re-verificar → escribir el hermano):
+generar → barrera → escribir el hermano → corregir → re-verificar → escribirlo de nuevo, #716):
 
 ```bash
 python scripts/verify_fanout.py <nota> --out build/<slug>/verif/r1
@@ -382,6 +382,8 @@ python scripts/verify_fanout.py <nota> --out build/<slug>/verif/r1
 python scripts/check_verify_fanout.py build/<slug>/verif/r1 [--esperados N]
                                     # #259: la BARRERA antes de consumir: forma del archivo, claves
                                     #   y cantidad de veredictos; con manifiesto no hace falta N
+python scripts/write_verif_sidecar.py <nota> --from build/<slug>/verif/r1
+                                    # #716: ANTES de corregir; si no, la ronda 1 ya no se puede escribir
 python scripts/apply_fixes.py <nota> <dir-de-fixes> [--write]
                                     # #197: el aplicador SERIAL de las correcciones; sin --write es
                                     #   dry-run (el default). Avisa por bloque el material AGREGADO

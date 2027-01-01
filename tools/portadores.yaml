@@ -73,6 +73,9 @@ portadores:
     funcion: lib_config.PDF_SOURCE_OK
     patron: 'PDF_SOURCE_OK|pdf_source'
     consumidores:
+      - modulo: scripts/verify_fanout.py
+        estado: fuera-de-alcance
+        motivo: "#716 — copia el valor de la nota al prompt del juez; no lo valida ni lo escribe."
       - modulo: scripts/fetch_pdf.py
         estado: usa
         motivo: "Estampa la procedencia de la descarga (`stamp_pdf`): es el escritor original del campo."
@@ -156,6 +159,9 @@ portadores:
     funcion: lib_config.UNIDAD_CITA_OK
     patron: 'UNIDAD_CITA_OK|unidad_cita'
     consumidores:
+      - modulo: scripts/verify_fanout.py
+        estado: fuera-de-alcance
+        motivo: "#716 — copia el valor de la nota al prompt del juez; no lo valida ni lo escribe."
       - modulo: scripts/ingest_theme.py
         estado: fuera-de-alcance
         motivo: "#697 — valida el par `unidad_cita`/`alcance` de `sources:` con `cfg.citation_unit_error`, que lee esta lista (la misma regla que `load_extra_core`): no la nombra."
@@ -897,8 +903,8 @@ portadores:
         estado: usa
         motivo: "#697 — la carátula de repositorio decide si el comando impreso lleva `--slug` preguntando por ésta si hay PDF bajo algún slug."
       - modulo: scripts/verify_fanout.py
-        estado: fuera-de-alcance
-        motivo: "#595: la fuente sin PDF ni `.txt` (bajo cualquier slug) no lanza juez; lo decide `check_verify_fanout.source_unreadable`, la misma condición que la barrera (#661)."
+        estado: usa
+        motivo: "#716 — `source_lines` decide si la fuente web se lee de su captura; la fuente sin archivo la sigue decidiendo `source_unreadable` (#595, #661)."
       - modulo: scripts/extraction_prompt.py
         estado: usa
         motivo: "decide si el prompt manda leer el PDF o declarar `fuente: abstract`"
@@ -2733,6 +2739,9 @@ portadores:
     funcion: lib_config.preprint_allowed
     patron: 'fetch_arxiv|ARXIV_PDF|pdf_source.*eprint|"eprint"'
     consumidores:
+      - modulo: scripts/verify_fanout.py
+        estado: fuera-de-alcance
+        motivo: "#716 — le dice al juez que su PDF es un preprint; no decide si se adopta."
       - modulo: scripts/fetch_arxiv.py
         estado: usa
         motivo: "Baja el eprint sólo de lo que `preprint_allowed` permite; el resto va al residuo para que `fetch_pdf` pruebe el editor."
@@ -3690,6 +3699,9 @@ portadores:
     funcion: apply_fixes.apply
     patron: 'startswith\("\|"\)'
     consumidores:
+      - modulo: scripts/verify_fanout.py
+        estado: fuera-de-alcance
+        motivo: "#716 — `table_header` lee el encabezado de la fila para el prompt; no escribe la nota."
       - modulo: scripts/lib_blocks.py
         estado: fuera-de-alcance
         motivo: "Parte el cuerpo en bloques y filas para LEER pares; no escribe la nota."

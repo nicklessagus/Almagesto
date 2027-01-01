@@ -1933,7 +1933,7 @@ def claim_tokens(text: str) -> set:
     return set(_PALABRA_RE.findall(_LINK_FULL_RE.sub(" ", text or "").casefold()))
 
 
-def match_rows_to_pairs(pairs: list, rows: list, umbral: float = 0.60) -> tuple:
+def match_rows_to_pairs(pairs: list, rows: list, umbral: float = 0.60, replaced=None) -> tuple:
     """Match the body's pairs against the block's rows. `(assigned, unmatched, orphans)`.
 
     Two routes, in order: **identical anchor** (the pair was not touched) and, failing that,
@@ -1942,6 +1942,10 @@ def match_rows_to_pairs(pairs: list, rows: list, umbral: float = 0.60) -> tuple:
     cell is truncated by contract (#226 allows cutting **only** that column), so the current block
     almost always holds MORE text than the extract, and Jaccard would penalise precisely the pair
     that survived best.
+
+    `replaced` is `{pair: text a fix replaced}` (`reverify_subset.touched_pairs`): the extract is also
+    sought there. Taking the wrong part OUT (#389) leaves less than the threshold of the extract in
+    the block, and its `contradice` row was lost as an orphan (#716).
 
     ⛔ Matching happens **within one `bibcode` only**: a pair is (claim, source), and carrying a
     verdict across sources would fabricate the very misattribution this framework measures as its
@@ -1964,7 +1968,7 @@ def match_rows_to_pairs(pairs: list, rows: list, umbral: float = 0.60) -> tuple:
         else:
             pendientes.append(p)
     for p in pendientes:
-        cur = claim_tokens(p.block.text)
+        cur = claim_tokens(p.block.text) | claim_tokens((replaced or {}).get(p) or "")
         mejor, score = None, 0.0
         for r in por_bib.get(p.bibcode, []):
             if id(r) in usadas:

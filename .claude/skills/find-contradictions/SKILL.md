@@ -262,9 +262,8 @@ Reglas del carril, que el propio `save_no_disputa` hace cumplir:
 (#74): ahí el aparente es el hallazgo y va a la nota. El registro sólo evita re-juzgar el par.
 
 ### 5. Verificar, lint, cierre
-- **verify-citations** sobre las disputas nuevas (cada `note` y cada `value` de una posición debe
-  estar respaldada por el
-  fulltext del `ref` — es prosa con `[[bibcode]]` nueva).
+- **verify-citations** sobre la nota. Mira el **cuerpo**, no `disputes[]` (#716): cada posición de un
+  paper tiene que estar también en la prosa o la tabla, con su `[[bibcode]]`, o nadie la verifica.
 - `python scripts/lint.py --cierre` (0 bloqueante — atención a *ref de una posición sin paper destino* y a
   *disputes mal formadas*: una disputa con **una sola** posición no es un desacuerdo, es una
   afirmación, y va a la prosa citada; el bibcode

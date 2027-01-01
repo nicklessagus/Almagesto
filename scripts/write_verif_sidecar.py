@@ -244,7 +244,7 @@ def append_round_verdict(previous: str | None, new: str) -> str:
 def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
                descartar_muertas: bool = False, descartadas: list | None = None,
                cond_fuera: list | None = None, pag_fuera: list | None = None,
-               judged: set | None = None, touched=frozenset()) -> list:
+               judged: set | None = None, touched=None) -> list:
     """One `Row` per body pair that the fan-out judged, in body order (#403).
 
     Matching is by `(bibcode, ancla)`, the two keys the fan-out schema carries at file and pair
@@ -281,12 +281,13 @@ def build_rows(note: Path, text: str, fanout: dict, previous: list | None,
     `touched` (#661) are the pairs a fix rewrote (`reverify_subset.touched_pairs`): left out of
     the round, their row stays as it was, like #539's — carrying it would re-anchor the old verdict
     over the corrected claim."""
+    touched = touched or {}
     pares = lb.note_pairs(note, text)
     por_clave = {(p.bibcode, p.anchor): p for p in pares}
     # #407/#282 — la fila previa de cada par se resuelve como `reverify_subset`: ancla exacta
     # primero, cobertura del extracto después, NUNCA cruzando `bibcode`. Es lo que permite que una
     # ronda ACOTADA deje a los pares de afuera con su veredicto y el ancla recalculada.
-    asignado = lb.match_rows_to_pairs(pares, previous or [])[0] if previous else {}
+    asignado = lb.match_rows_to_pairs(pares, previous, replaced=touched)[0] if previous else {}
     sobrantes = [(b, str(par.get("ancla") or "")) for b, ps in fanout.items() for par in ps
                  if (b, str(par.get("ancla") or "")) not in por_clave]
     # ⛔ #451 — el juicio cuyo ancla es la de la FILA PREVIA de un par vivo NO está muerto: es ese
@@ -821,7 +822,7 @@ def write(note: Path, fanout_dir, fecha: str | None = None, dry_run: bool = Fals
     text = note.read_text(encoding="utf-8")
     rows = lb.verif_rows(note) if cfg.verif_sidecar(note).exists() else None
     previas = bool(rows)
-    tocadas = set()
+    tocadas = {}
     if fixes:
         import reverify_subset
         tocadas, sin_par = reverify_subset.touched_pairs(lb.note_pairs(note, text), fixes)
@@ -830,6 +831,8 @@ def write(note: Path, fanout_dir, fecha: str | None = None, dry_run: bool = Fals
                 "fix(es) de `--fixes` cuyo `nuevo` no coincide con ningún bloque de la nota: ese par "
                 "no se pudo marcar como tocado (#646); no se escribe nada: "
                 + ", ".join(f"{b} #{n}" for b, n in sin_par))
+    # #716 — a row whose claim left the body is dropped, never in silence (same as `reanchor`)
+    huerfanas = lb.match_rows_to_pairs(lb.note_pairs(note, text), rows or [], replaced=tocadas)[2]
     juzgados, descartadas, cond_fuera, pag_fuera, juzgadas = 0, [], [], [], set()
     for d in dirs:
         fanout = load_fanout(Path(d))
@@ -861,6 +864,7 @@ def write(note: Path, fanout_dir, fecha: str | None = None, dry_run: bool = Fals
     return {"filas": len(rows), "pares_cuerpo": len(pares), "juzgadas": juzgados,
             "arrastradas": max(0, len(rows) - juzgados), "rondas": len(dirs), "parcial": parcial,
             "descartadas": descartadas, "cond_fuera": cond_fuera, "pag_fuera": pag_fuera,
+            "huerfanas": [(h.bibcode, h.claim) for h in huerfanas],
             "encadenadas": c["cadenas"], "hermano": cfg.verif_sidecar(note).name}
 
 
@@ -919,6 +923,14 @@ def reanchor(note: Path, fecha: str | None = None, dry_run: bool = False,
             "hermano": cfg.verif_sidecar(note).name}
 
 
+def _print_orphans(huerfanas: list) -> None:
+    """Name the rows dropped because their claim left the body (#480, #716)."""
+    if huerfanas:
+        cfg.print_seguro(f"⚠ {len(huerfanas)} fila(s) huérfana(s) descartada(s) — la "
+                         f"afirmación ya no está en el cuerpo:"
+                         + "".join(f"\n  {b} · «{(c or '')[:70]}»" for b, c in huerfanas))
+
+
 def _main_reanclar(args) -> int:
     """`--reanclar` on one note (#480). Declares what moved and what was dropped (D-43)."""
     if not args.nota:
@@ -941,10 +953,7 @@ def _main_reanclar(args) -> int:
                      f"par(es) del cuerpo — {r['reancladas']} re-anclada(s), 0 juzgada(s) (sin "
                      f"ronda, #480); fecha del bloque {r['fecha']} (conservada: nada se verificó)"
                      + (f", re-anclado {r['reanclado']} (#499)" if r["reanclado"] else ""))
-    if r["huerfanas"]:
-        cfg.print_seguro(f"⚠ {len(r['huerfanas'])} fila(s) huérfana(s) descartada(s) — la "
-                         f"afirmación ya no está en el cuerpo:"
-                         + "".join(f"\n  {b} · «{(c or '')[:70]}»" for b, c in r["huerfanas"]))
+    _print_orphans(r["huerfanas"])
     return 0
 
 
@@ -1189,6 +1198,7 @@ def main(argv=None) -> int:
                         "ronda se declara al lado (`· ronda parcial`, #617)" if r["parcial"] else "")
                      + f" — la cabecera de la nota la da `verif_summary`; las sub-secciones que "
                        f"digan «{PENDIENTE}» son el triage de la corrida: completalas")
+    _print_orphans(r["huerfanas"])
     return 0
 
 

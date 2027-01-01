@@ -15,7 +15,7 @@ tablas y figuras. Si tu herramienta no abre PDFs, pasá la página a imagen (`pd
 |---|---|
 | **localizar antes de leer** | `grep -n` sobre el `.txt` te dice **en qué zona** está la afirmación; después abrís esa parte del PDF. En un paper corto podés leerlo entero y saltear el paso. ⚠ Grepear un `.txt` tiene sus mañas —entrelazado de columnas, guiones de corte, espacios que no se normalizan— y están en `.claude/skills/verify-citations/reference/convenciones-fulltext.md`. |
 | **`pdf_source: eprint`** (#57) | el PDF es el **preprint**: una discrepancia numérica contra un valor publicado es candidata a **diferencia de versión**, no a cita rota. Nunca "corregir" la nota hacia el eprint. `null` = desconocido, que **no** es "publicado". |
-| **documento largo** (#80) | un libro no se rasteriza entero. Ahí el `.txt` como índice es **imprescindible**: grepeás, sacás la página, abrís **esas** páginas del PDF. La unidad de cita la declara `unidad_cita` y el recorte, `alcance`. |
+| **documento largo** (#80) | un libro no se rasteriza entero. Ahí el `.txt` como índice es **imprescindible**: grepeás, sacás la página, abrís **esas** páginas del PDF. La unidad de cita la declara `unidad_cita` y el recorte, `alcance` (vienen en tu prompt): lo que queda fuera del `alcance` **no es omisión**. |
 | **fuente WEB** (#205 / AUD-204) | **excepción nombrada: acá el `.txt` sí es la fuente.** Una nota con `source_url` poblado (`pdf: null`, snapshot de `fetch_web`) no tiene PDF **por diseño**, y el argumento de #205 no le aplica: ahí el `.txt` no es una copia degradada de un original, **es la captura**. Es determinista (defuddle, URL + fecha) y es lo que la cita referencia con `accessed`. Se cita por **línea** y la fila lleva **`txt:<sha10>`**. |
 | **agotar antes de concluir** | si la afirmación no aparece donde el índice la ubica, ampliá la ventana de páginas antes de concluir. `no verificable por extracción` no es tuyo: lo escribe quien arma la fila cuando la nota no tiene PDF ni `.txt` en disco (#223). Un escaneo ilegible incluso a ojo es `no-soportada` (sin cita textual no hay respaldo), con el motivo en la `nota`. |
 
@@ -117,10 +117,9 @@ Por cada fuente, el subagente:
 > máscaras, de extensiones, de keywords), no sólo para tablas con pipes.
 >
 > El caso más frecuente de esto en una bóveda es el **`## Inventario por eje`** (#72), que es
-> transcripción por construcción: cada fila dice qué reporta un paper sobre un eje en disputa. Ahí
-> la pregunta de completitud no es "¿la fuente tiene más filas?" sino **"¿hay más papers del corpus
-> que reportan este eje y no están en la tabla?"** — un inventario sin errores pero **incompleto**
-> vuelve 100% soportado y se lee como el estado de la literatura.
+> transcripción por construcción: cada fila dice qué reporta un paper sobre un eje en disputa. Vos
+> juzgás la fila de tu fuente. Si faltan otros papers del corpus no es pregunta tuya —leés uno solo—:
+> la contesta quien orquesta, con `contrast.py <slug>` (#716).
 
 ## El corte: contenido distintivo, sin grado
 

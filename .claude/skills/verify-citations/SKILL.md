@@ -68,9 +68,7 @@ fila de tabla con un valor, cada bullet o frase que asevera un hecho. Para cada 
 > `[[bibcode]]`: la cita vive en el **caption**, en el **párrafo que introduce la tabla** o en el
 > **encabezado de la sección** (p. ej. `**Keywords QC de la receta científica** ([[X]], §9.7.4):`).
 > Emparejar sólo "lo que acompaña" a la afirmación deja esas filas **fuera del fan-out** y la tabla
-> entera se cierra sin chequear (medido en una ficha real: **46 de 64 filas, 72%** — y no era
-> material accesorio: eran las tablas de keywords con su significado y unidad, las extensiones FITS
-> y los defaults de la receta, o sea lo que el consumidor de la bóveda efectivamente lee).
+> entera se cierra sin chequear (medido en una ficha real: **46 de 64 filas, 72%**).
 > **Regla:** cada fila/ítem **hereda el `[[bibcode]]` del ámbito que la introduce** — el más cercano
 > hacia arriba: caption → párrafo introductorio → encabezado de sección — y **entra al fan-out como
 > par propio** con esa atribución. Si **ningún** ámbito hacia arriba cita una fuente, la tabla/lista
@@ -96,8 +94,8 @@ fila de tabla con un valor, cada bullet o frase que asevera un hecho. Para cada 
   valor algo distinto al best-value combinado de NEA, y eso NO es una cita rota). Regla: si el número
   está en la tabla de inventario / frontmatter y la fila dice "NEA", se **saltea**.
 - **Sí se verifican** (van al fan-out) las afirmaciones atribuidas a un `[[bibcode]]`: las
-  **disputas** (cada `posiciones[].value` y el `note` vs el paper que la sostiene — p. ej. la Tabla 9
-  de Díaz+2016; la posición `{source: ground_truth}` NO se verifica contra papers, es ground-truth),
+  **disputas** tal como las cuenta el **cuerpo** (`disputes[]` es frontmatter y no da pares, #716: cada
+  posición de un paper va también en la prosa o la tabla, con su cita; la de ground-truth no se verifica),
   los **mecanismos**, la **síntesis**, y cualquier **valor que el prose atribuya a un paper** (si la
   oración cita a Mayor+2009, el número debe ser el de Mayor, no el de NEA → si no, corregir el prose a
   los valores de la fuente y dejar NEA en la tabla).
@@ -284,6 +282,9 @@ corrección o disputa (paso 4), no como cita rota. Por qué no hay grado:
 
 ### 4. Resolver lo que falla (no dejar pasar)
 
+**Antes de corregir, escribí la ronda 1 (paso 5, `--from …/r1`; #716):** sin hermano, `--solo-nuevos`
+manda la nota entera y lo que r1 encontró ya no se puede escribir.
+
 **Y la primera opción es sacar la parte equivocada, no reescribirla con más cuidado (#389).**
 Reemplazá sólo si esa cláusula es portante para lo que la nota afirma. Medido sobre 15 defectos
 de un concepto de 22 fuentes: 3 nacieron AL CORREGIR y los 3 llegaron con material agregado —una
@@ -433,9 +434,8 @@ vigente»*), subida acá a la ronda **obligatoria**.
 - **Y esa historia la CONSUME el escritor, no vos (#366/#407):** `write_verif_sidecar` empareja
   cada par del cuerpo con su fila previa (ancla exacta, después cobertura del extracto, nunca
   cruzando `bibcode`) y encadena el veredicto (`contradice→corregida`); con `--fixes <dir>` no arrastra
-  el par que un fix reescribió sin juzgarlo (#661). Sin eso, un `contradice` resuelto corrigiendo
-  la afirmación cambia el ancla por definición, el viejo queda huérfano y el bloque publica **0
-  contradicen** sobre una nota que afirmó lo contrario de su fuente. **Con 0 a re-verificar no hay
+  el par que un fix reescribió sin juzgarlo (#661), y encuentra la fila aunque hayas sacado casi todo el
+  texto (#716): pasalo siempre. La fila que se pierde sale nombrada. **Con 0 a re-verificar no hay
   ronda: el comando es `write_verif_sidecar.py <nota> --reanclar --fixes <dir>` (#480)** —
   conserva la fecha (nada se verificó, #395) y **rehúsa** si algún par va a re-verificar.
 - **Dirigir la pregunta, no la respuesta.** Si hace falta orientar la atención, se orienta al lugar

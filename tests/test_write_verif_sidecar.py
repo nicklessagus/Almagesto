@@ -1699,3 +1699,31 @@ def test_616_flag_que_el_modo_no_honra_se_REHUSA(tmp_path, extra, capsys):
     with pytest.raises(SystemExit) as e:
         ws.main([str(nota), *extra])
     assert e.value.code == 2
+
+
+@pytest.mark.parametrize("con_fixes", [True, False])
+def test_716_sacar_la_parte_equivocada_no_borra_la_contradiccion(toy_vault, tmp_path, capsys, con_fixes):
+    # @inv INV-82
+    """#716 — taking the wrong part OUT (#389) leaves under 0.60 of the row's extract in the block:
+    the `contradice` row was an orphan and vanished without a word, and the note published «0
+    contradicen». With `--fixes` the old text finds the row; without it, the loss is NAMED."""
+    viejo = ("El método convergió en todas las corridas del experimento principal y por eso es "
+             "robusto; diverge con pocos datos [[2020Pdf]].")
+    nuevo = "Diverge con pocos datos [[2020Pdf]]."
+    nota = _escena(toy_vault, f"# Concepto\n\n{viejo}\n\nLa amplitud es 2.5 m/s [[2019Txt]].\n")
+    ws.write(nota, _fanout(toy_vault, nota, {"2020Pdf": "contradice"}, ronda="r1"), fecha="2026-03-01")
+    nota.write_text(nota.read_text(encoding="utf-8").replace(viejo, nuevo), encoding="utf-8")
+    fixes = tmp_path / "fixes"
+    fixes.mkdir()
+    (fixes / "2020Pdf.json").write_text(json.dumps(
+        {"bibcode": "2020Pdf", "fixes": [{"n": 1, "viejo": viejo, "nuevo": nuevo}]}), encoding="utf-8")
+    r2 = _acotar(_fanout(toy_vault, nota, {}, ronda="r2"), "2019Txt")
+    assert ws.main([str(nota), "--from", str(r2), "--fecha", "2026-03-02"]
+                   + (["--fixes", str(fixes)] if con_fixes else [])) == 0
+    fila = {r.bibcode: r for r in lb.verif_rows(nota)}["2020Pdf"]
+    salida = capsys.readouterr().out
+    if con_fixes:
+        assert fila.verdict == "contradice→corregida" and "huérfana" not in salida
+    else:
+        assert fila.verdict == "soportada"
+        assert "1 fila(s) huérfana(s)" in salida and "2020Pdf" in salida
