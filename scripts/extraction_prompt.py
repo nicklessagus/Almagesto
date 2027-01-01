@@ -287,8 +287,10 @@ def _source_section(slug: str, bibcode: str, name: str, alias_str: str) -> str:
 
     @inv INV-144'''
     if cfg.pdf_slug(bibcode, slug):        # #305: bajo CUALQUIER slug, como el cosechador
-        return f"""**Leé el PDF: `{_pdf_rel(slug, bibcode)}`.** `Read` lo rasteriza, así que **ves** la página —
-ecuaciones, tablas y figuras incluidas. Extraé lo que esa fuente dice sobre **{name}**
+        return f"""**Leé el PDF: `{_pdf_rel(slug, bibcode)}`.** Leelo **viendo** la página —
+ecuaciones, tablas y figuras incluidas—. Si tu herramienta no abre PDFs, pasá la página a imagen
+(`pdftoppm -r 150 -png -f N -l N <pdf> <salida>`) y mirala; si no podés ver imágenes, no extraigas:
+avisá y pará (#715). Extraé lo que esa fuente dice sobre **{name}**
 (alias: {alias_str}), y **citá por PÁGINA del PDF**."""
     return SIN_PDF.format(pdf=_pdf_rel(slug, bibcode), bibcode=bibcode)
 

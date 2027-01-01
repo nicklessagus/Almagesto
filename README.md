@@ -79,6 +79,14 @@ flowchart LR
 > además el descubrimiento ADS completo. Sigue rigiendo la **frontera dura**: sólo bibliografía citable, o sea el método
 > **publicado** y no su implementación.
 
+## Qué agente hace falta
+
+Los scripts no dependen de ningún agente. Las operaciones que leen y escriben las hace uno que pueda
+correr comandos y **ver páginas de PDF**. Está probado **sólo con Claude Code**; las instrucciones y los
+skills quedan también donde los buscan otros (`AGENTS.md`, `.agents/skills/`). Qué necesita cada
+operación, y cómo usar OpenCode, Codex, Gemini CLI o un modelo local:
+[`docs/agentes.md`](docs/agentes.md).
+
 ## Instanciar (crear tu bóveda)
 
 **Recomendado, botón "Use this template":** en la [página del repo](https://github.com/nicklessagus/Almagesto)
@@ -239,7 +247,7 @@ ubica y no cita) vive en [`docs/consumidores.md`](docs/consumidores.md): se copi
 
 ## Skills del agente (`.claude/skills/`)
 
-Las operaciones del patrón están empaquetadas como skills invocables (Claude las dispara solo por la
+Las operaciones del patrón están empaquetadas como skills invocables (el agente las dispara solo por la
 descripción, o el usuario con `/<nombre>`). Encapsulan la cadena mecánica + el criterio LLM:
 
 | Skill | Cuándo | Qué hace |

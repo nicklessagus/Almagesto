@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-30",
+ "fetched": "2027-01-01",
  "issues": [
   {
    "number": 2,
@@ -3560,6 +3560,51 @@
    "number": 714,
    "title": "Un paper ya leído para el sujeto vuelve como candidato pendiente al re-correr la búsqueda",
    "state": "CLOSED"
+  },
+  {
+   "number": 715,
+   "title": "El framework no debería exigir Claude Code: pedir capacidades, no un agente",
+   "state": "OPEN"
+  },
+  {
+   "number": 716,
+   "title": "verify-citations pierde una contradicción corregida y le da al juez pares sin contexto",
+   "state": "OPEN"
+  },
+  {
+   "number": 717,
+   "title": "Dos notas con el mismo DOI no se detectan si sólo una declara arxiv_id",
+   "state": "OPEN"
+  },
+  {
+   "number": 718,
+   "title": "Un puntero de git-lfs se toma por PDF y se manda a leer",
+   "state": "OPEN"
+  },
+  {
+   "number": 719,
+   "title": "Marcar la cita a un paper retractado no desbloquea el lint",
+   "state": "OPEN"
+  },
+  {
+   "number": 720,
+   "title": "El lint publica ceros y deja pasar notas que no miró",
+   "state": "OPEN"
+  },
+  {
+   "number": 721,
+   "title": "Pasos de los skills que, seguidos al pie de la letra, dejan la bóveda mal",
+   "state": "OPEN"
+  },
+  {
+   "number": 722,
+   "title": "El benchmark de verificación no mide el proceso real",
+   "state": "OPEN"
+  },
+  {
+   "number": 723,
+   "title": "Documentación de uso desactualizada: README, ingesta, operación y tests",
+   "state": "OPEN"
   }
  ]
 }

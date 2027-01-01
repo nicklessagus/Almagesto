@@ -200,7 +200,7 @@ Progreso del ingest de <estrella>:
    acotado, y hace el paso **auditable**: cada extracción tiene su corrida. Lanzalos en tandas
    paralelas; el orquestador (vos) mergea y escribe las notas.
 
-   **Tope de 20 subagentes concurrentes: lotealos de a ≤ 15 y no reintentes a ciegas (#218).**
+   **Tope de 20 subagentes concurrentes en Claude Code: lotealos de a ≤ 15 y no reintentes a ciegas (#218).**
    Pasado el tope, el error `Concurrent subagent limit reached … Do not retry.` llega **mezclado
    con los lanzamientos exitosos del mismo mensaje**: los que no se lanzaron no se ven, y el paso
    sigue como si hubieran corrido. Antes de cosechar, contá **dos** veces —*lanzados vs papers* y

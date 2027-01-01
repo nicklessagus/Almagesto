@@ -16,7 +16,7 @@ plenamente respaldadas). Acá cada afirmación se contrasta contra el texto real
 > *retrieval* —la parte que mete errores en los verificadores generales—: ya sabemos qué archivo
 > leer. El chequeo es passage-matching directo contra el documento real.
 
-**La fuente es el PDF (#205).** `Read` lo rasteriza, así que **ves** la página: prosa,
+**La fuente es el PDF (#205).** Se lee **viendo** la página (#715): prosa,
 ecuaciones, tablas y figuras. **Citá por PÁGINA** y hasheá el PDF (`pdf:<sha10>`).
 
 **El `.txt` no es fuente: es el índice** (ni `pdftotext` sobre el PDF: misma capa, #544). `vault/raw/fulltext/**/<bibcode>.txt` lo produce
@@ -130,8 +130,9 @@ mensaje), cada uno con su prompt. Cada uno juzga **todos los pares que citan su 
 > veces. Medido el 2026-08-25 sobre una ficha real: **68 pares sobre 16 fuentes → 52 re-lecturas**,
 > con 18 subagentes abriendo los mismos 300 KB.
 
-**El tipo es `general-purpose`, no `Explore` — y el motivo es de contrato, no de ergonomía
-(#219).** `Explore` **no tiene herramientas de escritura**, y toda la cadena aguas abajo espera
+**El subagente tiene que poder escribir archivos (#219)** —en Claude Code, `general-purpose` y no
+`Explore`, que es de sólo lectura; sin subagentes, una sesión nueva por prompt (`docs/agentes.md`,
+#715)—: toda la cadena aguas abajo espera
 archivos: `scripts/apply_fixes.py <nota.md> <dir-de-fixes>` consume **JSON de un directorio**, y el
 fan-out gemelo del mismo framework —el de **extracción**— ya le pide al subagente que escriba él
 mismo (`extraction_prompt`: *«Escribí el resultado en {out}»*), que es lo que cosecha
@@ -148,7 +149,7 @@ Esto **no** contradice la regla de método nº 6 (*fan-out para leer, aplicador 
 escribir*): el subagente escribe **su propio JSON en `build/`**, que es scratch; lo que sigue
 prohibido es que escriba en `vault/`.
 
-**Hay un tope de 20 subagentes concurrentes, y lanzar de más corta en silencio (#218).** Con 30
+**En Claude Code hay un tope de 20 subagentes concurrentes, y lanzar de más corta en silencio (#218).** Con 30
 fuentes, el tercer lote devuelve `Concurrent subagent limit reached. You can run 20 subagents at
 once. Do not retry.` — **mezclado con los lanzamientos exitosos del mismo mensaje**, así que es
 fácil no verlo: quedan fuentes sin verificar y el bloque `## Verificación de citas` se escribe

@@ -141,8 +141,8 @@ paper árbitro, se re-extrajo un `.txt`, apareció un corrigendum) el par se vue
 `load_no_disputas` devuelve el último.
 
 ### 2. Fan-out: confirmar cada desacuerdo candidato (un subagente por par)
-Para cada par en tensión, lanzar un subagente (tipo `Explore`: acá el resultado vuelve al padre, no
-va a un directorio — ver #219) **en paralelo**, **en lotes de ≤ 15** (hay un tope de 20 concurrentes
+Para cada par en tensión, lanzar un subagente (alcanza uno de sólo lectura, `Explore` en Claude Code:
+acá el resultado vuelve al padre, no va a un directorio — ver #219) **en paralelo**, **en lotes de ≤ 15** (Claude Code tiene un tope de 20
 y pasarlo corta en silencio, #218: contá *lanzados vs pares* antes de creer que el barrido cerró, y
 re-lanzá sólo los que faltan en vez del lote entero). Cada uno lee **sólo
 los dos PDF** en juego (`vault/raw/pdfs/**/<bibcode>.pdf`, #205; los `.txt` de

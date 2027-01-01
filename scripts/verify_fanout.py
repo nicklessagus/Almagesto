@@ -29,7 +29,7 @@ the note's total, so the barrier can say «32 de 32 en el alcance; 114 fuera, re
 of «faltan 114» — declared, not indistinguishable from a fan-out that died halfway (D-43).
 
 ⛔ It does not launch anything and does not touch `vault/`: the fan-out is the operator's (one
-`general-purpose` subagent per source, in parallel, #100/#219). The prompt points the subagent at
+subagent that can write files per source, in parallel, #100/#219). The prompt points the subagent at
 the judge's rules (`reference/juez.md`) — a rule that lives only in prose falls off in the fan-out.
 """
 from __future__ import annotations
@@ -311,7 +311,8 @@ def main(argv=None) -> int:
         cfg.print_seguro(f"  {bib}: {n}" + ("  — sin PDF ni `.txt`: veredicto ya escrito, sin "
                                              "subagente (#223, #595)" if bib in m["sin_archivo"] else ""))
     if len(m["fuentes"]) > len(m["sin_archivo"]):
-        cfg.print_seguro(f"Lanzá UN subagente `general-purpose` por fuente, en paralelo, con su prompt.")
+        cfg.print_seguro("Lanzá UN subagente que pueda escribir archivos por fuente, en paralelo, con su "
+                         "prompt (sin subagentes, una sesión nueva por prompt: `docs/agentes.md`).")
     cfg.print_seguro(f"Después: python scripts/check_verify_fanout.py {args.out}")
     return 0
 

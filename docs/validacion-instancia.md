@@ -20,4 +20,18 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 
 ---
 
-_Sin issues abiertos: #704, #707, #708, #713 y #714 validados y cerrados por la instancia (2026-12-30)._
+## #715 · v1.418.0 — capacidades en vez de Claude Code
+
+**Acción en la bóveda:** ninguna.
+
+**Qué entró:** `AGENTS.md` y `.agents/skills` (symlinks), `docs/agentes.md`, y los prompts y skills piden
+«ver la página» y «un subagente que pueda escribir archivos» en vez de nombrar herramientas.
+
+**Cómo validarlo:**
+1. Con Claude Code: una extracción y una verificación de una fuente, con el prompt nuevo. Tiene que abrir
+   el PDF y devolver el JSON como antes.
+2. Con OpenCode y un modelo local con visión: que liste los skills una sola vez, y la misma extracción y
+   verificación. Anotar modelo, contexto y resultado; actualizar el «probado sólo con» de
+   `docs/agentes.md` y del README.
+
+**Devolver si:** Claude Code deja de ver el PDF, o un agente carga los skills duplicados.

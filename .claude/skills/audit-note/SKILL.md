@@ -312,7 +312,7 @@ arreglan en la instancia (regla de oro).
 
 ## Concurrencia
 
-El harness corta en **20 subagentes concurrentes** y el error llega mezclado con los lanzamientos
+Claude Code corta en **20 subagentes concurrentes** y el error llega mezclado con los lanzamientos
 exitosos del mismo mensaje. Con siete frentes no hay problema; **con un fan-out por fuente (paso 4)
 sí**. Lotear, y contar lanzados contra existentes **antes** de contar devueltos contra lanzados.
 

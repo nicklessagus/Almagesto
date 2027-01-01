@@ -3,7 +3,7 @@
 Esta es una **LLM wiki** (patrón Karpathy) sobre literatura astronómica, organizada por **estrella**
 y por **concepto**. **El OBJETIVO de la bóveda vive en `vault/config/objective.yaml`** (editable): define de
 qué trata esta wiki y —vía `relevance.facets`— **qué papers son "core"**. Leé ese archivo al iniciar
-para saber sobre qué estás trabajando. Vos (Claude) **sos el dueño de `vault/wiki/`**: la creás y mantenés.
+para saber sobre qué estás trabajando. Vos (el agente) **sos el dueño de `vault/wiki/`**: la creás y mantenés.
 El usuario cura las fuentes (`vault/raw/`) y hace preguntas.
 
 > Este archivo es el **schema genérico** (forma astro: estrellas, planetas, indicadores de actividad,
@@ -32,7 +32,7 @@ El usuario cura las fuentes (`vault/raw/`) y hace preguntas.
 > materializan por verdad de frontmatter (Dataview queda debajo como comodidad, #60) y el lint
 > reporta el índice desactualizado nombrando los stems. La "memoria" del proyecto es in-repo: este
 > `CLAUDE.md` + `vault/STATUS.md` + `vault/wiki/log.md` + `vault/wiki/index.md` — no la memoria local
-> de Claude (`~/.claude/...`), que no viaja. Tras cada operación, re-estampá `index.md`, appendeá a
+> del agente (`~/.claude/...`), que no viaja. Tras cada operación, re-estampá `index.md`, appendeá a
 > `log.md` (entrada `## AAAA-MM-DD — <op>: <título>` + bullets) y, si cambió el estado,
 > `vault/STATUS.md`. **El `STATUS.md` se reescribe, no se appendea (#302)**: estado vigente + **una**
 > lista de próximos pasos; lo histórico va al `log`, con fecha. El lint levanta el apilamiento.
@@ -165,8 +165,8 @@ un informe o un paper a partir de la bóveda, no sólo para Q&A humano. No rompe
 ## Frontmatter obligatorio
 
 > **Reglas por carpeta (#703).** El esquema de un tipo de nota puede vivir en `.claude/rules/<tipo>.md`:
-> se carga al **leer o editar** una nota de esa carpeta (`Read`, `Edit`, `Write`, `cat`). ⚠ **No** se
-> carga si la nota se toca sólo con `grep`, `sed` o un script: antes de eso, leé su regla.
+> en Claude Code se carga al **leer o editar** una nota de esa carpeta. ⚠ **No** se carga con `grep`,
+> `sed` o un script, ni en otro agente (`docs/agentes.md`, #715): antes de eso, leé su regla.
 
 Toda nota de `vault/wiki/` lleva frontmatter YAML. Campos comunes: `tags`, `generator`
 (`Almagesto v<x>`, provenance — lo estampa `make_notes` desde `lib_config.ALMAGESTO_VERSION`), y
@@ -637,7 +637,7 @@ verificable:
 
 3. make_notes         →  stub de la nota + frontmatter mecánico + `## Abstract` (de ADS).
 
-4. extractor (LLM)    →  lee EL PDF (`Read` lo rasteriza: ve ecuaciones, tablas y
+4. extractor (LLM)    →  lee EL PDF (mira la página: ve ecuaciones, tablas y
                          figuras) y cita PÁGINA. El `.txt` sólo para ubicar con grep.
                          ⚠ Sin PDF en disco (bajo CUALQUIER slug, #305) el prompt NO manda
                          leerlo (#255): nombra el `## Abstract` y manda `fuente: abstract`.

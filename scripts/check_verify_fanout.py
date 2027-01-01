@@ -278,7 +278,7 @@ def main() -> int:
     if archivos == 0:
         # Tampoco es un verde: la barrera del skill contó «0 de 30» más de una vez, y sin decirlo.
         print("⛔ el directorio no tiene ningún `*.json`: eso NO es «cumple», es que el fan-out no "
-              "escribió nada (¿subagentes de sólo lectura, o el tope de 20 concurrentes?).",
+              "escribió nada (¿subagentes de sólo lectura, o el tope de concurrentes del agente?).",
               file=sys.stderr)
         return 1
 

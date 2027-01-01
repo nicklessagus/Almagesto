@@ -480,3 +480,23 @@ def test_audit_note_no_contradice_la_regla_ciega():
         "el paso 4 de `audit-note` no remite a la regla, que vive en `verify-citations`")
     assert "re_verificar" in seccion and "re_anclaje" in seccion, (
         "el paso 4 de `audit-note` no distingue el texto vigente de la historia")
+
+
+# --- #715: the framework asks for capabilities, not for one agent -------------------------------
+
+@pytest.mark.parametrize("alias, source", [("AGENTS.md", "CLAUDE.md"),
+                                           (".agents/skills", ".claude/skills")])
+def test_other_agents_read_the_same_single_source(alias, source):
+    """A copy would drift in silence: the alias has to BE the source."""
+    assert (RAIZ / alias).is_symlink()
+    assert (RAIZ / alias).resolve() == (RAIZ / source).resolve()
+
+
+def test_generated_prompts_name_no_agent_specific_tool():
+    """The prompt travels alone to the reader, so a tool name only one agent has is a dead order."""
+    textos = {f: (RAIZ / f).read_text(encoding="utf-8") for f in
+              ("scripts/extraction_prompt.py", "scripts/verify_fanout.py",
+               ".claude/skills/verify-citations/reference/juez.md")}
+    hits = [(f, m) for f, t in textos.items()
+            for m in re.findall(r"`(?:Read|Explore|general-purpose|AskUserQuestion)`", t)]
+    assert not hits, f"herramientas de un solo agente en un prompt: {hits}"

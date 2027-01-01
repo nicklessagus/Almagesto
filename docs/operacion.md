@@ -35,6 +35,7 @@ para ingestar. En Windows, los comandos de shell corren en Git Bash o WSL.
 
 | Ruta | Qué hay |
 |---|---|
+| `CLAUDE.md` · `.claude/skills/` | Instrucciones y skills del agente. `AGENTS.md` y `.agents/skills` son symlinks a lo mismo, para otros agentes (`docs/agentes.md`, #715). |
 | `vault/config/objective.yaml` | **El objetivo de la bóveda** + clasificador de relevancia (papers core). Editar para instanciar. |
 | `vault/raw/pdfs/<slug>/` | PDFs (git-lfs). |
 | `vault/raw/fulltext/<slug>/*.txt` | Texto completo (pdftotext; si la capa de texto es ilegible, OCR marcado `source: ocr`) — el **índice de búsqueda** del corpus (`grep`), **no** material de lectura ni de cita (#205: la fuente es el PDF). Ojo: el `.txt` puede venir del **preprint de arXiv** y no de la versión publicada; la nota del paper lo registra en `pdf_source` (ver abajo). |

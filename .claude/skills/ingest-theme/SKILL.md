@@ -57,7 +57,7 @@ Progreso del ingest del tema <tema>:
      estrella (`ingest-star` paso 1) y las facetas del objetivo (`setup` paso 3): el usuario dice
      *"separación ciega de fuentes"* y vos proponés la familia completa —fastICA, JADE, Infomax,
      cocktail party, non-gaussianity, mixing matrix…— **en castellano y sin regex** (vos traducís a
-     `abs:"..."`). Ofrecer además variantes de alcance (amplia ↔ acotada). Usar `AskUserQuestion` si
+     `abs:"..."`). Ofrecer además variantes de alcance (amplia ↔ acotada). Preguntale al usuario si
      la elección cambia qué se trae. **No buscar hasta que apruebe.**
    - **c. Validar con un conteo barato** antes de bajar nada (y antes de persistir el slug):
      `python scripts/query_ads.py --probe '<query candidata>' --rows 50` y mirar el corte CORE/no-core +

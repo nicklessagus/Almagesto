@@ -6,8 +6,9 @@
 
 ## La fuente
 
-**La fuente es el PDF (#205).** `Read` lo rasteriza, así que **ves** la página: prosa, ecuaciones,
-tablas y figuras. Citá por **página**. La capa de texto —el `.txt`, o `pdftotext` corrido sobre el PDF
+**La fuente es el PDF (#205).** Se lee **viendo** la página: prosa, ecuaciones,
+tablas y figuras. Si tu herramienta no abre PDFs, pasá la página a imagen (`pdftoppm -r 150 -png -f N
+-l N <pdf> <salida>`) y mirala; si no podés ver imágenes, no juzgues: avisá y pará (#715). Citá por **página**. La capa de texto —el `.txt`, o `pdftotext` corrido sobre el PDF
 (#544)— es el **índice**: sirve para ubicar con `grep -n`, nunca para confirmar ni para citar — `pdftotext` pierde sin avisar radicales, primas, superíndices y subíndices.
 
 | Regla | En una línea |
