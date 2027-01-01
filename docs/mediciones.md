@@ -5864,3 +5864,8 @@ Validados por la instancia. **#725:** sin `build/`, `ica-ruido` sale truncado co
 (7039 / 2000) y es el único de 37 registros que cambia. **#726:** la extracción repetida de `2026Peroux` puso
 el DOI en `data_availability` y dejó `role` vacío; cosechar dos veces no duplica y las 7 notas que ya traían
 el campo no cambian.
+
+## #727 — el `role` vacío que el lector contestó (v1.420.1, 2027-01-01)
+
+Validado por la instancia: «Campos incompletos» baja de 10 a 7 y es lo único que cambia en el lint. Las otras
+dos notas que salen (`2026arXiv260103244T`, `2023spi..conf...22M`) son revisiones: el vacío es correcto.

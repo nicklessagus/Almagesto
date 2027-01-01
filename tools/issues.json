@@ -3619,12 +3619,12 @@
   {
    "number": 726,
    "title": "La extracción no pide data_availability, y el DOI de los datos termina en otro campo",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 727,
    "title": "El lint cuenta como deuda el role vacío que el lector contestó",
-   "state": "OPEN"
+   "state": "CLOSED"
   }
  ]
 }

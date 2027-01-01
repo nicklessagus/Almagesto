@@ -45,13 +45,3 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos extra.
 
 **Devolver si:** un paso de un skill falla o deja un bloqueante.
-
-## #727 · v1.420.1 — el `role` vacío que el lector contestó no es deuda
-
-**Acción en la bóveda:** ninguna.
-
-**Cómo validarlo:** «Campos incompletos» baja de 10 a 7: salen `2026Peroux`, `2026arXiv260103244T` y
-`2023spi..conf...22M`, cuyas extracciones traen `"role": []`. Las dos últimas se leyeron antes de que el prompt
-permitiera el vacío: mirar si alguna merece un rol.
-
-**Devolver si:** deja de contarse una nota que nadie leyó.
