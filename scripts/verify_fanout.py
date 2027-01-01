@@ -103,6 +103,9 @@ def prompt_for(nota: Path, bibcode: str, pares: list, out_dir: Path) -> str:
         if cab := table_header(text, p.block):
             partes += [f"Encabezado de la tabla: {cab}", ""]
         partes += [p.block.text.strip(), ""]
+        if otras := sorted(set(lb._bibcodes(p.block.text)) - {bibcode}):   # #724
+            partes += [f"El bloque cita también {', '.join(f'`{o}`' for o in otras)}: juzgás sólo lo que le "
+                       f"atribuye a `{bibcode}`.", ""]
         # #618 · AUD-565 — the skill promises the judge checks only the PREMISE here; the judge
         # only knows it if the prompt says so (D-42: the combination is what no source says).
         if any(bibcode in lb._bibcodes(m) for m in lb.inference_marks(p.block.text)):

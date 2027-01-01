@@ -566,6 +566,9 @@ portadores:
     funcion: lib_config.pdf_page_count
     patron: 'pdfinfo|Pages:'
     consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: usa
+        motivo: "#724 — cuántas páginas tiene el PDF decide si se lee entero o por índice."
       - modulo: scripts/harvest_views.py
         estado: usa
         motivo: >-
@@ -1039,6 +1042,9 @@ portadores:
     funcion: lib_config.abstract_pending
     patron: 'ABSTRACT_PLACEHOLDER'
     consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: usa
+        motivo: "#724 — `_abstract_note` le dice al lector si el abstract ya está, sin que abra la nota."
       - modulo: scripts/make_notes.py
         estado: usa
         motivo: >-
@@ -4640,6 +4646,9 @@ portadores:
     funcion: lint.own_page_range
     patron: 'own_page_range|pdf_page_count\('
     consumidores:
+      - modulo: scripts/extraction_prompt.py
+        estado: fuera-de-alcance
+        motivo: "#724 — cuenta páginas para decidir si el documento se lee entero; no juzga localizadores."
       - modulo: scripts/harvest_views.py
         estado: fuera-de-alcance
         motivo: "La salvedad `pdf_paginas` compara un CONTEO con otro conteo, no una página impresa."

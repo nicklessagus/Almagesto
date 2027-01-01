@@ -308,6 +308,21 @@ def _search_section(slug: str, bibcode: str, greps: str, hay_txt: bool) -> str:
             f"leés del PDF:\n\n{greps}")
 
 
+SHORT_PAGES = 30
+"""Up to this many pages a source is read whole, whatever unit it is cited by (#724): `unidad_cita`
+says how to CITE it, and a 7-page manual was ordered «do not rasterise it whole»."""
+
+
+def _abstract_note(bibcode: str) -> str:
+    """What to do with `abstract`, decided from the note so the reader does not open it (#724): the
+    note carries the previous views, and reading them ends the independence of this one."""
+    nota = cfg.PAPERS / f"{cfg.note_stem(bibcode)}.md"
+    text = nota.read_text(encoding="utf-8") if nota.exists() else ""
+    if "\n## Abstract" in text and not cfg.abstract_pending(text):
+        return "la nota **ya lo trae** (viene del catálogo y es la capa auditable): dejalo **vacío**"
+    return "la nota **no lo tiene**: llenalo, transcrito del PDF"
+
+
 def _reading_section(bibcode: str, hay_pdf: bool = True) -> str:
     """The reading-strategy section, branched by `unidad_cita` (#241) and by disk truth (#255).
 
@@ -319,6 +334,10 @@ def _reading_section(bibcode: str, hay_pdf: bool = True) -> str:
     unidad, alcance = _long_document(bibcode)
     if not unidad:
         return CORTO
+    paginas = cfg.pdf_page_count(cfg.ROOT / _pdf_rel("", bibcode))[0]
+    if paginas and paginas <= SHORT_PAGES:
+        return (f"{CORTO}\n\nEl PDF tiene {paginas} páginas: leelo entero. Citá por **{unidad}**. Lo que entra "
+                f"(`alcance`): {alcance or '⛔ NO DECLARADO — pedilo antes de leer'}.")
     return LARGO.format(unidad=unidad, alcance=alcance or
                         "⛔ NO DECLARADO — pedilo antes de leer: sin alcance no se sabe qué parte entra")
 
@@ -500,6 +519,9 @@ def build_prompt(slug: str, bibcode: str, name: str, aliases, texto: str = "",
     metodos_conocidos = known_methods()   # #245: el vocabulario que la bóveda ya tiene
     hay_pdf = cfg.pdf_slug(bibcode, slug) is not None    # #305: la misma resolución que el cosechador
     hay_txt = cfg.txt_slug(bibcode, slug) is not None    # #405: ídem, la misma regla que el PDF
+    # #724 — the two readings that DO need the note: its abstract is the source, or its view is read first
+    ciega = ("No abras la nota del paper para esta lectura: trae las vistas anteriores, y la tuya tiene "
+             "que salir de la fuente (#724);\n") if hay_pdf and not enfasis else ""
     txt_nota = f"""
 **El `.txt` no es fuente.** `{_txt_rel(slug, bibcode)}` lo produce `pdftotext` y es el **índice
 de búsqueda** del corpus, no material de lectura: sirve para *ubicar* dónde se menciona el sujeto,
@@ -603,11 +625,8 @@ estampa el cosechador. **`lente` va tal cual, sin tocar** (#395): son los ejes q
 preguntó, y es lo único que el cosechador no puede saber —él conoce los ejes vigentes cuando cosecha,
 que es otra pregunta—. No la completes ni la recortes según lo que hayas contestado.
 **Las ayudas de lectura** (#124). `abstract_es` es la traducción al castellano del `## Abstract`
-—la traducción va **al lado**, el original no se pisa—. `abstract`: dejalo **vacío** si la nota ya
-trae la sección (viene del catálogo y es la capa auditable); llenalo, transcrito del PDF, **sólo si
-la nota no la tiene** — pasa en fuentes off-ADS viejas, y el texto lo tenés a mano porque ya
-abriste el PDF;
-`conclusiones` es la transcripción de las conclusiones del paper y `conclusiones_es` su traducción.
+—la traducción va **al lado**, el original no se pisa—. `abstract`: {_abstract_note(bibcode)}.
+{ciega}`conclusiones` es la transcripción de las conclusiones del paper y `conclusiones_es` su traducción.
 Son lo que el paper afirma **sin lente**, así que sirven para leerlo "en chico" sin abrir el PDF y
 para que otro sujeto lo lea después sin re-abrirlo. ⚠ Si el paper **no tiene una sección de
 conclusiones** —un documento largo (`unidad_cita: pagina`), una Letter que termina en la discusión,

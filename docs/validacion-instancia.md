@@ -74,3 +74,12 @@ seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos 
 `.pdf`. Correr el fan-out entero es a pedido (cuesta lecturas) y es lo que después sirve para comparar modelos.
 
 **Devolver si:** un par con PDF en disco sale con el `.txt`.
+
+## #724 · v1.419.0 — el prompt dice lo que el lector iba a buscar afuera
+
+**Acción en la bóveda:** ninguna.
+
+**Cómo validarlo:** generar el prompt de `2026Peroux` (7 páginas: «leelo entero») y el de un libro (sigue por
+índice y `alcance`), y repetir la extracción ciega: el agente no tiene que abrir la nota del paper.
+
+**Devolver si:** el agente igual abre la nota, o un libro sale «leelo entero».

@@ -368,3 +368,9 @@ def test_718_con_una_fuente_sin_bajar_no_se_genera_ningun_prompt(tmp_path, monke
     out = tmp_path / "r1"
     assert vf.main([str(_nota(tmp_path)), "--out", str(out)]) == 2
     assert "1 fuente(s) sin bajar" in capsys.readouterr().out and not out.exists()
+
+
+def test_724_el_par_de_un_bloque_con_varias_citas_nombra_las_otras(tmp_path):
+    vf.write_round(_nota(tmp_path), tmp_path / "r1")
+    a = (tmp_path / "r1" / "prompts" / "2020A.md").read_text(encoding="utf-8")
+    assert a.count("El bloque cita también `2021B`") == 1, "sólo el segundo párrafo cita a los dos"

@@ -883,3 +883,33 @@ def test_718_un_puntero_de_lfs_rehusa_y_no_manda_a_leerlo(toy_vault, monkeypatch
     assert ep.main() == 1
     salida = capsys.readouterr().out
     assert "git lfs pull" in salida and "Leé el PDF" not in salida
+
+
+@pytest.mark.parametrize("paginas, entero", [(7, True), (30, True), (31, False), (None, False)])
+def test_724_lo_que_decide_como_se_lee_son_las_paginas(toy_vault, monkeypatch, paginas, entero):
+    """#724 — `unidad_cita` says how to cite: a 7-page manual was sent to read by its index. An
+    unknown length keeps the careful branch (D-43)."""
+    from conftest import mk_note
+    mk_note(cfg.PAPERS, "2026P", {"bibcode": "2026P", "tags": ["paper"], "unidad_cita": "pagina",
+                                  "alcance": "entra completa"}, "# x\n")
+    monkeypatch.setattr(cfg, "pdf_page_count", lambda _p: (paginas, ""))
+    s = ep._reading_section("2026P")
+    assert ("leelo entero" in s) is entero and ("No lo rasterices entero" in s) is not entero
+    assert "entra completa" in s and "pagina" in s
+
+
+@pytest.mark.parametrize("cuerpo, trae", [("## Abstract\nReal text.\n", True),
+                                          (f"## Abstract\n{cfg.ABSTRACT_PLACEHOLDER}\n", False), ("", False)])
+def test_724_el_prompt_dice_si_el_abstract_esta_y_no_manda_abrir_la_nota(toy_vault, monkeypatch, cuerpo, trae):
+    """#724 — the reader opened the note to check, and read the previous view whole."""
+    from conftest import mk_note
+    mk_note(cfg.PAPERS, "2026P", {"bibcode": "2026P", "tags": ["paper"]}, f"# x\n\n{cuerpo}")
+    monkeypatch.setattr(cfg, "pdf_slug", lambda *_a: "test_star")
+    p = ep.build_prompt("test_star", "2026P", "Estrella Test", [])
+    assert ("**ya lo trae**" in p) is trae and ("**no lo tiene**" in p) is not trae
+    assert "No abras la nota del paper" in p
+    assert "No abras la nota" not in ep.build_prompt("test_star", "2026P", "Estrella Test", [],
+                                                     enfasis="otra"), "la segunda lente lee la anterior"
+    monkeypatch.setattr(cfg, "pdf_slug", lambda *_a: None)
+    assert "No abras la nota" not in ep.build_prompt("test_star", "2026P", "Estrella Test", []), \
+        "sin PDF, la nota ES la fuente"

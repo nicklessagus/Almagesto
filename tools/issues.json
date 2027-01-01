@@ -3569,17 +3569,17 @@
   {
    "number": 716,
    "title": "verify-citations pierde una contradicción corregida y le da al juez pares sin contexto",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 717,
    "title": "Dos notas con el mismo DOI no se detectan si sólo una declara arxiv_id",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 718,
    "title": "Un puntero de git-lfs se toma por PDF y se manda a leer",
-   "state": "OPEN"
+   "state": "CLOSED"
   },
   {
    "number": 719,
@@ -3604,6 +3604,11 @@
   {
    "number": 723,
    "title": "Documentación de uso desactualizada: README, ingesta, operación y tests",
+   "state": "OPEN"
+  },
+  {
+   "number": 724,
+   "title": "Los prompts de extracción y verificación mandan a buscar afuera lo que podrían decir",
    "state": "OPEN"
   }
  ]
