@@ -71,8 +71,8 @@ Correr en este orden y **copiar los números crudos** al artefacto. No interpret
 | # | Comando | Qué decide |
 |---|---|---|
 | 1 | `python -m pytest tests/ -q` | la suite pasa |
-| 2 | `python scripts/trace_invariants.py` | invariantes sin marca / sin test / marcas huérfanas, contra `docs/trazabilidad-ratchet.yaml` |
-| 3 | `python tools/mutar.py --diff` — a pedido, recomendado al cerrar tanda (cadencia en `docs/desarrollo.md`, AUD-396). Si no corre, **⛔ no evaluado** con motivo, NO 0 | qué funciones sobreviven a la mutación (= tests que no prueban nada), contra `tools/mutacion-ratchet.yaml` |
+| 2 | `python scripts/trace_invariants.py --check` (sin él **reescribe** el mapa) | invariantes sin marca / sin test / marcas huérfanas, contra `docs/trazabilidad-ratchet.yaml` |
+| 3 | `python tools/mutar.py --todo --ratchet` (~32 min; `--diff` en árbol limpio no mide nada). Si no corre, **⛔ no evaluado** con motivo, NO 0 | qué funciones sobreviven a la mutación (= tests que no prueban nada), contra `tools/mutacion-ratchet.yaml` |
 | 4 | `python -m pytest tests/poblada/test_cobertura.py -m poblada` | funciones que la suite nunca ejecuta, contra `tools/cobertura-ratchet.yaml` |
 | 5 | `python -m pytest tests/test_docs_ejecutables.py -q` | la doc nombra tests/scripts/configs que existen |
 

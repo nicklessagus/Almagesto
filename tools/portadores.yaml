@@ -881,7 +881,7 @@ portadores:
           D-34) no resuelve un bibcode y no lleva la regla.
       - modulo: scripts/bench_verify.py
         estado: usa
-        motivo: "`fulltext_map` apunta cada bibcode a la copia de `txt_slug` (#697: `sorted(glob(**))` por string ponía `ica-ruido/` antes que `ica/`)."
+        motivo: "`source_map` apunta cada bibcode sin PDF a la copia de `txt_slug` (#697: `sorted(glob(**))` por string ponía `ica-ruido/` antes que `ica/`)."
       - modulo: scripts/replace_pdf.py
         estado: fuera-de-alcance
         motivo: >-

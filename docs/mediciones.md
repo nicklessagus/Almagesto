@@ -5840,3 +5840,12 @@ Copias de la Tesis, v1.416.2 contra v1.416.4. **#713**, los 37 sujetos con extra
 sujetos, los otros 32 dan los mismos conteos; el código viejo recreaba 5 `.txt`, el nuevo **0**. **#714**,
 `eps_eri` contra ADS real: `2021RNAAS...5..155M`, con vista fechada, queda en `records` y no en `candidates`;
 ningún descartado del registro (107) vuelve. No medido en otro sujeto.
+
+## #716, #717, #718 — cadena de verify, identidad y punteros de LFS (v1.418.1 a v1.418.3, 2027-01-01)
+
+Validados por la instancia (666 notas, 34.511 pares). **#716:** de 772 juicios `contradice` de las rondas que
+quedan en `build/`, 177 no dejaron rastro en ningún commit de los `.verif.md` (aproximado: ancla, evidencia o
+cobertura ≥ 0,60); ninguno conserva hoy el mismo par, así que se perdió el registro y no se encontró un error
+vivo. **#717:** 0 duplicados en 659 papers; sembrando una gemela sólo con DOI, el código viejo detecta 0 de 482
+y el nuevo 482 de 482. **#718:** en un clon sin `git lfs pull`, 34.431 pares vencidos falsos → 0; el hash del
+puntero coincide con el del PDF en los 928.

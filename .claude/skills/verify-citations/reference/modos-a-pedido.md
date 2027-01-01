@@ -61,15 +61,17 @@ poblada y citada.
    (la clave). **Vos leés `exam.json` y nada más**: la ceguera dejó de depender de una instrucción
    y la sostiene la construcción, pero abrir la clave la rompe igual.
 2. **Fan-out A CIEGAS** — mismo protocolo del paso 2 normal, con una regla extra **dura**: cada
-   subagente recibe SOLO (afirmación, ruta al fulltext). **Nunca mostrarle `key.json`, el examen
+   subagente recibe SOLO (afirmación, ruta de `fuente`: el PDF, o el `.txt` en una fuente web) y las reglas
+   de `juez.md` (#722). **Nunca mostrarle `key.json`, el examen
    entero, ni decirle que es un benchmark** — sabría qué buscar y el número no mediría nada. (El
    examen entero tampoco: cada sembrada comparte el `claim` con su par real, así que quien lo lee
    completo deduce que uno de esos dos es falso —no cuál—. Con un par por subagente eso no se ve.)
 3. Volcar cada veredicto en el campo `verdict` de su par en `exam.json`
-   (`soportada|no-soportada|contradice|no verificable por extracción`).
+   (`soportada|no-soportada|contradice`).
 4. `python scripts/bench_verify.py score` → recall de sembradas + reales caídas →
    `outputs/verify-bench-<fecha>.md`.
-5. **Reporte honesto al chat:** el recall; cada sembrada que PASÓ (revisar a mano — puede ser
+5. **Reporte honesto al chat:** el recall, con su modelo (`score --modelo <id>`; las corridas anteriores a
+   1.418.7 leían el `.txt` y no se comparan); cada sembrada que PASÓ (revisar a mano — puede ser
    **soporte casual**: el otro paper de verdad dice lo mismo — antes de culpar al verificador); y
    cada real caída (flaky del verificador **o** error de grounding genuino de la nota: si es lo
    segundo, corregir la nota por el flujo normal de arriba).

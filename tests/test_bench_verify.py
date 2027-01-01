@@ -81,7 +81,7 @@ def test_seed_extrae_siembra_y_es_determinista(toy_vault, monkeypatch):
         cited_by_line.setdefault((p["note"], p["line"]), set()).add(p["bibcode"])
     for s in sown:
         assert s["bibcode"] not in cited_by_line[(s["note"], s["line"])]
-        assert s["fulltext"].endswith(f"{s['bibcode']}.txt")
+        assert s["fuente"].endswith(f"{s['bibcode']}.txt")
         assert s["verdict"] is None
     # determinista byte a byte — los DOS archivos (D-55)
     clave_1 = bv.key_path().read_text(encoding="utf-8")
@@ -92,7 +92,7 @@ def test_seed_extrae_siembra_y_es_determinista(toy_vault, monkeypatch):
 
 def test_seed_rotacion_nunca_el_original(toy_vault, monkeypatch):
     ft = {"2020aaaA...1..1A": "a.txt", "2020bbbB...1..1B": "b.txt", "2020cccC...1..1C": "c.txt"}
-    real = [{"note": "n", "line": 1, "claim": f"afirmación {b}", "bibcode": b, "fulltext": ft[b]}
+    real = [{"note": "n", "line": 1, "claim": f"afirmación {b}", "bibcode": b, "fuente": ft[b]}
             for b in ft]
     for s, r in zip(bv.seed_pairs(real, ft), real):
         assert s["bibcode"] != r["bibcode"]
@@ -104,11 +104,11 @@ def test_seed_rotacion_prefiere_cross_nota(toy_vault, monkeypatch):
     ft = {"2020aaaA...1..1A": "a.txt", "2020bbbB...1..1B": "b.txt", "2020cccC...1..1C": "c.txt"}
     real = [
         {"note": "n1", "line": 1, "claim": "afirmación uno", "bibcode": "2020aaaA...1..1A",
-         "fulltext": "a.txt"},
+         "fuente": "a.txt"},
         {"note": "n1", "line": 5, "claim": "afirmación dos", "bibcode": "2020bbbB...1..1B",
-         "fulltext": "b.txt"},
+         "fuente": "b.txt"},
         {"note": "n2", "line": 1, "claim": "afirmación tres", "bibcode": "2020cccC...1..1C",
-         "fulltext": "c.txt"},
+         "fuente": "c.txt"},
     ]
     by = {(s["note"], s["line"]): s["bibcode"] for s in bv.seed_pairs(real, ft)}
     # n1 cita A y B → ambos claims cruzan a C (cross-nota), nunca al hermano de la misma nota
@@ -123,8 +123,8 @@ def test_seed_rotacion_fallback_intra_nota(toy_vault, monkeypatch):
     excluir sólo los bibcodes del bloque."""
     ft = {"2020aaaA...1..1A": "a.txt", "2020bbbB...1..1B": "b.txt"}
     real = [
-        {"note": "n", "line": 1, "claim": "uno", "bibcode": "2020aaaA...1..1A", "fulltext": "a.txt"},
-        {"note": "n", "line": 5, "claim": "dos", "bibcode": "2020bbbB...1..1B", "fulltext": "b.txt"},
+        {"note": "n", "line": 1, "claim": "uno", "bibcode": "2020aaaA...1..1A", "fuente": "a.txt"},
+        {"note": "n", "line": 5, "claim": "dos", "bibcode": "2020bbbB...1..1B", "fuente": "b.txt"},
     ]
     sown = bv.seed_pairs(real, ft)
     assert {(s["line"], s["bibcode"]) for s in sown} == \
@@ -259,7 +259,7 @@ def write_bench(pairs):
 
 def pair(pid, label, verdict, bib="2020aaaA...1..1A"):
     return {"id": pid, "label": label, "note": "n", "line": 1, "claim": "c",
-            "bibcode": bib, "fulltext": "x.txt", "verdict": verdict}
+            "bibcode": bib, "fuente": "x.txt", "verdict": verdict}
 
 
 def test_score_metricas(toy_vault, monkeypatch, capsys):
@@ -450,13 +450,13 @@ def test_697_no_verificable_no_es_veredicto_valido_del_bench(toy_vault, monkeypa
     assert "sin veredicto válido" in capsys.readouterr().out
 
 
-def test_697_fulltext_map_resuelve_como_txt_slug(toy_vault):
+def test_697_source_map_resuelve_como_txt_slug(toy_vault):
     """#697 (#405) — con el `.txt` bajo `ica` e `ica-ruido`, el bench apunta a la copia que resuelve
     `cfg.txt_slug` (`ica`), no a la primera por orden de STRING (`ica-ruido/` < `ica/`)."""
     for slug in ("ica", "ica-ruido"):
         (cfg.FULLTEXT / slug).mkdir(parents=True, exist_ok=True)
         (cfg.FULLTEXT / slug / "2020X.txt").write_text("x", encoding="utf-8")
-    assert Path(bv.fulltext_map()["2020X"]).parent.name == cfg.txt_slug("2020X") == "ica"
+    assert Path(bv.source_map()["2020X"]).parent.name == cfg.txt_slug("2020X") == "ica"
 
 
 def test_704_sample_sortea_soportadas_vigentes_y_repite_con_la_semilla(toy_vault, monkeypatch, capsys):
@@ -491,3 +491,24 @@ def test_704_sample_sortea_soportadas_vigentes_y_repite_con_la_semilla(toy_vault
     assert out.read_text(encoding="utf-8") == texto
     with pytest.raises(SystemExit):
         run(monkeypatch, "sample", "--n", "0")
+
+
+def test_722_el_examen_entrega_el_PDF_y_el_txt_solo_si_no_hay(toy_vault):
+    # @inv INV-74
+    """#722 — the exam handed the `.txt`, which the real protocol forbids as a source: it measured
+    another process. A pointer is refused before paying the readings."""
+    seed_fulltext(toy_vault, "2020aaaA...1..1A", "2020bbbB...1..1B")
+    d = toy_vault.PDFS / "s"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "2020aaaA...1..1A.pdf").write_bytes(b"%PDF-1.4")
+    m = bv.source_map()
+    assert m["2020aaaA...1..1A"].endswith("2020aaaA...1..1A.pdf")
+    assert m["2020bbbB...1..1B"].endswith("2020bbbB...1..1B.txt")
+    (d / "2020aaaA...1..1A.pdf").write_bytes(b"version https://git-lfs.github.com/spec/v1\noid sha256:"
+                                             + b"ab" * 32 + b"\nsize 9\n")
+    mk_note(toy_vault.CONCEPTS / "methods", "c", {"tags": ["methods"]},
+            "La primera afirmación larga [[2020aaaA...1..1A]].\n\nLa segunda afirmación larga "
+            "[[2020bbbB...1..1B]].\n")
+    with pytest.raises(SystemExit, match="git lfs pull"):
+        bv.cmd_seed(5)
+    assert not bv.exam_path().exists()

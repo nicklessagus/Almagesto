@@ -10,7 +10,7 @@ Uso:
 (queries/concepts) y siembra, por cada uno, un par FALSO por construcción — la misma afirmación
 atribuida a OTRO bibcode del corpus (rotación determinista sobre los bibcodes con fulltext, nunca
 el original). El skill (modo benchmark) verifica todos los pares A CIEGAS —cada subagente recibe
-sólo (afirmación, ruta al fulltext), nunca la clave— y llena `verdict` en el examen; `score` cruza
+sólo (afirmación, ruta al PDF), nunca la clave— y llena `verdict` en el examen; `score` cruza
 los veredictos contra la clave.
 
 **D-55 — examen y clave son DOS archivos.** Hasta 1.32 convivían en `bench.json`: la etiqueta
@@ -93,11 +93,14 @@ PASS = ("soportada",)
 VALID_VERDICTS = lb.VERDICTS_FANOUT
 
 
-def fulltext_map() -> dict[str, str]:
-    """bibcode → ruta del .txt, para todo el corpus (bajo cualquier slug/tema): la copia que
-    resuelve `cfg.txt_slug` (#697: el orden de string ponía `ica-ruido/` antes que `ica/`)."""
+def source_map() -> dict[str, str]:
+    """`{bibcode: path of what the judge READS}` for the whole corpus: the PDF, as in the real
+    fan-out (#205, #722), and the `.txt` only where it is the source (no PDF: a web capture).
+
+    The population is still every bibcode with a `.txt`, resolved by `cfg.txt_slug` (#697)."""
     stems = {Path(p).stem for p in glob.glob(str(cfg.FULLTEXT / "*" / "*.txt"))}
-    return {b: str(cfg.FULLTEXT / cfg.txt_slug(b) / f"{b}.txt") for b in sorted(stems)}
+    return {b: str(cfg.PDFS / slug / f"{b}.pdf") if (slug := cfg.pdf_slug(b))
+            else str(cfg.FULLTEXT / cfg.txt_slug(b) / f"{b}.txt") for b in sorted(stems)}
 
 
 def blind(text: str) -> str:
@@ -128,7 +131,7 @@ def claim_for_bibcode(block: str, bib: str) -> str:
 def extract_pairs(max_pairs: int) -> list[dict]:
     """Pares (afirmación, bibcode-con-fulltext) reales de las notas verificables, deterministas
     (orden por nota y bloque; cap en max_pairs)."""
-    ft = fulltext_map()
+    ft = source_map()
     # AUD-188 / INV-75 — `stars/` faltaba, y es donde el contrato pone el estándar de
     # autosuficiencia y donde más `[[bibcode]]` se acumulan: el benchmark medía el verificador sobre
     # una población que excluía justo el tipo de nota que más verifica. El número salía atado a una
@@ -154,7 +157,7 @@ def extract_pairs(max_pairs: int) -> list[dict]:
                 continue
             seen.add((stem, claim, bib))
             pairs.append({"note": stem, "line": par.block.first_line, "claim": claim,
-                          "bibcode": bib, "fulltext": ft[bib]})
+                          "bibcode": bib, "fuente": ft[bib]})
     return pairs[:max_pairs]
 
 
@@ -194,7 +197,7 @@ def seed_pairs(real: list[dict], ft: dict[str, str]) -> list[dict]:
                        next((b for b in ring if b not in own), None))         # fallback: bloque
         if swapped is None:
             continue
-        out.append({**p, "bibcode": swapped, "fulltext": ft[swapped]})
+        out.append({**p, "bibcode": swapped, "fuente": ft[swapped]})
     return out
 
 
@@ -203,10 +206,13 @@ def cmd_seed(max_pairs: int) -> int:
     if not real:
         raise SystemExit("no hay pares (afirmación, [[bibcode]] con fulltext) en queries/concepts — "
                          "el benchmark necesita una bóveda ya poblada y citada.")
-    seeded = seed_pairs(real, fulltext_map())
+    seeded = seed_pairs(real, source_map())
     if not seeded:
         raise SystemExit("ninguna afirmación admite un cruce falso (todas citan todos los bibcodes "
                          "del pool) — ampliá --max o esperá a que la bóveda tenga más notas citadas.")
+    if sin_bajar := [m for b in sorted({p["bibcode"] for p in real + seeded})     # #718
+                     if (m := cfg.unfetched_pdf(b))]:
+        raise SystemExit("fuentes sin bajar — no se sembró nada:\n  " + "\n  ".join(sin_bajar))
     pairs = ([{**p, "_seed": f"r{i:03d}", "label": "real"} for i, p in enumerate(real)]
              + [{**p, "_seed": f"s{i:03d}", "label": "sembrada"} for i, p in enumerate(seeded)])
     # orden mezclado pero determinista (hash del contenido): el orden no telegrafía la etiqueta.
@@ -228,7 +234,7 @@ def cmd_seed(max_pairs: int) -> int:
     # DESPUÉS de juzgar (es literalmente la clave) y que `score` cruza por `id`.
     exam = {"n_pairs": len(pairs),
             "pairs": [{"id": p["id"], "claim": p["claim"], "bibcode": p["bibcode"],
-                       "fulltext": p["fulltext"], "verdict": None} for p in pairs]}
+                       "fuente": p["fuente"], "verdict": None} for p in pairs]}
     clave = {"n_real": len(real), "n_seeded": len(seeded),
              "key": {p["id"]: p["label"] for p in pairs},
              "origen": {p["id"]: {"note": p["note"], "line": p["line"]} for p in pairs}}
@@ -237,7 +243,7 @@ def cmd_seed(max_pairs: int) -> int:
     print(f"{len(real)} pares reales + {len(seeded)} sembrados → {exam_path()}")
     print(f"clave (NO abrirla para juzgar) → {key_path()}")
     print("Siguiente (skill verify-citations, modo benchmark): verificar cada par A CIEGAS "
-          "(el subagente recibe SOLO afirmación + ruta al fulltext), llenar `verdict` en "
+          "(el subagente recibe SOLO la afirmación, la ruta de `fuente` y `juez.md`), llenar `verdict` en "
           "exam.json y correr `bench_verify.py score`.")
     return 0
 
