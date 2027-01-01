@@ -10454,7 +10454,7 @@ def test_check_note_links_reparte_cada_wikilink_a_su_indice(toy_vault):
     consumen aparte: los rotos (bloqueante), las citas sin `.txt` (no chequeables) y los índices
     `incoming` / `cited_in_entity`. Las guardas que sobrevivían son las que deciden QUÉ es un link:
 
-    · `[[carpeta/nota]]` y los de `LINK_SKIP` son placeholders, no links reales;
+    · los de `LINK_SKIP` son placeholders; `[[carpeta/nota]]` resuelve por su stem (#720);
     · una cita sin `.txt` sólo es hallazgo en una nota VERIFICABLE;
     · ⛔ el `index.md` NO cuenta como link entrante (#249): desde que se ESTAMPA, un link desde ahí
       es metadata derivada, y si contara ninguna nota podría volver a ser huérfana;
@@ -10480,7 +10480,7 @@ def test_check_note_links_reparte_cada_wikilink_a_su_indice(toy_vault):
 
     inc.clear(); inc["2020X"] = 0
     bk, _u, n = _l("ver [[carpeta/2020X]] y [[" + next(iter(lint.LINK_SKIP)) + "]].\n")
-    assert n == 0 and inc["2020X"] == 0, "placeholders y ejemplos no son links reales"
+    assert n == 0 and inc == {"2020X": 1}, "la ruta resuelve; el ejemplo no es un link"
     assert bk == [], "…y tampoco se reportan como ROTOS: no apuntan a nada porque no son links"
 
     inc.clear(); inc["2020X"] = 0
@@ -11592,7 +11592,8 @@ def test_suppressed_keys_cada_config_ilegible_suprime_lo_suyo(monkeypatch):
     assert "cadena_incompleta" in lint.suppressed_keys(True)
     monkeypatch.setattr(cfg, "themes_error", lambda: None)
     monkeypatch.setattr(cfg, "objective_error", lambda: "roto")
-    assert lint.suppressed_keys(True) == {"objective_warn", "undeclared_areas", "lente_desync"}
+    assert lint.suppressed_keys(True) == {"objective_warn", "undeclared_areas", "lente_desync",
+                                          "lente_rota", "faceta_sin_frontera"}
 
 
 def test_628_toda_clave_suprimible_es_una_categoria(toy_vault, monkeypatch):
@@ -12521,3 +12522,68 @@ def test_717_el_mismo_doi_bloquea_aunque_una_sola_declare_arxiv_id(toy_vault):
     assert [s for s, _m in dup({"doi": "https://doi.org/10.1051/X1"})] == ["A, B"]
     assert len(dup({"doi": "10.1051/x1", "arxiv_id": "2001.00001v2"})) == 1
     assert dup({"doi": "10.1051/x2", "arxiv_id": "2001.00002"}) == []
+
+
+# ── #720: what the lint did not look at must not come out green ─────────────────────────────────
+
+def test_720_el_wikilink_con_ruta_se_resuelve_por_su_stem(toy_vault):
+    # @inv INV-02
+    """Every target with `/` was skipped as a placeholder, so `[[papers/X]]` to nothing was green."""
+    mk_note(toy_vault.PAPERS, "2020A", {"tags": ["paper"]}, "")
+    toy_vault.LOG.write_text("# log\n\n[[papers/2020A]] [[papers/2099Nada]] [[wiki/papers/no.md]]\n",
+                             encoding="utf-8")
+    assert [t for _s, t in lint.collect().por_clave("broken").items] == ["2099Nada", "no"]
+
+
+@pytest.mark.parametrize("carpeta, fm, frena", [
+    ("STARS", {"name": "x"}, True), ("STARS", {"tags": ["star"]}, False),
+    ("CONCEPTS", {}, True), ("CONCEPTS", {"name": "x"}, False),
+    ("QUERIES", {}, True), ("QUERIES", {"tags": ["query"]}, False)])
+def test_720_la_nota_que_evade_los_chequeos_de_su_carpeta_bloquea(toy_vault, carpeta, fm, frena):
+    # @inv INV-63
+    d = getattr(toy_vault, carpeta)
+    d.mkdir(parents=True, exist_ok=True)
+    if fm:
+        mk_note(d, "nota", fm, "x\n")
+    else:
+        (d / "nota.md").write_text("# nota\n\nx\n", encoding="utf-8")
+    hall = [m for s, m in lint.collect().por_clave("fm_broken").items if s == "nota"]
+    assert bool(hall) is frena and all("evade" in m for m in hall)
+
+
+def test_720_el_schema_de_estrella_pide_los_campos_espejo():
+    # @inv INV-07
+    assert {"teff_K", "P_rot_days"} <= set(cfg.missing_schema_fields("star", {"tags": ["star"]}))
+
+
+@pytest.mark.parametrize("archivo, claves", [
+    ("THEMES_YAML", ("bad_sources", "par_tema_sin_decidir", "alcance_desfasado",
+                     "fuente_metadata_falsa", "cascada_sin_correr", "corpus_sin_probe",
+                     "tema_fq_heredado")),
+    ("OBJECTIVE_YAML", ("lente_rota", "faceta_sin_frontera"))])
+def test_720_la_config_ilegible_no_publica_ceros(toy_vault, archivo, claves):
+    # @inv INV-87
+    visibles = lambda: {c.clave for c in lint.collect().categorias if not c.suprimida}
+    assert set(claves) <= visibles()
+    getattr(cfg, archivo).write_text("a:\n  b: mal: sin comillas\n", encoding="utf-8")
+    assert not set(claves) & visibles()
+
+
+def test_720_cada_categoria_declara_la_poblacion_que_recorre(toy_vault):
+    # @inv INV-40
+    r = lint.collect()
+    assert {k: r.por_clave(k).poblacion for k in
+            ("dangling_thesis", "dangling_methods", "unverifiable", "stale_verif")} == {
+        "dangling_thesis": "papers", "dangling_methods": "papers",
+        "unverifiable": "verificables", "stale_verif": "con_bloque"}
+
+
+def test_720_un_dato_de_otro_tipo_es_un_hallazgo_y_no_un_traceback(toy_vault):
+    # @inv INV-38
+    mk_note(toy_vault.PAPERS, "2020A", {"tags": ["paper"], "title": 7}, "")
+    write_gt(toy_vault, [{**gt_planet("b"), "mass_earth": "texto"}])
+    p = toy_vault.GROUND_TRUTH / "test_star.json"
+    p.write_text(json.dumps({**json.loads(p.read_text(encoding="utf-8")), "_simbad_aliases": [1]}),
+                 encoding="utf-8")
+    cfg.OBJECTIVE_YAML.write_text("name: x\nrelevance: texto\n", encoding="utf-8")
+    assert any("mass_earth" in m for _s, m in lint.collect().por_clave("mass_issues").items)

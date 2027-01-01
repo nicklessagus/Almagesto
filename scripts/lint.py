@@ -4103,7 +4103,8 @@ def check_ground_truth_mirror(msini_earth) -> tuple:
             # ANTES de llamarlo y se reporta como ground-truth corrupto en vez de tumbar el barrido
             # con un TypeError (#h03).
             no_numericos = [c for c, v in (("K_ms", p.get("K_ms")), ("P_days", p.get("P_days")),
-                                           ("e", p.get("e")), ("mass_msun", mstar))
+                                           ("e", p.get("e")), ("mass_msun", mstar),
+                                           ("mass_earth", p.get("mass_earth")))
                             if v is not None and (isinstance(v, bool)
                                                    or not isinstance(v, (int, float)))]
             if no_numericos:
@@ -5914,8 +5915,9 @@ def check_note_links(stem: str, f, text: str, names, fulltext: dict, incoming: d
     _side = cfg.verif_sidecar(Path(f))
     _link_text = text + ("\n" + _side.read_text(encoding="utf-8") if _side.exists() else "")
     for tgt in LINK_RE.findall(_link_text):
-        tgt = tgt.strip()
-        if "/" in tgt or tgt in LINK_SKIP:
+        # #720 — `[[papers/X]]` is a real link for Obsidian (path suffix): it resolves by its stem
+        tgt = tgt.strip().rsplit("/", 1)[-1].removesuffix(".md")
+        if not tgt or tgt in LINK_SKIP:
             continue                       # placeholder/ejemplo, no link real
         # #249 — el ÍNDICE no cuenta como link entrante. Antes de #237 era prosa a mano y un
         # link desde ahí era evidencia de que alguien catalogó la nota; desde que se ESTAMPA
@@ -6063,7 +6065,7 @@ def check_simbad_aliases() -> tuple:
         if _faltan:
             alias_faltantes.append(
                 (gt.stem, f"SIMBAD conoce {len(_faltan)} identificador(es) que `stars.yaml` no "
-                          f"declara: {', '.join(_faltan[:8])}"
+                          f"declara: {', '.join(map(str, _faltan[:8]))}"
                           + (" …" if len(_faltan) > 8 else "")
                           + " → elegí los que sirvan para buscar (los `Gaia DR3`/`2MASS J` no) y "
                             "agregalos a `aliases:`"))
@@ -6276,7 +6278,7 @@ def check_facet_boundary() -> list:
                 _t = _r.get("title")
                 _textos.append(" ".join([_t if isinstance(_t, str) else " ".join(_t or []),
                                          _r.get("abstract") or ""]))
-        for _nombre, _pat in (cfg.load_objective().get("relevance", {}).get("facets", {}) or {}).items():
+        for _nombre, _pat in cfg.as_map(cfg.as_map(cfg.load_objective().get("relevance")).get("facets")).items():
             for _tok in cfg.facet_tokens_without_boundary(_pat):
                 _leaks = cfg.facet_token_leaks(_tok, _textos) if _textos else []
                 _ev = (" — matchea dentro de " + ", ".join(f"«{w}»" for w in _leaks)) if _leaks else \
@@ -6446,7 +6448,7 @@ def check_dead_facets(paper_lens_text: dict) -> list:
                                       f"todavía no se ingestó?"))
     if not cfg.objective_error():
         _todos = [paper_lens_text[st] for st in sorted(paper_lens_text)]
-        for _nombre, _pat in (cfg.load_objective().get("relevance", {}).get("facets", {}) or {}).items():
+        for _nombre, _pat in cfg.as_map(cfg.as_map(cfg.load_objective().get("relevance")).get("facets")).items():
             for _alt in cfg.facet_duplicated_alternatives(str(_pat)):
                 faceta_muerta.append((f"faceta `{_nombre}`", f"alternativa DUPLICADA `{_alt}`"))
             if not _todos:
@@ -7199,6 +7201,12 @@ def check_note(stem: str, f: str, text: str, fm: dict, sweep: NoteSweep) -> dict
     if cfg.is_paper_note(f) and "paper" not in tags and not err:   # con YAML roto ya se reportó
         add("fm_broken", [(stem, "nota en `papers/` sin `tags: [paper]` → evade TODOS los "
                                  "chequeos de su tipo (retracción, PDF, role, citas)")])
+    # #720 — the same guard for the other folders: the type is the FOLDER's promise
+    elif not err and in_dir(f, "stars") and "star" not in tags:
+        add("fm_broken", [(stem, "nota en `stars/` sin `tags: [star]` → evade los chequeos de su tipo "
+                                 "(espejo, P_rot, planetas, indicadores)")])
+    elif not err and not fm and (in_dir(f, "concepts") or in_dir(f, "queries")):
+        add("fm_broken", [(stem, "nota sin frontmatter → evade los chequeos de su tipo")])
     add("sin_destino", check_paper_destination(stem, f, fm, err))
     for key, items in zip(("alcance_corto", "alcance_wikilink", "vocabulario_cerrado",
                            "status_vs_evidencia"),
@@ -7253,8 +7261,13 @@ def suppressed_keys(stale_evaluable: bool) -> set:
     if cfg.stars_error() or cfg.themes_error():
         suprimidas |= {"triage_pending", "extraccion_no_declarada", "papers_table_stale",
                        "cadena_incompleta", "truncated_corpora", "artefactos_colgados"}
+    if cfg.themes_error():                                    # #720: what reads only the themes
+        suprimidas |= {"bad_sources", "par_tema_sin_decidir", "alcance_desfasado",
+                       "fuente_metadata_falsa", "cascada_sin_correr", "corpus_sin_probe",
+                       "tema_fq_heredado"}
     if cfg.objective_error():
-        suprimidas |= {"objective_warn", "undeclared_areas", "lente_desync"}
+        suprimidas |= {"objective_warn", "undeclared_areas", "lente_desync", "lente_rota",
+                       "faceta_sin_frontera"}
     return suprimidas
 
 
@@ -7280,7 +7293,8 @@ def lint_populations(files: list, paper_fms: dict, anchor_bodies: dict, fulltext
     return {
         "notas": (len(files), "notas de `vault/wiki/`"),
         "papers": (len(paper_fms), "notas de `papers/`"),
-        "entidades": (len(anchor_bodies), "notas de entidad (fichas, conceptos, queries)"),
+        "entidades": (sum(1 for f in anchor_bodies if is_verifiable(f)),
+                      "notas de entidad (fichas, conceptos, queries)"),
         # #649 — desde #635 las notas de paper también deben verificación y llevan bloque: las
         # categorías que las recorren declaran ESTA población, no `entidades`
         "verificables": (sum(1 for f in files if is_verifiable(f)),
@@ -7646,9 +7660,9 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
                   SEV_BACKLOG, tuple(found['bibtex_clave_repetida']), poblacion='papers'),
         Categoria('merge_ours', '⛔ Driver `merge=ours` REGISTRADO en un clon con `origin`: el próximo merge de la otra máquina descarta lo del remoto en silencio (#390)',
                   SEV_BLOQUEANTE, tuple(found['merge_ours']), poblacion='merge_ours'),
-        Categoria('dangling_thesis', 'thesis_links sin página destino', SEV_BLOQUEANTE, tuple(found['dangling_thesis']), poblacion='entidades'),
+        Categoria('dangling_thesis', 'thesis_links sin página destino', SEV_BLOQUEANTE, tuple(found['dangling_thesis']), poblacion='papers'),
         Categoria('dangling_methods', '`methods` sin página destino: el roll-up no puede linkearlo (backlog)',
-                  SEV_BACKLOG, tuple(found['dangling_methods']), poblacion='entidades'),
+                  SEV_BACKLOG, tuple(found['dangling_methods']), poblacion='papers'),
         Categoria('indicador_sin_destino', '🌡 Indicador de actividad esperado sin nota de concepto: la ficha lo nombra y el lector no puede llegar (#250, backlog)',
                   SEV_BACKLOG, tuple(found['indicador_sin_destino']), poblacion='entidades'),
         Categoria('alias_colision', '🔤 Dos conceptos declaran el mismo alias: el roll-up resuelve al primero y nadie lo decidió (#245, backlog)',
@@ -7709,7 +7723,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
         Categoria('divergent_txt', '⛔ Mismo bibcode con `.txt` DISTINTO entre slugs: las copias de '
                   'D-18 divergieron y el ancla de fuente (D-20) vigila una sola', SEV_BLOQUEANTE,
                   tuple(found['divergent_txt']), poblacion='fulltext'),
-        Categoria('unverifiable', 'Citas no verificables en ficha/query/concepto/hipótesis (sin fulltext)', SEV_BACKLOG, tuple(found['unverifiable']), poblacion='entidades'),
+        Categoria('unverifiable', 'Citas no verificables en ficha/query/concepto/hipótesis (sin fulltext)', SEV_BACKLOG, tuple(found['unverifiable']), poblacion='verificables'),
         Categoria('unverified', 'Sin verificar: nota con citas y sin bloque verify-citations'
                   + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['unverified']), poblacion='verificables'),
         Categoria('verif_sin_archivo', '⛔ Fila de verificación que no declara contra qué archivo se '
@@ -7722,7 +7736,7 @@ def collect(cierre: bool = False, slug: str | None = None) -> LintResult:
                   'cita una página y la fila vigila el `.txt` (o al revés) (backlog)',
                   SEV_BACKLOG, tuple(found['verif_localizador']), poblacion='con_bloque'),
         Categoria('stale_pairs', 'Pares de verificación vencidos' + (' (BLOQUEA: modo --cierre)' if cierre else ' (backlog: pasada periódica; con `--cierre` bloquea)'), SEV_CIERRE, tuple(found['stale_pairs']), poblacion='con_bloque'),
-        Categoria('stale_verif', 'Verificación stale: la nota se editó después de su último verify-citations (backlog)', SEV_BACKLOG, tuple(found['stale_verif']), poblacion='entidades'),
+        Categoria('stale_verif', 'Verificación stale: la nota se editó después de su último verify-citations (backlog)', SEV_BACKLOG, tuple(found['stale_verif']), poblacion='con_bloque'),
         Categoria('artefactos_colgados', 'Capas colgadas: registro/raw/build de una entidad que ya no existe (INV-19, backlog)', SEV_BACKLOG, tuple(found['artefactos_colgados']), poblacion='registros'),
         Categoria('alcance_wikilink', '🔗 Wikilink en el blockquote de ALCANCE: contabilidad del corpus que el fan-out toma como cita infalsificable (#368, backlog)',
                   SEV_BACKLOG, tuple(found['alcance_wikilink']), poblacion='entidades'),

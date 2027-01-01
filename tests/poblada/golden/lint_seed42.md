@@ -39,13 +39,13 @@
 > sobre 3 ground-truth de `raw/ground_truth/`
 
 ## Contraste cross-paper (3b) sin rastro: el inventario por eje quedó en la plantilla (backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## Notación sin renderizar: fila del inventario por eje con matemática fuera de `$…$` (#525, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## Rol de `## Régimen de validez` que el paper de la celda `Fuente` no declara en su `role` (#575, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## Identificadores que SIMBAD conoce y `stars.yaml` no declara: un alias que falta es un paper que nunca aparece, en silencio (backlog — la elección es curación) (0)
 > sobre 3 ground-truth de `raw/ground_truth/`
@@ -159,12 +159,12 @@
 > sobre 0 patrones `merge=ours` de `.gitattributes`
 
 ## thesis_links sin página destino (2)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 60 notas de `papers/`
 - tema-fantasma-0054 → usado en 1 paper(s): 2021Alm00054A
 - tema-fantasma-0055 → usado en 1 paper(s): 2019Alm00055A
 
 ## `methods` sin página destino: el roll-up no puede linkearlo (backlog) (5)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 60 notas de `papers/`
 - metodo-sintetico-1 → usado en 3 paper(s): 1996Alm00010A, 2016Alm00030A, 2021Alm00000A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
 - metodo-sintetico-2 → usado en 5 paper(s): 2000Alm00026A, 2003Alm00021A, 2003Alm00046A … → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
 - metodo-sintetico-3 → usado en 2 paper(s): 1996Alm00057A, 2009Alm00022A → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
@@ -172,18 +172,18 @@
 - metodo-sintetico-5 → usado en 4 paper(s): 1998Alm00019A, 2000Alm00039A, 2004Alm00014A … → sin nota en `concepts/` (ni por `aliases`): ingerí el tema, corregí el slug, o declaralo como alias del concepto que lo denota
 
 ## 🌡 Indicador de actividad esperado sin nota de concepto: la ficha lo nombra y el lector no puede llegar (#250, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## 🔤 Dos conceptos declaran el mismo alias: el roll-up resuelve al primero y nadie lo decidió (#245, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## disputes: ref de una posición sin paper destino (2)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 - concepto-hypotheses-015 → disputa `eje-sintetico`: ref `__nota_inexistente_0015__` sin nota de paper
 - concepto-indicators-016 → disputa `eje-sintetico`: ref `__nota_inexistente_0016__` sin nota de paper
 
 ## disputes mal formadas (posiciones explícitas, #71) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## ⛔ Registro del sujeto ilegible — la curación (`decisiones`) queda SIN APLICAR: los descartes vuelven a ser core (0)
 > sobre 3 registros de sujeto
@@ -192,7 +192,7 @@
 > sobre 89 notas de `vault/wiki/`
 
 ## `status: sostenida` contra su propia tabla de evidencia (D-37, #177) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## ⛔ Nota de paper sin destino (D-23): no pertenece a ninguna entidad (0)
 > sobre 60 notas de `papers/`
@@ -222,13 +222,13 @@
 > sobre 89 notas de `vault/wiki/`
 
 ## ⚠ Agregación de fuentes sin la marca `inferencia` en la prosa de la síntesis («el corpus», «las N fuentes», «casi todos») (#556, WARN) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## ⚠ «Apellido et al.» sin año sobre una línea cuyos `[[bibcode]]` no son de ese primer autor (#594, WARN) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## 📍 Localizador sólo-página que la extracción ubica por sección, figura, tabla o ecuación (#598, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## 📍 Par soportado con el localizador en otro lugar o sin localizador propio, según el juez (#594, backlog) (0)
 > sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
@@ -267,7 +267,7 @@
 > sobre 60 notas de `papers/`
 
 ## 🛞 Hub que nombra un radio sin `[[wikilink]]`: el radio no entra al grafo (#235, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## ❝ Cita de `log.md` que su fuente no dice: la bitácora es append-only, se MARCA (#238, backlog) (0)
 > sobre 89 notas de `vault/wiki/`
@@ -344,7 +344,7 @@
 > sobre 46 `.txt` de `raw/fulltext/`
 
 ## Citas no verificables en ficha/query/concepto/hipótesis (sin fulltext) (6)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 86 notas que deben verificación (fichas, conceptos, queries y papers)
 - concepto-activity-001 → cita 2013Alm00006A sin fulltext (no chequeable claim↔fuente)
 - concepto-activity-005 → cita 1998Alm00019A sin fulltext (no chequeable claim↔fuente)
 - concepto-indicators-000 → cita 2021Alm00000A sin fulltext (no chequeable claim↔fuente)
@@ -384,22 +384,22 @@
 > sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## Verificación stale: la nota se editó después de su último verify-citations (backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 0 notas con bloque de verificación (fichas, conceptos, queries y papers)
 
 ## Capas colgadas: registro/raw/build de una entidad que ya no existe (INV-19, backlog) (0)
 > sobre 3 registros de sujeto
 
 ## 🔗 Wikilink en el blockquote de ALCANCE: contabilidad del corpus que el fan-out toma como cita infalsificable (#368, backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## Alcance de hipótesis sin declarar o vencido: el veredicto se lee sobre un universo que ya no es el suyo (backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## Hueco sin ALCANCE declarado: una afirmación negativa sin alcance se lee como universal, y ninguna otra capa la mira (#342, backlog) (0)
 > sobre 0 notas con `## Huecos` escrito
 
 ## Cobertura: concepto/hipótesis sin citas [[bibcode]] (backlog) (7)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 - concepto-activity-017 → sin citas [[bibcode]] → afirmaciones no chequeables (cobertura)
 - concepto-hypotheses-015 → sin citas [[bibcode]] → afirmaciones no chequeables (cobertura)
 - concepto-hypotheses-019 → sin citas [[bibcode]] → afirmaciones no chequeables (cobertura)
@@ -425,7 +425,7 @@
 > sobre 60 notas de `papers/`
 
 ## 🗓 Cabecera `> _Estado —_` desfasada: no es la que el estampador da hoy (backlog) (0)
-> sobre 29 notas de entidad (fichas, conceptos, queries)
+> sobre 26 notas de entidad (fichas, conceptos, queries)
 
 ## 🏷 Salvedades sin la marca de #213 (no se distingue chequeada de juicio) (backlog) (0)
 > sobre 60 notas de `papers/`

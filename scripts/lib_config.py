@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.418.4"
+ALMAGESTO_VERSION = "1.418.5"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -361,7 +361,8 @@ SCHEMA_NOTA = {
     # ficha declaraba un HUECO de arbitraje sobre un campo para el que su propia autoridad tiene
     # valor. Rige el espejo puro (#70): lo copia el script, `null` si NEA calla, y no se rellena con
     # literatura. `Vmag`/`ra_deg`/`dec_deg` NO entran: no cambian ninguna lectura de una señal RV.
-    "star": ("name", "slug", "aliases", "simbad_id", "spectral_type", "dist_pc", "mass_msun",
+    "star": ("name", "slug", "aliases", "simbad_id", "spectral_type", "teff_K", "dist_pc",
+             "P_rot_days", "mass_msun",
              "activity_indicators_expected", "planets", "disputes", "data_local",
              "methods_applied", "tags"),
     "paper": ("bibcode", "title", "first_author", "n_authors", "year", "arxiv_id", "doi",
@@ -6245,7 +6246,7 @@ def note_lens_text(fm: dict, body: str) -> str:
     if abstract == ABSTRACT_PLACEHOLDER:
         abstract = ""
     return " ".join(filter(None, [
-        " ".join(as_list(fm.get("title")) or ([fm["title"]] if fm.get("title") else [])),
+        " ".join(map(str, as_list(fm.get("title")) or ([fm["title"]] if fm.get("title") else []))),
         abstract,
         " ".join(str(k) for k in as_list(fm.get("keywords"))),
     ])).lower()

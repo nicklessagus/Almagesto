@@ -59,10 +59,11 @@ Deben quedar en **0**:
   Un `build/<slug>/ads.json` **roto** (no parsea, no es objeto o sin `records` lista) deja así al
   sujeto —triage pendiente, corpus truncado, compuertas— y se cierra re-corriendo el `query_ads`
   que la fila nombra (#683, INV-172); el **ausente** no: cae al registro con su fecha.
-- `broken` — **Wikilinks rotos.**
+- `broken` — **Wikilinks rotos**, también con ruta (`[[papers/X]]`, #720).
 - `fm_broken` — **Frontmatter no parseable o con forma inválida**: nota que empieza con `---` y cuyo YAML no
   parsea, o un campo que el schema declara **lista** escrito como escalar / con elementos que no son
-  mapas (`planets:`, `thesis_links:`). En los dos casos la nota **evade en silencio** los chequeos
+  mapas (`planets:`, `thesis_links:`); o la nota sin el `tags` de su carpeta (`paper`, `star`), o sin
+  frontmatter (#720). En todos los casos la nota **evade en silencio** los chequeos
   por elemento de su tipo.
 - `retracted` — **Papers retractados** (flag `retracted`, lo estampa `scripts/check_retractions.py` vía Crossref;
   la cadena de ingest chequea sólo el slug con `--slug`, el barrido completo es la pasada periódica
@@ -149,9 +150,10 @@ Deben quedar en **0**:
     cerrar contra nada. Lo llevan solos `entity.py delete|rename` (séptima capa, INV-19) y
     `--rename-paper`; aparece cuando algo movió la nota a mano.
 - `verif_sin_archivo` — **Celda `Hash fuente` sin prefijo `txt:`/`pdf:`** (#117): *no consta* no es `txt`; se cierra
-  re-verificando el par. Excepción nombrada (#223): la fila `no verificable por
+  re-verificando el par. También la fila que dice haberse verificado contra un archivo que **ya no está**:
+  se cierra recuperando la fuente. Excepción nombrada (#223): la fila `no verificable por
   extracción` no declara archivo, porque no hay ninguno.
-- `identidad_dup` · `alias_con_nota` — **Duplicado por identidad** (D-19: mismo `doi`/`arxiv_id` en dos notas) y **bibcode en
+- `identidad_dup` · `alias_con_nota` — **Duplicado por identidad** (D-19: mismo `doi` o `arxiv_id` en dos notas, o `.txt` con los mismos bytes) y **bibcode en
   `versions[]` con nota propia** (#229).
 - `infer_sin_premisas` — **Marca `inferencia` sin premisas** (D-42: sin al menos un `[[bibcode]]` no hay nada que
   auditar). El énfasis markdown alrededor de la palabra no cambia nada (#276).
@@ -236,6 +238,7 @@ Deben quedar en **0**:
   slug y no bajo el otro (`--force`, el upgrade a OCR o el backfill de la marca no se propagan), y
   el ancla de fuente (D-20) vigila una sola. Se **reporta, no se repara**: copiar la «buena» sobre
   las otras escondería que medio corpus se re-extrajo. Población: `raw/fulltext/`.
+- `bibtex_hueco_contradictorio` — **Nota con `bibtex` Y `sin_bibtex`** (#475) — detalle en *Backlog — curación*.
 - `sin_abstract` — **Nota de paper sin `## Abstract`** (#124/#277, `sin_abstract`) — detalle en *Backlog —
   verificación y garantías*, donde vive con sus hermanas de #124; es bloqueante.
 - `fuente_metadata_falsa` — **`sources:` con autor o año que Crossref desmiente** (#353, `fuente_metadata_falsa`) — detalle
@@ -626,7 +629,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   así que la nota que quedaba con la lista vacía —el estado que deja el operador que saca la entrada
   y la sección— salía del chequeo **entero**, ni deuda ni declarada. Medido: la categoría de
   reclamos declarados cayó de 66 a 30 sin que las 36 restantes aparecieran en ninguna otra. La nota
-  de schema **viejo** (sin la clave) sigue exenta: la reporta la categoría bloqueante de arriba.
+  sin la clave también cuenta (#669).
 - `bibtex_drift` · `bibtex_drift_firmado` — **El frontmatter y la exportación oficial dicen cosas distintas del mismo paper** (#397,
   `bibtex_drift`, backlog): `doi`, `year` y `title` del frontmatter se cruzan contra los campos de
   adentro del `bibtex`. Es un gate de deriva de metadatos que antes no se podía hacer — el caso que
@@ -753,7 +756,7 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   AUD-216: `ica` está dentro de «verificación»). Se cierra appendeando lo que se hizo.
 - `gt_sin_ficha` — **Ground-truth sin su ficha de estrella** (#498): el **espejo inverso** del
   barrido de #70, que va ficha→GT. Un `raw/ground_truth/<slug>.json` colgado —la estrella se borró,
-  o el ingest quedó a medias— no lo mira nadie. Se cierra recreando la ficha
+  o el ingest quedó a medias—. Se cierra recreando la ficha
   (`make_notes.py <slug>`) o borrando el GT. Población: `raw/ground_truth/`.
 
 - `gt_cambiado` · `gt_cambiado_marcado` — **Ground-truth que cambió bajo la prosa** (AUD-42, `gt_cambiado` / `gt_cambiado_marcado`,
@@ -898,8 +901,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   acumulados» no se lea como el corpus de la nota. El registro con una búsqueda que no guardó sus
   `bibcodes` sale **no evaluado** sólo si hay un candidato que esa búsqueda podría cubrir.
 - `vista_sin_fuente_en_disco` — **Vista fechada sin fuente en disco** (#217): la lectura ocurrió y ya no hay contra qué
-  re-verificarla (los artefactos los borró `--drop-core`). Ninguna otra red lo ve: el ancla de
-  fuente no se entera de un archivo que **desapareció**.
+  re-verificarla (los artefactos los borró `--drop-core`). Si además tenía pares verificados, bloquea
+  `verif_sin_archivo`.
 - `corrections` — **Corrección publicada** (`corrections`, #52/#711 — todo aviso de Crossref que no retracta: `correction`, erratum, EoC…): el paper sigue citable;
   lo que hay que revisar son los valores extraídos (un corrigendum corrige justo ese número).
 - `salv_decidible` · `salv_sin_marca` — **Salvedad en prosa que un script podría decidir, y salvedad sin la marca de #213** (#234):
@@ -1144,7 +1147,8 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   (#79, `truncated.recent`). Ídem el **rescate por glifo incompleto** (`truncated_glyph`).
 - `extraccion_no_declarada` — **Recorte de lectura sin declarar**: core sin extraer y sin
   `extraccion:` en el registro (el sujeto del paper se busca por clave normalizada, #348). Se cierra
-  con `python scripts/triage.py <slug> --extraccion todos|subconjunto`. ⛔ **Cubre los DOS tipos de
+  leyéndolos, o con `python scripts/triage.py <slug> --extraccion subconjunto --reason "…"`; declarar
+  `todos` con core sin leer se sigue reportando (AUD-157). ⛔ **Cubre los DOS tipos de
   sujeto (#346):** el barrido es una sola implementación, `cfg.all_subjects()`, compartida con el
   detector de roll-up.
 - `sintesis_no_declarada` — **Síntesis sin declarar** (#523): el roll-up del sujeto
@@ -1340,7 +1344,6 @@ Se listan para que el fan-out no corra sobre aire — severidad **backlog** en l
   limpiar); `fulltext_source: <valor>` sin `fulltext` (#230: afirma cómo se extrajo un texto que
   no está en disco); y la **m·sini implícita que no se pudo calcular** (falta `K`, `P`, `e` o `M*`
   en el ground-truth — no es una contradicción, es una garantía que no corrió para ese planeta).
-  Son **trece** sitios (`grep -c "incomplete.append" scripts/lint.py`).
 
 Revisar además a mano: claims stale y conceptos referidos sin página. Si faltan datos, abrir
 queries para imputar (web/ADS).

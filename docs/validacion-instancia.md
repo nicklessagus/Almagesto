@@ -82,3 +82,14 @@ y `extraction_prompt.py <slug> <bib>` rehúsan con el comando, y `lint.py` da lo
 con `⛔retractada` pegado a todas, sale 0 y las lista.
 
 **Devolver si:** una cita sin marcar no aparece, o marcada sigue frenando.
+
+## #720 · v1.418.5 — lo que el lint no miró no sale en verde
+
+**Acción en la bóveda:** ninguna esperada; si aparece un enlace roto con ruta o una nota sin `tags`, se
+corrige.
+
+**Cómo validarlo:** `lint.py` antes y después: los conteos no cambian, salvo hallazgos nuevos en `broken`,
+`fm_broken` o `schema_incompleto`, que se abren uno por uno. Cambia la población publicada («sobre N …») de
+cinco categorías.
+
+**Devolver si:** un hallazgo nuevo bloquea una nota que está bien.

@@ -210,6 +210,7 @@ def main() -> int:
                  "re_anclaje": reanchor_list(r),
                  "huerfanas": [{"fila": row.n, "bibcode": row.bibcode, "extracto": row.claim,
                                 "veredicto": row.verdict} for row in r["huerfanas"]]}
+        Path(args.salida).parent.mkdir(parents=True, exist_ok=True)
         Path(args.salida).write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"\n→ {args.salida}")
 
