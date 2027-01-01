@@ -45,3 +45,17 @@ El validador ejecuta la acción **después** de medir, y la nombra en el comenta
 seguí el skill al pie de la letra: el lint de cierre tiene que dar 0 sin pasos extra.
 
 **Devolver si:** un paso de un skill falla o deja un bloqueante.
+
+## #728 · v1.420.2 — operaciones que perdían trabajo sin avisar
+
+**Acción en la bóveda:** ninguna; el template buscó daño en una copia de sólo lectura y no encontró.
+
+**Cómo validarlo (en un clon):**
+1. `entity.py delete <slug> --yes` sobre una estrella con papers compartidos: la única copia pasa al slug del
+   otro sujeto y `pdf:`/`fulltext:` apuntan ahí.
+2. `entity.py rename <slug> <otro ya declarado> --yes`: rehúsa.
+3. Un comentario a mano entre dos ítems de `vistas:`, y dos corridas de `make_notes.py <slug>`: no se duplica
+   nada y el comentario sigue.
+4. `extract_fulltext.py <slug> --force` en una máquina sin `tesseract`: los `.txt` por OCR no cambian.
+
+**Devolver si:** una operación que antes terminaba bien ahora rehúsa sobre contenido correcto.

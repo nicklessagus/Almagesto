@@ -499,3 +499,22 @@ def test_con_bibcode_se_estampan_SOLO_las_notas_cuyo_txt_se_toco(toy_vault, monk
     assert estampadas == ["2010CJ"], "el vecino NO se re-estampa desde una corrida acotada"
     assert [t.stem for t in ef.stamp_targets(cfg.FULLTEXT / "ica", None)] == ["2001HKO", "2010CJ"]
     assert [t.stem for t in ef.stamp_targets(cfg.FULLTEXT / "ica", [" 2010CJ "])] == ["2010CJ"]
+
+
+@pytest.mark.parametrize("salida, rc", [("\f\f", 0), ("", 1)])
+def test_728_force_no_cambia_un_txt_bueno_por_uno_ilegible(toy_vault, monkeypatch, fake_tools, capsys, salida, rc):
+    # @inv INV-20, INV-21
+    """#728 — a scan rescued by OCR, re-extracted on a machine without tesseract: emptied or deleted."""
+    out = seed_pdf(toy_vault)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("source: ocr\n" + GOOD_TEXT, encoding="utf-8")
+    antes = out.read_bytes()
+    fake_tools.pdftotext_out, fake_tools.pdftotext_rc = salida, rc
+    assert run_main(monkeypatch, ["test_star", "--force"]) == 1
+    assert out.read_bytes() == antes
+
+
+def test_728_sin_un_txt_bueno_que_cuidar_todo_sigue_igual(toy_vault, monkeypatch, fake_tools):
+    out = seed_pdf(toy_vault)
+    fake_tools.pdftotext_out = "\f\f"
+    assert run_main(monkeypatch, ["test_star", "--force"]) == 0 and out.read_text(encoding="utf-8") == "\f\f"

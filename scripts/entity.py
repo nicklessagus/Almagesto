@@ -52,6 +52,7 @@ from pathlib import Path
 import yaml
 
 import lib_config as cfg
+import make_notes
 
 
 def buscar(slug: str) -> tuple[str, str, dict] | None:
@@ -509,6 +510,30 @@ def plan(slug: str) -> int:
     return 0
 
 
+def _rescue_shared_artifacts(slug: str, papers: list) -> tuple:
+    """Move the PDF/`.txt` that lives ONLY under `slug` to another subject of the same paper (#728).
+
+    `delete` removes `raw/{pdfs,fulltext}/<slug>` whole, and a paper claimed by two subjects often has
+    its single copy under the one that ingested it first. `(moved, stems left without a copy)`. Runs
+    after the claim of the deleted subject left the note, so whoever remains is another subject."""
+    movidos, sin_copia = [], []
+    for f in papers:
+        fm = cfg.split_fm(f.read_text(encoding="utf-8"))
+        otros = [s for c in ("stars", "thesis_links", "methods") for n in cfg.as_list(fm.get(c))
+                 if (s := cfg.subject_slug(str(n))) and s != slug]
+        for base, ext in ((cfg.PDFS, "pdf"), (cfg.FULLTEXT, "txt")):
+            propia = base / slug / f"{f.stem}.{ext}"
+            if not propia.exists() or len(cfg.copies(base, f.stem, ext)) > 1:
+                continue
+            if not otros:
+                sin_copia.append(f.stem)
+                continue
+            (base / otros[0]).mkdir(parents=True, exist_ok=True)
+            propia.rename(base / otros[0] / propia.name)
+            movidos.append(f"{otros[0]}/{propia.name}")
+    return movidos, sorted(set(sin_copia))
+
+
 def delete(slug: str, yes: bool) -> int:
     """Borra la entidad en las ocho capas. Dry-run sin `--yes`.  @inv INV-19"""
     tipo, nombre, meta = resolver(slug)
@@ -532,7 +557,10 @@ def delete(slug: str, yes: bool) -> int:
         fm = cfg.split_fm(f.read_text(encoding="utf-8"))
         if not cfg.has_destination(fm):
             huerfanos.append(f.stem)
+    movidos, sin_copia = _rescue_shared_artifacts(slug, [f for f in papers if f.stem not in huerfanos])
     for k, p in cs:
+        if k in ("pdfs", "fulltext") and not p.exists():
+            continue
         shutil.rmtree(p) if p.is_dir() else p.unlink()
         cfg.print_seguro(f"  ✗ {k}: {p}")
     if yaml_nuevo is not None:
@@ -556,6 +584,19 @@ def delete(slug: str, yes: bool) -> int:
                          f"bloqueante): {', '.join(huerfanos[:8])}"
                          + (" …" if len(huerfanos) > 8 else "")
                          + "\n    No se borran: son extracción ya pagada. Reasignalas o borralas a mano.")
+    for f in papers:
+        make_notes.retarget_artifacts(f.stem)
+    if movidos:
+        cfg.print_seguro(f"→ {len(movidos)} artefacto(s) de papers compartidos eran la única copia y pasaron al "
+                         f"slug de otro de sus sujetos: {', '.join(movidos[:6])}" + (" …" if len(movidos) > 6 else ""))
+    if sin_copia:
+        cfg.print_seguro(f"⚠ {len(sin_copia)} nota(s) siguen y se quedaron SIN su PDF o su `.txt`: ningún otro "
+                         f"sujeto suyo tiene slug ({', '.join(sin_copia[:8])})")
+    vistas = [f.stem for f in papers if any(es_suyo(s) for s in cfg.read_subjects(
+        cfg.split_fm(f.read_text(encoding="utf-8"))))]
+    if vistas:
+        cfg.print_seguro(f"⚠ {len(vistas)} nota(s) conservan la `## Vista` de {nombre!r}: la lectura ocurrió y no "
+                         f"se borra ({', '.join(vistas[:8])})")
     cfg.print_seguro("→ cerrá con `python scripts/lint.py --cierre` (tiene que dar 0)")
     return 0
 
@@ -567,6 +608,9 @@ def rename(viejo: str, nuevo: str, yes: bool) -> int:
     # layer of the slug and moves with it. #562 refused this case, but it is the NORMAL one (10 of
     # 10 themes in a real vault): a refusal there left no tool to rename any theme.
     mueve_nota = tipo != "star" and str(meta.get("concept") or viejo) == viejo
+    if (ya := buscar(nuevo)):      # #728: declared and not ingested has no layer on disk to collide
+        sys.exit(f"el slug {nuevo!r} ya está declarado ({ya[0]}, clave {ya[1]!r}) — renombrar encima deja dos "
+                 f"entradas con el mismo slug y una pierde su config. Elegí otro, o borrá ésa primero.")
     if not yes:
         plan(viejo)
         cfg.print_seguro(f"\n⛔ dry-run: no se renombró nada. Repetí con `--yes` para aplicar "

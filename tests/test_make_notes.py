@@ -5789,3 +5789,22 @@ def test_721_la_fuente_off_ads_nace_con_un_sujeto_que_existe(toy_vault, slug, co
     fm = cfg.split_fm(texto)
     assert (fm["stars"], fm["vistas"]) == (stars, vistas)
     assert texto.count("\n## Vista — ") == len(vistas)
+
+
+def test_728_consolidar_no_borra_la_lectura_de_otro_sujeto(toy_vault):
+    # @inv INV-15, INV-16
+    """#728 — both notes read, from different subjects: the old one's view and claim left unnamed."""
+    vista = "vistas:\n- sujeto: {0}\n  tipo: star\n  fecha: '2026-01-01'\nstars: [{0}]\n"
+    vieja = _nota_paper(toy_vault, "2026arXivVIEJO", extra=vista.format("Star A"))
+    _nota_paper(toy_vault, "2026RASTINUEVO", extra=vista.format("Star B"))
+    with pytest.raises(SystemExit, match="la lectura de Star A"):
+        mn.rename_paper("2026arXivVIEJO", "2026RASTINUEVO")
+    assert vieja.exists()
+
+
+def test_728_consolidar_suma_los_reclamos_de_la_vieja(toy_vault):
+    _nota_paper(toy_vault, "2026arXivVIEJO", extra="stars: [Star A]\n")
+    _nota_paper(toy_vault, "2026RASTINUEVO", extra="stars: [Star B]\n")
+    mn.rename_paper("2026arXivVIEJO", "2026RASTINUEVO")
+    fm = cfg.split_fm((toy_vault.PAPERS / "2026RASTINUEVO.md").read_text(encoding="utf-8"))
+    assert fm["stars"] == ["Star B", "Star A"]

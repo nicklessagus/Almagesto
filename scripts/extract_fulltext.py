@@ -346,6 +346,9 @@ def main() -> int:
                     done += 1
                     continue
         text, why = None, "forzado con --ocr"
+        # #728 — `--force` replaces a good `.txt` only with something usable: on a machine without
+        # tesseract, re-extracting a scan already rescued by OCR emptied it, or deleted it.
+        conserva = out.exists() and is_legible(out.read_text(encoding="utf-8", errors="replace"))[0]
         if not args.ocr:
             # -layout preserva columnas/tablas razonablemente; quitarlo si molesta
             r = subprocess.run(["pdftotext", "-layout", str(pdf), "-"],
@@ -368,7 +371,8 @@ def main() -> int:
         if via_ocr:
             if not ocr_available():
                 failed += 1
-                out.unlink(missing_ok=True)  # no dejar un .txt vacío/a medias que la idempotencia congele
+                if not conserva:
+                    out.unlink(missing_ok=True)  # no dejar un .txt vacío/a medias que la idempotencia congele
                 # H-04: antes este caso quedaba MUDO (sólo el "! fallo pdftotext" de arriba, si
                 # aplicaba) y `main()` devuelve 1 más abajo — frena la cadena de ingest a propósito
                 # (ver docstring del módulo), pero sin este aviso el operador no tenía ninguna
@@ -382,7 +386,8 @@ def main() -> int:
             ocr_text = ocr_pdf(pdf)
             if ocr_text is None:
                 failed += 1
-                out.unlink(missing_ok=True)
+                if not conserva:
+                    out.unlink(missing_ok=True)
                 cfg.print_seguro(
                     f"  ⛔ {pdf.name}: SIN contenido rescatable (pdftotext falló y el propio OCR "
                     "también falló técnicamente — ver el error de pdftoppm/tesseract arriba) — un "
@@ -392,6 +397,12 @@ def main() -> int:
             ok, _why2 = is_legible(ocr_text)
             text = ocr_header(why) + ocr_text        # header source: ocr → índice con salvedad (#544)
             why = _why2
+        if conserva and not ok:
+            failed += 1
+            cfg.print_seguro(f"  ⛔ {pdf.name}: la re-extracción salió ILEGIBLE ({why}) y el `.txt` que había "
+                             f"es legible → se CONSERVA el anterior (#728). Si el PDF cambió, describe "
+                             f"al viejo: instalá tesseract-ocr y re-corré.")
+            continue
         cfg.write_text_atomic(out, text)
         if ok:
             done += 1

@@ -448,7 +448,19 @@ def main() -> int:
     except Exception as e:
         sys.exit(f"NEA (pscomppars) no respondió para {host!r}: {e} — reintentá; "
                  "fetch_ground_truth no pisa un snapshot existente.")
-    host_info = host_persistible(fetch_host(host, tab))
+    crudo = fetch_host(host, tab)
+    # #728 — the snapshot being refreshed: what only it knows must not be lost by refreshing it
+    try:
+        previo = cfg.as_map(json.loads(out.read_text(encoding="utf-8"))) if out.exists() else {}
+    except (OSError, ValueError):
+        previo = {}
+    if "simbad" in crudo.get(AUTORIDAD_CAIDA, []):
+        if (viejo := cfg.as_map(previo.get("host")).get("spectral_type")):
+            sys.exit(f"SIMBAD no respondió para {host!r}: refrescar ahora pisaría `spectral_type: {viejo}` con "
+                     f"null, que se lee como «SIMBAD no lo tiene». No se tocó el snapshot; reintentá.")
+        cfg.print_seguro(f"  ⚠ SIMBAD no respondió: `spectral_type` queda en null SIN haberle preguntado — "
+                         f"cuando vuelva: `python scripts/fetch_ground_truth.py {args.slug} --force`")
+    host_info = host_persistible(crudo)
     planets = fetch_planets(tab, host_info.get("mass_msun"))
     print(f"  planetas confirmados: {len(planets)}  | sp_type: {host_info.get('spectral_type')}"
           f"  | M*: {host_info.get('mass_msun')}")
@@ -485,6 +497,8 @@ def main() -> int:
                # "de dónde salió" sin "cuándo" no alcanza: NEA cambia valores entre releases.
                "consultado": dt.date.today().isoformat(),
                "source": "NASA Exoplanet Archive (pscomppars) + SIMBAD"}
+    if previo.get("_cambios"):      # the pending expiry of `sweep_external` (#130), merged by it
+        payload["_cambios"] = previo["_cambios"]
     out = write_ground_truth(args.slug, payload)
     print(f"  → {out}")
     cfg.save_paso(args.slug, "fetch_ground_truth", flags=cfg.flags_usados(args, ap))

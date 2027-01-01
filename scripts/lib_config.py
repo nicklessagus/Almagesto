@@ -25,7 +25,7 @@ import yaml
 # (provenance: con qué versión se armó la ficha) y los User-Agent de los fetchers (no hardcodear
 # "Almagesto/x" en ningún otro lado — lo vigila un test). Semver: 1.0.0 = contrato estable
 # (schema de frontmatter/config/cadena); un cambio que rompa ese contrato exige major bump.
-ALMAGESTO_VERSION = "1.420.1"
+ALMAGESTO_VERSION = "1.420.2"
 
 # PLACEHOLDER de `name` que trae el template en vault/config/objective.yaml. Es un placeholder
 # explícito (no un nombre de ejemplo plausible: un objetivo real que coincida con el del ejemplo
@@ -942,7 +942,7 @@ def fm_key_span(lines: list, field: str, desde: int = 0) -> tuple | None:
 
     A continuation is an indented non-empty line, or a `- ` item of a block list —plus the blank
     lines BETWEEN two continuations (AUD-413: a literal block `clave: |` with an empty line inside
-    was cut there)—. ⛔ And, **inside a
+    was cut there), and a column-0 comment between two items (#728)—. ⛔ And, **inside a
     QUOTED scalar, also an empty one** (#474): `yaml.safe_dump` of a value that ends in `\n` emits
     `clave: '…\n\n  '`, so the blank line is part of the value and the rule «indented non-empty»
     stopped one line short of the closing quote — the Crossref rail, whose BibTeX export arrives as
@@ -970,7 +970,7 @@ def fm_key_span(lines: list, field: str, desde: int = 0) -> tuple | None:
                 # bloque (`clave: |`) con una línea vacía adentro se cortaba ahí, el resto quedaba
                 # huérfano y toda operación sobre la clave se rehusaba.
                 k = j
-                while k < len(lines) and not lines[k].strip():
+                while k < len(lines) and (not lines[k].strip() or lines[k].startswith("#")):
                     k += 1
                 if k == j or k == len(lines) or not _cont(k):
                     break
@@ -1229,7 +1229,18 @@ def write_fm_blocks(path, bloques: dict, *, crear: bool = True) -> bool | None:
     for field, bloque in bloques.items():
         span = fm_key_span(lines, field)
         if span is not None:
-            lines[span[0]:span[1]] = bloque.split("\n")
+            viejo = lines[span[0]:span[1]]
+            # #728 — a comment written by hand BETWEEN two items: cutting there duplicated the items
+            # below on every run, and replacing the block lost it. Same value → the block stays as it
+            # is; a new one → the comments go above the key, where the next run does not see them.
+            sin = [ln for n, ln in enumerate(viejo) if not n or not ln.lstrip().startswith("#")]
+            valor = parse_fm_block("\n".join(viejo))[0]
+            notas = [ln.strip() for ln in viejo[1:] if ln.lstrip().startswith("#")
+                     and ln not in bloque.split("\n")] \
+                if viejo[0].strip() == f"{field}:" and parse_fm_block("\n".join(sin))[0] == valor else []
+            if notas and valor == parse_fm_block(bloque)[0]:
+                continue
+            lines[span[0]:span[1]] = notas + bloque.split("\n")
         elif crear:
             nuevos.extend(bloque.split("\n"))
     if nuevos:

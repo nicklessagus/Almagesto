@@ -96,7 +96,8 @@ del `truncated` de la query directa) y el lint lo surface como rescate incomplet
 intermitentemente `numFound: 0` con HTTP 200; se reintenta con el mismo backoff y, si persiste, la
 corrida **falla** (`EmptyResultError`, exit ≠ 0) en vez de persistir un `ads.json` vacío con exit 0
 (que además pisaría el bueno de un re-ingest). Los ceros legítimos —chaining, `--sweep`, `--probe`,
-`--extra-only`— no se tocan. **El cero VERDADERO de una estrella se declara (#589):**
+traer `extra_core` junto a una query— no se tocan; en una corrida de sólo `extra_core` el cero sí es
+falso: la lista está declarada (#728). **El cero VERDADERO de una estrella se declara (#589):**
 `cero_verdadero: <motivo>` en `stars.yaml` (con `extra_core`): si el 0 sobrevive a los reintentos la
 corrida sigue con la curación y el registro guarda `n_found: 0` + el motivo.
 """
@@ -749,7 +750,8 @@ def _probe_row(r: dict) -> str:
     return f"  [{mark}] {cites:>5}  {bib:<19}  {title}  «{tp}»{pu}"
 
 
-def fetch_bibcodes(bibs: list[str], via_de: dict | None = None) -> list[dict]:
+def fetch_bibcodes(bibs: list[str], via_de: dict | None = None, *,
+                   expect_hits: bool = False) -> list[dict]:
     """Trae registros ADS de una lista explícita de bibcodes (curación manual `extra_core`). Se
     marcan `relevant: True` a la fuerza (el usuario los declaró core: entraron porque el clasificador
     los perdió, no para re-juzgarlos), con el `via` **declarado en la config** y `puertas: ["manual"]`.
@@ -771,7 +773,8 @@ def fetch_bibcodes(bibs: list[str], via_de: dict | None = None) -> list[dict]:
     for i in range(0, len(bibs), CHAIN_CHUNK):
         chunk = bibs[i:i + CHAIN_CHUNK]
         q = " OR ".join(f'bibcode:"{b}"' for b in chunk)
-        for r in query_ads(q, rows=len(chunk), quiet_truncate=True, fq=None):
+        for r in query_ads(q, rows=len(chunk), quiet_truncate=True, fq=None,
+                           expect_hits=expect_hits):
             r["relevant"] = True
             r["why_excluded"] = None   # forzado core por el usuario: sin motivo de exclusión
             r["via"] = (via_de or {}).get(r.get("bibcode")) or "usuario"
@@ -1894,8 +1897,11 @@ def main() -> int:
             if cfg.anular_decision(args.slug, b, por="extra_core"):
                 cfg.print_seguro(f"  ↩ {b}: figuraba descartado y está en `extra_core` → decisión "
                                  "ANULADA en el registro (el motivo viejo queda en `previa`)")
-        manual = [m for m in fetch_bibcodes([b for b in extra if b not in present], via_de)
-                  if m.get("bibcode")]
+        # #728 — with no query, these ARE the universe: a spurious zero (#27) replaced the good
+        # `ads.json` and the registro took a run of 0 papers
+        solo_declarados = {"expect_hits": True} if args.extra_only else {}
+        manual = [m for m in fetch_bibcodes([b for b in extra if b not in present], via_de,
+                                            **solo_declarados) if m.get("bibcode")]
         cfg.print_seguro(f"  extra_core: +{len(manual)} traídos de ADS · {len(rescued)} rescatados del corte "
               f"(de {len(extra)} en config)")
         fetched = {m["bibcode"] for m in manual}

@@ -590,7 +590,7 @@ def test_fetch_bibcodes_marca_la_curacion(no_sleep, monkeypatch):
 
     @inv INV-60"""
     monkeypatch.setattr(qa, "query_ads",
-                        lambda q, rows=400, quiet_truncate=False, fq=cfg.ASTRO_FQ:
+                        lambda q, rows=400, quiet_truncate=False, fq=cfg.ASTRO_FQ, expect_hits=False:
                         [rec("2019man....1M", relevant=False)])
     out = qa.fetch_bibcodes(["2019man....1M"], {"2019man....1M": "usuario"})
     assert out[0]["relevant"] is True
@@ -968,7 +968,7 @@ def test_main_tema_extra_only(toy_vault, toy_classifier, no_sleep, monkeypatch):
     monkeypatch.setattr(qa, "query_ads", lambda *a, **kw: pytest.fail("no debe correr la query"))
     monkeypatch.setattr(qa, "chain_candidates", lambda *a, **k: pytest.fail("no debe encadenar"))
     monkeypatch.setattr(qa, "fetch_bibcodes",
-                        lambda bibs, via_de=None: [dict(rec("2012PASP..124.1015B", relevant=True),
+                        lambda bibs, via_de=None, **_k: [dict(rec("2012PASP..124.1015B", relevant=True),
                                                           via="usuario", puertas=["manual"])])
     assert run_main(monkeypatch, ["gp", "--theme", "--extra-only"]) == 0
     data = json.loads((toy_vault.ROOT / "build" / "gp" / "ads.json").read_text())
@@ -2959,3 +2959,31 @@ def test_616_flag_que_el_modo_no_honra_se_REHUSA(toy_vault, monkeypatch, argv, c
     with pytest.raises(SystemExit) as e:
         run_main(monkeypatch, argv)
     assert e.value.code == 2
+
+
+def test_728_solo_extra_core_trata_el_cero_de_ADS_como_falso(no_sleep, monkeypatch):
+    """#728 — with no query the declared list IS the universe: the spurious zero of #27 replaced the
+    good `ads.json` and the registro took a run of 0 papers. Next to a query it stays legitimate."""
+    visto = []
+    monkeypatch.setattr(qa, "query_ads", lambda q, **k: visto.append(k.get("expect_hits")) or [])
+    qa.fetch_bibcodes(["2020A"], expect_hits=True)
+    qa.fetch_bibcodes(["2020A"])
+    assert visto == [True, False]
+
+
+def test_728_extra_only_con_cero_aborta_sin_pisar_nada(toy_vault, toy_classifier, ads_token, no_sleep, monkeypatch):
+    import json as _json
+    write_yaml(cfg.THEMES_YAML, {"gp": {"title": "GP", "area": "methods", "concept": "gp", "query": None,
+        "extra_core": [{"bibcode": "2020A", "via": "usuario", "motivo": "canon"}]}})
+    ads = cfg.ROOT / "build" / "gp" / "ads.json"
+    ads.parent.mkdir(parents=True, exist_ok=True)
+    ads.write_text(_json.dumps({"slug": "gp", "records": [{"bibcode": "2020A"}]}), encoding="utf-8")
+    antes = ads.read_bytes()
+    def vacio(q, **k):
+        if k.get("expect_hits"):
+            raise qa.EmptyResultError("numFound 0")
+        return []
+    monkeypatch.setattr(qa, "query_ads", vacio)
+    with pytest.raises(qa.EmptyResultError):
+        run_main(monkeypatch, ["gp", "--theme", "--extra-only"])
+    assert ads.read_bytes() == antes and cfg.load_busquedas("gp") == []

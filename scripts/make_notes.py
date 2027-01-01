@@ -2728,6 +2728,18 @@ def _consolidar_duplicado(old, new, old_stem: str, new_bibcode: str) -> None:
             f"   Salidas: renombrar al revés (`--rename-paper {shlex.quote(new_bibcode)} {shlex.quote(old_stem)}`), o mover "
             f"la prosa a mano y volver a correr.")
 
+    # #728 — both read, from DIFFERENT subjects: the old note's views left with it, unnamed
+    if (solo := sorted(cfg.read_subjects(fm_old) - cfg.read_subjects(fm_new))):
+        raise SystemExit(
+            f"⛔ {old.name} tiene la lectura de {', '.join(solo)} y {new.name} no: consolidar la borraría.\n"
+            f"   Pasá a {new.name} su entrada de `vistas[]` y su sección `## Vista — …`, y volvé a correr.")
+    for campo in ("stars", "thesis_links", "methods"):
+        if (valores := [v for v in cfg.as_list(fm_old.get(campo)) if v not in cfg.as_list(fm_new.get(campo))]):
+            if fm_new.get(campo) is None:
+                cfg.stamp_fm_fields(new, {campo: valores})
+            else:
+                merge_frontmatter_list(new, campo, valores)
+
     versions = cfg.as_entries(fm_new.get("versions"))   # #654/#662: an alias string stays (INV-53)
     if not any(isinstance(v, dict) and str(v.get("bibcode")) == old_stem for v in versions):
         versions = cfg.append_entry(versions, {"bibcode": old_stem,

@@ -898,3 +898,18 @@ def test_697_drop_filter_resta_los_carriles_de_load_triage(toy_vault):
         "B2": {"decision": "descartado", "motivo": "m", "fecha": "2026-01-01", "origen": "sujeto"}})
     dentro, fuera = fp.drop_filter([{"bibcode": "B1"}, {"bibcode": "B2"}], "ica")
     assert [r["bibcode"] for r in dentro] == ["B1"] and [r["bibcode"] for r in fuera] == ["B2"]
+
+
+def test_728_la_caratula_no_borra_el_PDF_que_ya_estaba(toy_vault, monkeypatch):
+    # @inv INV-20
+    dest = cfg.PDFS / "s" / "x.pdf"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(b"%PDF-1.5 bueno")
+    monkeypatch.setattr(fp, "oa_candidates", lambda doi, title=None: iter([("https://hal/1", "HAL", None)]))
+    monkeypatch.setattr(fp, "download_pdf", lambda url, tok: b"%PDF-1.5 hal")
+    monkeypatch.setattr(fp.cfg, "repository_cover", lambda p: "HAL Id:")
+    assert fp.fetch_free_copy("s", {"bibcode": "x", "doi": "10.1/s"}, dest, "tok")[0] is False
+    assert dest.read_bytes() == b"%PDF-1.5 bueno"
+    monkeypatch.setattr(fp.cfg, "repository_cover", lambda p: None)
+    assert fp.fetch_free_copy("s", {"bibcode": "x", "doi": "10.1/s"}, dest, "tok")[0] is True
+    assert dest.read_bytes() == b"%PDF-1.5 hal" and [p.name for p in dest.parent.iterdir()] == ["x.pdf"]

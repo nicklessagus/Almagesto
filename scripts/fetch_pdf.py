@@ -296,16 +296,19 @@ def fetch_free_copy(slug: str, r: dict, dest: Path, token: str,
             continue
         tried.append({"url": url, "src": src})
         pdf = download_pdf(url, token)
-        if pdf and write_pdf_atomic(dest, pdf):
+        # #728 — checked beside `dest`, never over it: a cover page deleted the PDF that was there
+        prueba = dest.with_name(f"{dest.name}.prueba")
+        if pdf and write_pdf_atomic(prueba, pdf):
             # ⛔ #531 — la copia de HAL llega con SU carátula adelante: instalada, cada «p. N»
             # queda corrida en 1. No se instala; queda en el residuo, marcada, para quitarla.
             # @inv INV-168
-            if (caratula := cfg.repository_cover(dest)):
-                dest.unlink()
+            if (caratula := cfg.repository_cover(prueba)):
+                prueba.unlink()
                 tried[-1]["caratula"] = caratula
                 cfg.print_seguro(f"      · copia libre ({why}) trae CARÁTULA de repositorio "
                                  f"(«{caratula}»): no se instala — {url}")
                 continue
+            prueba.replace(dest)
             cfg.print_seguro(f"      ✓ copia libre ({why}) → {dest.name} ({len(pdf)} bytes)")
             if src:
                 cfg.record_pdf_source(slug, safe_name(bib), src)

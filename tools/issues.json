@@ -3625,6 +3625,36 @@
    "number": 727,
    "title": "El lint cuenta como deuda el role vacío que el lector contestó",
    "state": "CLOSED"
+  },
+  {
+   "number": 728,
+   "title": "Operaciones que destruyen o duplican trabajo hecho sin avisar",
+   "state": "OPEN"
+  },
+  {
+   "number": 729,
+   "title": "Lo que una verificación refutó vuelve a la nota por dos caminos",
+   "state": "OPEN"
+  },
+  {
+   "number": 730,
+   "title": "Decisiones de curación que no se cumplen en todos los caminos, y config que se valida tarde",
+   "state": "OPEN"
+  },
+  {
+   "number": 731,
+   "title": "El prompt de extracción de una fuente web manda a leer un PDF que no existe",
+   "state": "OPEN"
+  },
+  {
+   "number": 732,
+   "title": "Lectores que discrepan sobre el mismo texto: falsos limpios en verificación y lint",
+   "state": "OPEN"
+  },
+  {
+   "number": 733,
+   "title": "La suite sale a la red y sus guardas no cubren todo",
+   "state": "OPEN"
   }
  ]
 }

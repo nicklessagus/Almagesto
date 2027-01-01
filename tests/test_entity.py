@@ -733,3 +733,40 @@ def test_rename_reescribe_el_reclamo_con_otra_caja(toy_vault):
     assert entity.main(["rename", "ica", "bss", "--yes"]) == 0
     fm = cfg.split_fm((cfg.PAPERS / "2020I.md").read_text(encoding="utf-8"))
     assert fm["thesis_links"] == ["bss", "otro"]
+
+
+def test_728_delete_conserva_la_unica_copia_de_un_paper_compartido(toy_vault, capsys):
+    # @inv INV-19, INV-20
+    """#728 — the paper is also another subject's and its only PDF lived under the deleted slug: it was
+    gone, the note kept pointing at it, and the lint passed."""
+    slug, nombre = poblar()
+    write_yaml(cfg.STARS_YAML, {**cfg.load_stars(), "Otra": {"slug": "otra", "simbad": "Otra"}})
+    nota = cfg.PAPERS / "2020A.md"
+    nota.write_text(f"---\nbibcode: 2020A\nstars: [{nombre}, Otra]\nmethods: [gp]\ntags: [paper]\n"
+                    f"pdf: ../../raw/pdfs/{slug}/2020A.pdf\nfulltext: ../../raw/fulltext/{slug}/2020A.txt\n"
+                    f"fulltext_source: pdftotext\n---\n# T\n", encoding="utf-8")
+    assert run(["delete", slug, "--yes"]) == 0
+    assert (cfg.PDFS / "otra" / "2020A.pdf").exists() and (cfg.FULLTEXT / "otra" / "2020A.txt").exists()
+    fm = cfg.split_fm(nota.read_text(encoding="utf-8"))
+    assert fm["pdf"].endswith("pdfs/otra/2020A.pdf") and fm["fulltext"].endswith("fulltext/otra/2020A.txt")
+    assert "2 artefacto(s) de papers compartidos" in capsys.readouterr().out
+
+
+def test_728_delete_dice_cual_paper_se_queda_sin_copia(toy_vault, capsys):
+    """Only `methods: [gp]` remains, which is no declared subject: there is no slug to move it to."""
+    slug, _n = poblar()
+    assert run(["delete", slug, "--yes"]) == 0
+    assert "se quedaron SIN su PDF" in capsys.readouterr().out
+    assert cfg.split_fm((cfg.PAPERS / "2020A.md").read_text(encoding="utf-8")).get("pdf") is None
+
+
+def test_728_rename_a_un_slug_ya_declarado_rehusa_sin_tocar_nada(toy_vault):
+    # @inv INV-19
+    """#728 — declared and not ingested has no layer on disk, so the guard let it through: two
+    entries with one slug, and one lost its config."""
+    slug, _n = poblar()
+    write_yaml(cfg.STARS_YAML, {**cfg.load_stars(), "Otra": {"slug": "otra", "simbad": "Otra"}})
+    antes = cfg.STARS_YAML.read_bytes()
+    with pytest.raises(SystemExit, match="ya está declarado"):
+        run(["rename", slug, "otra", "--yes"])
+    assert cfg.STARS_YAML.read_bytes() == antes and (cfg.STARS / f"{slug}.md").exists()

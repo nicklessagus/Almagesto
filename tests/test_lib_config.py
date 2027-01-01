@@ -5001,3 +5001,19 @@ def test_718_un_puntero_de_lfs_no_es_un_pdf_y_hashea_como_el_contenido(toy_vault
     assert "git lfs pull --include" in motivo and "raw/pdfs/s/2020A.pdf" in motivo
     assert cfg.unfetched_pdf("2020B") is None and cfg.unfetched_pdf("2020SinPdf") is None
     assert lb.bytes_hash(d / "2020A.pdf") == lb.bytes_hash(d / "2020B.pdf")
+
+
+@pytest.mark.parametrize("comentario", ["# a mano", "  # a mano"])
+def test_728_un_comentario_entre_items_no_duplica_ni_se_pierde(tmp_path, comentario):
+    """#728 — the span of the key ended at a column-0 comment: the items below stayed orphaned, still
+    parsed, and every run duplicated them. Indented, the comment vanished.  @inv INV-173"""
+    f = tmp_path / "n.md"
+    f.write_text(f"---\nx: 1\na:\n- p: 1\n{comentario}\n- p: 2\nz: 3\n---\n\ncuerpo\n", encoding="utf-8")
+    original = f.read_bytes()
+    assert cfg.stamp_fm_fields(f, {"a": [{"p": 1}, {"p": 2}]}) is False and f.read_bytes() == original
+    for n in (3, 4):
+        assert cfg.stamp_fm_fields(f, {"a": [{"p": 1}, {"p": n}]}) is True
+        t = f.read_text(encoding="utf-8")
+        assert cfg.split_fm(t) == {"x": 1, "a": [{"p": 1}, {"p": n}], "z": 3}
+        assert t.count("# a mano") == 1
+    assert cfg.stamp_fm_fields(f, {"a": [{"p": 1}, {"p": 4}]}) is False

@@ -685,3 +685,39 @@ def test_cota_nea_no_entra_como_medicion():
     # sin cota no se agrega la clave (los snapshots previos no cambian en `nea_diff`)
     (q,) = gt.fetch_planets([Row(pl_name="X b", pl_bmasse=10.0, pl_bmasselim=0)])
     assert q["mass_earth"] == 10.0 and "cotas" not in q
+
+
+def _main_con_simbad(monkeypatch, caido, tipo=None):
+    host = {"name": "h", "mass_msun": 1.0, "spectral_type": tipo}
+    if caido:
+        host[gt.AUTORIDAD_CAIDA] = ["simbad"]
+    monkeypatch.setattr(gt, "fetch_pscomppars", lambda h: [])
+    monkeypatch.setattr(gt, "fetch_host", lambda h, tab=None: dict(host))
+    monkeypatch.setattr(gt, "fetch_planets", lambda tab, m: [])
+
+
+def test_728_con_simbad_caido_no_se_pisa_el_tipo_espectral(toy_vault, monkeypatch, simbad_caido, capsys):
+    # @inv INV-69
+    """#728 — `--force` wrote null over a good value, and null reads as «SIMBAD does not have it».
+    The first ingest has nothing to lose: it goes on, saying nobody asked."""
+    out = toy_vault.GROUND_TRUTH / "test_star.json"
+    _main_con_simbad(monkeypatch, caido=True)
+    assert run_main(monkeypatch, ["test_star"]) == 0 and "SIN haberle preguntado" in capsys.readouterr().out
+    out.write_text(json.dumps({"host": {"spectral_type": "G8V"}}), encoding="utf-8")
+    antes = out.read_bytes()
+    with pytest.raises(SystemExit, match="G8V"):
+        run_main(monkeypatch, ["test_star", "--force"])
+    assert out.read_bytes() == antes
+    _main_con_simbad(monkeypatch, caido=False, tipo=None)
+    assert run_main(monkeypatch, ["test_star", "--force"]) == 0, "SIMBAD contestó y no lo tiene: eso sí es null"
+
+
+def test_728_force_arrastra_la_caducidad_pendiente(toy_vault, monkeypatch, simbad_caido):
+    """#728 — `sweep_external` merged `_cambios` onto a payload this script had just rewritten without
+    them: the second pass erased what the first one left pending (#130)."""
+    out = toy_vault.GROUND_TRUTH / "test_star.json"
+    pend = [{"campo": "host.teff_K", "viejo": 5300, "nuevo": 5400}]
+    out.write_text(json.dumps({"host": {}, "_cambios": pend}), encoding="utf-8")
+    _main_con_simbad(monkeypatch, caido=False)
+    assert run_main(monkeypatch, ["test_star", "--force"]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["_cambios"] == pend
